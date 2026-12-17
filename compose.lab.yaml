@@ -1,6 +1,6 @@
-name: valins-lab
+name: valins-lab-v2
 x-common: &common
-  image: valins-lab:local
+  image: valins-lab:v2
   networks: [lab]
 x-node: &node
   <<: *common

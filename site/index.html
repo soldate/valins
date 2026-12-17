@@ -48,7 +48,7 @@ h1{margin-top:24px}
 <tbody>
 <tr><th scope="row">Compromisso de emissão</th><td data-label="Real via Pix">Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais.</td><td data-label="Bitcoin na rede principal">Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração.</td><td data-label="Valim (proposta)">Após a fundação, cada aprovação autoriza até 1% a mais, com execução 1.440 blocos depois (cerca de 24 horas no ritmo previsto).</td></tr>
 <tr><th scope="row">Quem recebe primeiro?</th><td data-label="Real via Pix">No empréstimo, quem toma o crédito recebe o depósito e assume a dívida.</td><td data-label="Bitcoin na rede principal">O minerador que produz o bloco recebe as novas unidades.</td><td data-label="Valim (proposta)">Na fundação, nós elegíveis por dia comprovado. Depois, cada conta recebe 1% do saldo em centavos inteiros, sem repasse das frações.</td></tr>
-<tr><th scope="row">Rapidez</th><td data-label="Real via Pix">O dinheiro chega em segundos.</td><td data-label="Bitcoin na rede principal">A primeira confirmação pode levar minutos ou mais.</td><td data-label="Valim (proposta)">A meta é receber em segundos. O protótipo ainda exige seis ciclos antes da confirmação.</td></tr>
+<tr><th scope="row">Rapidez</th><td data-label="Real via Pix">O dinheiro chega em segundos.</td><td data-label="Bitcoin na rede principal">A primeira confirmação pode levar minutos ou mais.</td><td data-label="Valim (proposta)">A meta é receber em segundos. O protótipo ainda exige seis ciclos de discussão e um de coleta de votos.</td></tr>
 <tr><th scope="row">Taxa de transferência</th><td data-label="Real via Pix">Em regra, grátis para pessoas físicas.</td><td data-label="Bitcoin na rede principal">A taxa varia conforme a demanda por espaço nos blocos.</td><td data-label="Valim (proposta)">Sem taxa obrigatória no protocolo.</td></tr>
 <tr><th scope="row">Quem verifica?</th><td data-label="Real via Pix">As instituições participantes e o Banco Central operam o Pix.</td><td data-label="Bitcoin na rede principal">Nós independentes verificam as regras da rede.</td><td data-label="Valim (proposta)">Os nós verificam as regras e votam com o peso dos saldos que representam.</td></tr>
 </tbody>
@@ -66,8 +66,9 @@ h1{margin-top:24px}
 </section>
 <section>
 <article><h2>Depois do lançamento</h2>
-<p>A contagem diária termina. Para uma nova emissão, é preciso o apoio de mais de dois terços do saldo da rede. Os créditos entram 1.440 blocos depois.</p>
-<p>Pela proposta, quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. As frações de centavo nunca são criadas. O laboratório v0.7 ainda testa a regra anterior.</p>
+<p>A contagem diária termina. Para uma nova emissão, é preciso o apoio de mais da metade do peso dos votos definitivos válidos recebidos por cada nó. Os créditos entram 1.440 blocos depois.</p>
+<p>Um nó isolado pode decidir sozinho. Se a rede se dividir, cada grupo pode confirmar pagamentos incompatíveis.</p>
+<p>Pela proposta, quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. As frações de centavo nunca são criadas. O laboratório v0.8 ainda testa a regra anterior.</p>
 <a href="https://github.com/soldate/valins/blob/main/docs/EMISSAO.md">Como a emissão funciona →</a></article>
 <article><h2>Do Pix e do Bitcoin</h2>
 <p>O Pix mostra como pagar o almoço pode ser simples. O Bitcoin mostrou que pessoas independentes podem conferir as regras de uma moeda.</p>

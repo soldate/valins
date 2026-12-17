@@ -1,4 +1,10 @@
-# Simulação local v0.5
+# Simulação local v0.8
+
+Use `valins simulate --runs 3 --seed 42`. A apuração observa os votos recebidos até o fim do sétimo ciclo. O simulador de uma altura registra o resultado nesse instante, sem aguardar votos adicionais. Com preferência de seis segundos e repasse, as três rodadas de partição 55/45 produziram 15 confirmações locais em 15 oportunidades e **três históricos conflitantes em três rodadas**. Na ausência do líder com 50%, os quatro restantes avançaram nas três rodadas sem conflito observado.
+
+As medições a seguir são históricas. Usavam o limiar anterior de mais de dois terços da oferta e não representam o consenso atual.
+
+## Simulação local v0.5
 
 Execute `valins simulate --runs 12 --seed 42 --max-delay-ms 500 --cycle-ms 60000`. Cada rodada começa do zero e decide uma única altura. Os representantes usam o núcleo real de verificação e assinatura, cada qual com sua visão e diário em memória. O tempo para executar criptografia não entra no relógio virtual.
 

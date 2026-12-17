@@ -49,45 +49,49 @@ def test_timing_and_weight(j):
     assert r.vote(j, b, sb, 360000).block == x
     r.vote(j, a, sa, 360000)
     with pytest.raises(ValueError):
-        r.advance(w, 359999)
-    updated = r.advance(w, 360000)
+        r.advance(w, 419999)
+    updated = r.advance(w, 420000)
     assert Round(updated).weights[a] == 6
     assert r.weights[a] == 7 and not r.evidence
     assert Round(w, Timing(20, 3, 0)).opinion_at(b) == 3
 
 
-def test_exact_threshold(j):
-    w, _, _, _ = setup(6)
-    cp = w.checkpoint
-    cp = replace(cp, accounts=(*cp.accounts[:2], replace(cp.accounts[2], balance=3)))
-    w = Window(cp)
-    for _ in range(6):
-        w = w.append()
-    r = Round(w)
-    x = w.blocks[0].digest()
-    r.opinion(j, a, sa, x, 0)
-    msg = r.vote(j, a, sa, 360000)
+def test_abstentions_and_duplicates(j):
+    w, r, x, y = setup(7)
+    r.opinion(j, b, sb, x, 15000)
+    with pytest.raises(ValueError, match="suspended"):
+        r.advance(w, 420000)
+    msg = r.vote(j, b, sb, 360000)
     r.receive(msg)
-    assert r.weight(VOTE, x) == 6
-    with pytest.raises(ValueError):
-        r.advance(w, 360000)
-    r.vote(j, b, sb, 360000)
-    assert r.advance(w, 360000).height == 1
+    assert r.tally() == {x: 3}
+    assert r.advance(w, 420000).height == 1
 
 
-def test_partition(j):
-    w, r, x, y = setup(6)
-    _, s, _, _ = setup(6)
-    r.opinion(j, a, sa, x, 0)
+@pytest.mark.parametrize("balance", [5, 6])
+def test_partition(j, balance):
+    w, r, x, y = setup(balance)
+    _, s, _, _ = setup(balance)
+    r.opinion(j, a, sa, x, 15000)
     s.opinion(j, b, sb, y, 15000)
     v = r.vote(j, a, sa, 360000)
     u = s.vote(j, b, sb, 360000)
-    r.receive(u)
+    # Each side finalizes a different valid block. Neither signer equivocated.
+    alt = w.branch(0)
+    for _ in range(6):
+        alt = alt.append()
+    assert r.advance(w, 420000).anchor != s.advance(alt, 420000).anchor
     s.receive(v)
-    for observer in (r, s):
-        assert observer.weight(VOTE, x) == 6 and observer.weight(VOTE, y) == 4
+    assert s.winner() == y
+    observer = Round(w)
+    observer.register(alt.blocks[0])
+    observer.receive(v)
+    observer.receive(u)
+    assert not observer.evidence
+    if balance == 5:
         with pytest.raises(ValueError, match="suspended"):
-            observer.advance(w, 360000)
+            observer.advance(w, 420000)
+    else:
+        assert observer.advance(w, 420000).anchor == x
 
 
 def test_restart(tmp_path):
@@ -128,7 +132,7 @@ def test_evidence(j):
     with pytest.raises(ValueError):
         Evidence(original, vote).digest()
     with pytest.raises(ValueError, match="suspended"):
-        r.advance(w, 360000)
+        r.advance(w, 420000)
 
 
 def test_invalid_messages(j):

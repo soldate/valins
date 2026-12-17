@@ -2,7 +2,7 @@
 
 Queremos preservar a experiência de pagar com dinheiro estatal pelo Pix e mudar duas coisas na moeda que usamos para pagar. A primeira é **quem se beneficia da criação de dinheiro novo**. A segunda é quanto poder se concentra nas mãos de quem opera o sistema.
 
-Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.7 e os testes da primeira entrega. A [demonstração local](README.md) já executa um pagamento com dois representantes e votação em memória. O nó público é uma etapa futura.
+Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.8 e os testes da primeira entrega. A [demonstração local](README.md) já executa um pagamento com dois representantes e votação em memória. O nó público é uma etapa futura.
 
 ## Como nascem os primeiros valins?
 
@@ -24,13 +24,13 @@ Nossa principal crítica ao dinheiro estatal, que usamos quase inteiramente em f
 
 Queremos que um comerciante que cobra R$ 50 possa pensar em algo próximo de 50 valins. Isso é uma meta de preço, sem garantia de conversão, juros ou poder de compra. Aumentar a quantidade de valins pode aliviar a pressão de alta. Se a cotação cair, a política monetária nunca reduz os saldos.
 
-Acima de R$ 1,00, cada nó pode propor uma emissão de **até 1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais de dois terços do saldo consolidado. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
+Acima de R$ 1,00, cada nó pode propor uma emissão de **até 1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais da metade do peso dos votos definitivos válidos recebidos localmente. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
 
 ### O que acontece com as frações de centavo?
 
 Na regra proposta, cada conta recebe 1% de seu saldo arredondado para baixo em centavos. Quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. Com essas duas contas, a oferta passa de 102,00 para 103,01 valins. O centavo que faltaria para completar 1% **nunca é criado**. Ninguém recebe a diferença e a conta não guarda resíduos.
 
-O [laboratório v0.7](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
+O [laboratório v0.8](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
 
 ## Como seria pagar
 
@@ -38,7 +38,7 @@ Uma conta como `ana@banco.com.br` tem uma chave do titular para autorizar gastos
 
 A carteira deve distinguir o envio de um pagamento da liberação do dinheiro para quem recebe. Se Ana tem 100 valins e envia 20 a Bruno, a carteira reserva 20 e mostra 80 disponíveis. Bruno vê 20 em trânsito. Ele só pode gastá-los quando a transferência entrar no **checkpoint**, o registro consolidado dos saldos.
 
-A meta é dar retorno imediato sobre o envio e manter as transferências sem taxa obrigatória. **O recebimento ainda não é instantâneo.** A v0.7 prevê seis ciclos completos de 60 segundos para maturação do bloco e exige mais de dois terços do peso total em votos. A espera pode ser maior ou até indefinida. A carteira precisa mostrar essa diferença desde o primeiro protótipo.
+O envio pode ser exibido imediatamente. A apuração experimental ocorre após seis ciclos de discussão e um de coleta. O pagamento ainda pode ficar pendente.
 
 ## Quanto tempo a rede pode funcionar sozinha?
 
@@ -46,8 +46,8 @@ Dez anos sem falhas que interrompam a rede ou exijam intervenção no consenso s
 
 O consenso deve funcionar automaticamente em condições normais. O [modelo de votação](docs/CONSENSUS.md) já foi [simulado em uma altura por vez](docs/SIMULATION.md).
 
-- **Falta de quórum.** Quando há seis blocos provisórios e o mais antigo não pode ser consolidado, os nós suspendem a criação de blocos. Continuam buscando dados e assinaturas. Se o quórum voltar e o checkpoint avançar, há espaço para retomar automaticamente.
-- **Votos divididos.** Se 60% do peso se comprometer com um bloco e 40% com outro, nenhum atinge mais de dois terços. Como os votos são irrevogáveis, nem o restabelecimento da conexão resolve o impasse.
+- **Sem maioria.** Empate, ausência de votos ou três propostas com 40%, 30% e 30% impedem o avanço. O laboratório continua coletando votos enquanto não houver maioria.
+- **Votos divididos.** Com a mesma visão, 60% vencem 40%. Se os grupos não se comunicarem, cada lado pode ver 100% de apoio local e aceitar um histórico diferente.
 
 ### Quando pode ser preciso chamar pessoas
 
@@ -58,7 +58,7 @@ Se dois checkpoints incompatíveis já tiverem sido aceitos, os operadores podem
 3. Reproduzir o incidente e identificar quais pagamentos seriam afetados por cada caminho de recuperação.
 4. Documentar a decisão, o checkpoint escolhido e seu hash. Cada operador verifica os dados antes de aderir à retomada. Informar aos usuários quais pagamentos mudaram de estado.
 
-Esse procedimento ainda não faz parte do protocolo. Falta definir como os operadores chegam a um acordo, como tratar pagamentos conflitantes e o que fazer se não houver acordo. A rede pode continuar dividida ou parada. A v0.7 não atribui a nenhum domínio uma chave especial para decidir pela rede.
+Esse procedimento ainda não faz parte do protocolo. Falta definir como os operadores chegam a um acordo, como tratar pagamentos conflitantes e o que fazer se não houver acordo. A rede pode continuar dividida ou parada. A v0.8 não atribui a nenhum domínio uma chave especial para decidir pela rede.
 
 ## Como começar a implementar
 

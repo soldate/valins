@@ -15,16 +15,16 @@ def test_paired(network):
     assert results[0] == results[1]
     r = results[0]
     assert r.confirmed == r.active == 5
-    assert 360000 <= r.last_ms <= 360500
+    assert r.last_ms == Timing().tally_at
     assert r.distinct_votes == 1 and not r.conflicts
 
 
 @pytest.mark.parametrize(
     "case", [Scenario("split", split=True), Scenario("loss", loss=100)]
 )
-def test_stopped(network, case):
+def test_split_finality(network, case):
     r = run(network, case, Timing(), 10, 0)
-    assert r.confirmed == 0 and r.last_ms is None and r.distinct_votes == 2
+    assert r.conflicts and r.confirmed == 5 and r.distinct_votes == 2
 
 
 def test_offline(network):
@@ -32,7 +32,7 @@ def test_offline(network):
         run(network, Scenario("offline", offline=True), Timing(), 0, 0).confirmed == 4
     )
     assert (
-        run(Fixture(70), Scenario("offline", 70, True), Timing(), 0, 0).confirmed == 0
+        run(Fixture(70), Scenario("offline", 70, True), Timing(), 0, 0).confirmed == 4
     )
 
 
@@ -47,7 +47,7 @@ def test_relay_recovers_lost_messages(network):
     relay = run(*args, relay=True)
     assert direct.direct == relay.direct == 40
     assert direct.forwarded == direct.duplicates == 0
-    assert direct.confirmed == 0 and direct.distinct_votes == 2
+    assert direct.confirmed == 5 and direct.distinct_votes == 2
     assert relay.confirmed == 5 and relay.distinct_votes == 1
     assert not relay.conflicts and relay.duplicates > 0
     assert relay == run(Fixture(30), *args[1:], relay=True)
@@ -60,11 +60,11 @@ def test_relay_stops_after_first_copy(network, delay):
     assert result.forwarded == result.duplicates
     # Two phases, five origins, four receivers, at most three onward peers.
     assert 0 < result.forwarded <= 2 * 5 * 4 * 3
-    assert result.last_ms <= 360000 + delay
+    assert result.last_ms == Timing().tally_at
 
 
 def test_relay_respects_partition_and_complete_loss(network):
     split = run(network, Scenario("split", split=True), Timing(), 42, 500, relay=True)
-    assert split.forwarded > 0 and split.confirmed == 0
+    assert split.forwarded > 0 and split.confirmed == 5 and split.conflicts
     lost = run(network, Scenario("lost", loss=100), Timing(), 42, 500, relay=True)
-    assert lost.forwarded == lost.confirmed == 0
+    assert lost.forwarded == 0 and lost.confirmed == 5 and lost.conflicts

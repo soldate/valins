@@ -60,7 +60,7 @@ def experiment(price):
             r.opinion(journal, pk, sk, w.blocks[0].digest(), 15000)
         for pk, sk in keys:
             r.vote(journal, pk, sk, r.timing.maturity)
-    w = r.advance(w, r.timing.maturity).append()
+    w = r.advance(w, r.timing.tally_at).append()
     due = w.checkpoint.policy.due
     print(
         f"Teste local | proposta aprovada na altura {w.height} | execução na altura {due}"

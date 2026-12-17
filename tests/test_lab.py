@@ -24,6 +24,8 @@ def test_lab(tmp_path):
     assert initial == genesis(tmp_path)
     db = sqlite3.connect(":memory:")
     session = Session(restore(db, initial))
+    with pytest.raises(ValueError):
+        session.commit(db)
     for name, a in zip(NAMES, initial.checkpoint.accounts):
         journal = Journal(":memory:")
         key = (tmp_path / name / "secret.key").read_bytes()
@@ -32,10 +34,7 @@ def test_lab(tmp_path):
         msg = r.vote(journal, a.identity.node, key, CLOCK.maturity)
         session.accept(encode(msg))
         journal.close()
-        if name == "n2":
-            assert not session.ready()
-            with pytest.raises(ValueError):
-                session.commit(db)
+        assert session.ready()
         if name == "n3":
             break
     end = session.commit(db)

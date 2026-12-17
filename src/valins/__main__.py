@@ -73,10 +73,11 @@ def main():
         one = left.vote(j1, node, primary, elapsed)
         two = right.vote(j2, peer, secondary, elapsed)
         print(
-            f"Após {elapsed//1000} s virtuais | primeiro voto {left.weight(VOTE,first)}/{cp.supply} centavos | aguardando"
+            f"Após {elapsed//1000} s virtuais | primeiro voto {left.weight(VOTE,first)} centavos | coletando votos"
         )
         left.receive(two)
         right.receive(one)
+        elapsed = left.timing.tally_at
         end = left.advance(window, elapsed).checkpoint
         if end != right.advance(window, elapsed).checkpoint:
             raise RuntimeError("divergent checkpoints")

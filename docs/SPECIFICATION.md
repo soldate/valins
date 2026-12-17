@@ -1,4 +1,4 @@
-# Valins v0.7 — especificação experimental
+# Valins v0.8 — especificação experimental
 
 O registro consolidado dos saldos é o **checkpoint**. A janela contém até seis blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
 
@@ -16,7 +16,7 @@ O registro consolidado dos saldos é o **checkpoint**. A janela contém até sei
 |---|---|
 | Oferta inicial | Soma dos dias elegíveis × valor diário a definir na [fundação](FUNDACAO.md) |
 | Representação interna | Centavos inteiros de 64 bits com operações verificadas |
-| Quórum experimental inicial | `(2 * oferta_em_centavos) // 3 + 1` centavos |
+| Maioria local | `peso_participante_em_centavos // 2 + 1` centavos |
 | Intervalo entre blocos | 60 segundos, inclusive para blocos vazios |
 | Preferência de iniciativa | 6 segundos para o node de maior patrimônio representado |
 | Maturação e limite | Seis ciclos completos e no máximo seis alturas provisórias |
@@ -47,8 +47,8 @@ Use serialização canônica versionada e separação de domínio entre transfer
 
 ## Riscos que todos os participantes precisam conhecer
 
-- **Falha de internet ou perda de quórum.** O checkpoint pode parar indefinidamente. Recebimentos em trânsito continuam indisponíveis. Se um banco majoritário desaparecer, nem transferir para outro banco poderá ser consolidado.
-- **Partição da rede.** Grupos separados podem dividir os votos definitivos e impedir qualquer avanço. A espera de seis minutos não garante convergência.
+- **Baixa participação.** Mesmo um único representante pode decidir se for o único voto recebido. Sem votos válidos ou sem maioria, o checkpoint pode parar indefinidamente.
+- **Partição da rede.** Dois grupos honestos podem confirmar blocos incompatíveis. Os pagamentos confirmados localmente podem ser contestados após a reconexão.
 - **Concentração.** Um banco representa dinheiro dos clientes. Seu interesse econômico pode divergir do deles. Um único node majoritário pode dominar a votação. Domínios distintos também podem pertencer ao mesmo operador.
 - **Sobrecarga.** Transferências gratuitas e contas de um centavo podem esgotar recursos. Uma fila prioritária maior que a capacidade do bloco pode tornar a inclusão obrigatória impossível.
 - **Identidade e chaves.** Perda ou comprometimento da chave pode causar perda de fundos. Nomes podem ser reutilizados. A carteira deve alertar sobre mudanças de identidade. HTTPS não certifica a legitimidade do checkpoint.

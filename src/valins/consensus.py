@@ -30,6 +30,10 @@ class Timing:
     def maturity(self):
         return self.cycle * LIMIT
 
+    @property
+    def tally_at(self):
+        return self.maturity + self.cycle
+
 
 @dataclass(frozen=True)
 class Context:
@@ -56,7 +60,7 @@ class Ballot:
         return json.dumps(
             [
                 "VALINS",
-                "1",
+                "2",
                 self.kind,
                 token(c.network),
                 str(number(c.height, 1)),
@@ -179,6 +183,7 @@ class Round:
         self._messages = {}
         self._delays = {}
         self.evidence = {}
+        self._decided = None
         if window.blocks:
             self.register(window.blocks[0])
 
@@ -219,14 +224,31 @@ class Round:
     def weight(self, kind, digest):
         if digest not in self._choices:
             return 0
+        if kind == VOTE:
+            return self.tally()[digest]
         return sum(
             self.weights[node]
             for (phase, node), bucket in self._messages.items()
             if phase == kind and digest in bucket
         )
 
-    def _quorum(self, digest):
-        return 3 * self.weight(VOTE, digest) > 2 * self.base.checkpoint.supply
+    def tally(self):
+        """One weight per representative with exactly one valid final choice."""
+        counts = Counter()
+        for (kind, node), bucket in self._messages.items():
+            if kind != VOTE:
+                continue
+            valid = self._choices.intersection(bucket)
+            if len(valid) == 1:
+                counts[next(iter(valid))] += self.weights[node]
+        return counts
+
+    def winner(self):
+        if self._decided is not None:
+            return self._decided
+        counts = self.tally()
+        total = sum(counts.values())
+        return next((d for d, weight in counts.items() if 2 * weight > total), None)
 
     def preferred(self):
         # Experimental plurality policy. Conflicting opinions have no tie-breaking priority.
@@ -254,9 +276,11 @@ class Round:
         return msg
 
     def advance(self, window: Window, elapsed: int):
-        if number(elapsed) < self.timing.maturity or window.branch(0) != self.base:
+        if number(elapsed) < self.timing.tally_at or window.branch(0) != self.base:
             raise ValueError("immature or wrong checkpoint")
-        winners = [d for d in self._choices if self._quorum(d)]
-        if len(winners) != 1:
+        winner = self.winner()
+        if winner is None:
             raise ValueError("consensus suspended")
-        return window.advance_local(winners[0])
+        updated = window.advance_local(winner)
+        self._decided = winner
+        return updated

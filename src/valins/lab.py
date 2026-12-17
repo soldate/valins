@@ -94,6 +94,7 @@ class Handler(BaseHTTPRequestHandler):
                     ).fetchone()
                     if row:
                         data = json.loads(row[0])
+            data = {"archived": int(height) <= status["height"], "rows": data}
         body = json.dumps(data).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -179,25 +180,22 @@ class Session:
             digest,
             bytes.fromhex(sig),
         )
-        if (kind, msg.node) not in self.records:
+        key = (kind, msg.node, digest)
+        if key not in self.records:
             self.round.receive(msg)
-            self.records[kind, msg.node] = encode(msg)
+            self.records[key] = encode(msg)
+
+    def signed(self, kind, node):
+        return any(k == kind and pk == node for k, pk, _ in self.records)
 
     def ready(self):
-        return len(self.winners()) == 1
-
-    def winners(self):
-        return [
-            d
-            for d in self.candidates
-            if 3 * self.round.weight(VOTE, d) > 2 * self.w.checkpoint.supply
-        ]
+        return self.round.winner() is not None
 
     def advance(self):
         if not self.ready():
             raise ValueError("consensus suspended")
         return self.round.advance(
-            self.candidates[self.winners()[0]], CLOCK.maturity
+            self.candidates[self.round.winner()], CLOCK.tally_at
         ).append()
 
     def resume(self, journal, pk):
@@ -243,7 +241,7 @@ def serve(name, root):
         session.resume(journal, pk)
         price = (
             quote()
-            if len(session.candidates) > 1 and (OPINION, pk) not in session.records
+            if len(session.candidates) > 1 and not session.signed(OPINION, pk)
             else None
         )
         choice = session.choose(price)
@@ -251,41 +249,49 @@ def serve(name, root):
         r = session.round
         while True:
             elapsed = int((time.monotonic() - start) * 1000)
-            if (
-                r.opinion_at(pk) <= elapsed < CLOCK.maturity
-                and (OPINION, pk) not in session.records
+            if r.opinion_at(pk) <= elapsed < CLOCK.maturity and not session.signed(
+                OPINION, pk
             ):
                 session.accept(encode(r.opinion(journal, pk, sk, choice, elapsed)))
             if (
                 elapsed >= CLOCK.maturity
-                and (VOTE, pk) not in session.records
+                and not session.signed(VOTE, pk)
                 and any(r.weight(OPINION, d) for d in session.candidates)
             ):
                 session.accept(encode(r.vote(journal, pk, sk, elapsed)))
+            archived = False
             for peer in NAMES:
                 if peer == name:
                     continue
                 try:
-                    rows = fetch(peer, f"/{w.height+1}")
-                    for row in rows:
+                    packet = fetch(peer, f"/{w.height+1}")
+                    for row in packet["rows"]:
                         session.accept(row)
-                except (OSError, HTTPException, ValueError, TypeError):
+                    archived |= packet["archived"] is True
+                except (OSError, HTTPException, ValueError, TypeError, KeyError):
                     continue
             status = dict(
                 node=name,
                 height=w.height,
                 hash=w.anchor,
                 balances=balances(w),
+                participating=sum(r.tally().values()),
                 vote_weight=max(r.weight(VOTE, d) for d in session.candidates),
                 issue_due=w.checkpoint.policy.due if w.checkpoint.policy else None,
                 quote_cents=price,
                 supply=w.checkpoint.supply,
                 phase=(
-                    "aguardando quórum" if elapsed >= CLOCK.maturity else "em votação"
+                    "sem maioria"
+                    if elapsed >= CLOCK.tally_at
+                    else (
+                        "coletando votos"
+                        if elapsed >= CLOCK.maturity
+                        else "em discussão"
+                    )
                 ),
             )
             server.snapshot = (status, list(session.records.values()))
-            if session.ready():
+            if session.ready() and (elapsed >= CLOCK.tally_at or archived):
                 w = session.commit(journal.db)
                 print(
                     f"{name} altura={w.height} hash={w.anchor} saldos={balances(w)}",

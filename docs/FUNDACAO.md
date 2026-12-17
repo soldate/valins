@@ -33,7 +33,7 @@ Antes de escolher o valor diário, queremos estimar quantos nós estarão ativos
 
 A mesma pessoa pode operar vários nós. Para cada participação, propomos exigir um domínio registrável independente, IPv4 público exclusivo entre os participantes, HTTPS na porta 443, chave própria e uma versão compatível do programa. O operador deve comprovar o controle do domínio e da chave. Subdomínios e portas diferentes não criam participações adicionais.
 
-A exigência de IPv4 vale para a distribuição inicial em estudo. Domínio e endereço têm custos, mas não comprovam independência. Um operador pode administrar vários endereços na mesma máquina. A [Vultr documenta essa possibilidade](https://docs.vultr.com/products/compute/vx1-cloud-compute/networking/reserved-ips). Um operador com um terço do peso pode impedir o quórum ao ficar indisponível. O relatório de concentração deve mostrar tanto o peso por nó quanto as dependências comuns conhecidas.
+A exigência de IPv4 vale para a distribuição inicial em estudo. Domínio e endereço têm custos, mas não comprovam independência. Um operador pode administrar vários endereços na mesma máquina. A [Vultr documenta essa possibilidade](https://docs.vultr.com/products/compute/vx1-cloud-compute/networking/reserved-ips). Um operador com pouco saldo pode dominar a votação quando os demais estão ausentes. O relatório de concentração deve mostrar tanto o peso por nó quanto as dependências comuns conhecidas.
 
 ## Do anúncio ao lançamento
 

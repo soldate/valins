@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Compromisso de emissão | Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais. | Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração. | Após a fundação, cada aprovação autoriza até 1% a mais, com execução 1.440 blocos depois (cerca de 24 horas no ritmo previsto). |
 | Quem recebe primeiro? | No empréstimo, quem toma o crédito recebe o depósito e assume a dívida. | O minerador que produz o bloco recebe as novas unidades. | Na fundação, nós elegíveis por dia comprovado. Depois, cada conta recebe 1% do saldo em centavos inteiros, sem repasse das frações. |
-| Rapidez | O dinheiro chega em segundos. | A primeira confirmação pode levar minutos ou mais. | A meta é receber em segundos. O protótipo ainda exige seis ciclos antes da confirmação. |
+| Rapidez | O dinheiro chega em segundos. | A primeira confirmação pode levar minutos ou mais. | A meta é receber em segundos. O protótipo ainda exige seis ciclos de discussão e um de coleta de votos. |
 | Taxa de transferência | Em regra, grátis para pessoas físicas. | A taxa varia conforme a demanda por espaço nos blocos. | Sem taxa obrigatória no protocolo. |
 | Quem verifica? | As instituições participantes e o Banco Central operam o Pix. | Nós independentes verificam as regras da rede. | Os nós verificam as regras e votam com o peso dos saldos que representam. |
 
@@ -38,13 +38,13 @@ Para criar dinheiro eletrônico, ninguém precisa imprimir uma única nota. Bast
 
 Queremos que um comerciante que cobra R$ 50 possa pensar em algo próximo de 50 valins. Isso é uma meta de preço, sem garantia de conversão, juros ou poder de compra. Aumentar a quantidade de valins pode aliviar a pressão de alta. Se a cotação cair, a política monetária nunca reduz os saldos.
 
-Acima de R$ 1,00, cada nó pode propor uma emissão de **até 1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais de dois terços do saldo consolidado. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
+Acima de R$ 1,00, cada nó pode propor uma emissão de **até 1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais da metade do peso dos votos definitivos válidos recebidos localmente. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
 
 ### O que acontece com as frações de centavo?
 
 Na regra proposta, cada conta recebe 1% de seu saldo arredondado para baixo em centavos. Quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. Com essas duas contas, a oferta passa de 102,00 para 103,01 valins. O centavo que faltaria para completar 1% **nunca é criado**. Ninguém recebe a diferença e a conta não guarda resíduos.
 
-O [laboratório v0.7](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
+O [laboratório v0.8](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
 
 ## O que aprendemos com o Bitcoin
 
@@ -54,9 +54,13 @@ Nossa avaliação é que o Bitcoin vai longe demais na tentativa de dispensar a 
 
 O Valins é uma proposta independente. O valim não é emitido pelo Estado e o projeto não integra o Pix. A ideia é que só o titular possa autorizar gastos e que vários computadores, chamados **nós**, confiram as operações e cheguem a um acordo sobre os saldos. Se perderem esse acordo, a rede pode parar. Em casos excepcionais, os operadores poderão precisar coordenar a recuperação.
 
+## Quem decide?
+
+Cada representante vota com o saldo consolidado de suas contas. Só entra na apuração o patrimônio que votou. Se 30 dos 100 valins participarem, 15,01 bastam. Um único representante isolado pode decidir sozinho. Em uma divisão da rede, dois grupos podem confirmar pagamentos incompatíveis mesmo seguindo as regras. [Veja o ensaio de partição](docs/SIMULATION.md).
+
 ## O que já funciona
 
-A **v0.7 é um laboratório local**. Quatro nós em containers separados verificam um pagamento de teste, assinam votos e recuperam o histórico depois de uma interrupção. Não há dinheiro real ou rede pública. Pagamentos instantâneos e sem tarifa são objetivos do projeto. Para testar a emissão localmente com cotação fictícia de R$ 1,01, execute `docker compose run --rm --build demo valins emissao --teste-centavos 101`.
+A **v0.8 é um laboratório local**. Quatro nós em containers separados verificam um pagamento de teste, assinam votos e recuperam o histórico depois de uma interrupção. Não há dinheiro real ou rede pública. Pagamentos instantâneos e sem tarifa são objetivos do projeto. Para testar a emissão localmente com cotação fictícia de R$ 1,01, execute `docker compose run --rm --build demo valins emissao --teste-centavos 101`.
 
 Leia a [proposta completa](README-SISTEMA.md), a [especificação técnica](docs/SPECIFICATION.md) e os [limites de segurança](docs/SECURITY.md).
 

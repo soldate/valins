@@ -7,7 +7,7 @@ from heapq import heappush, heappop
 from itertools import product
 from time import perf_counter
 from .block import Window, LIMIT
-from .consensus import Round, Journal, Timing, VOTE
+from .consensus import Round, Journal, Timing
 from .crypto import keygen, sign
 from .ledger import Account, Identity, Checkpoint, Transfer, Signed
 
@@ -132,21 +132,18 @@ def run(fixture, scenario, timing, seed, max_delay, *, relay=False):
                     if relay:
                         send(now, origin, k, sender)
                 seen[k].add(msg)
-                if (
-                    phase == 1
-                    and k not in confirmations
-                    and 3 * r.weight(VOTE, msg.block)
-                    > 2 * fixture.root.checkpoint.supply
-                ):
-                    end = r.advance(fixture.paths[msg.block], now)
-                    confirmations[k] = (now, end.anchor)
 
         deliver(0, opinions, timing.maturity)
         votes = {
             k: (timing.maturity, r.vote(journals[k], *fixture.keys[k], timing.maturity))
             for k, r in nodes.items()
         }
-        deliver(1, votes)
+        deliver(1, votes, timing.tally_at)
+        for k, r in nodes.items():
+            winner = r.winner()
+            if winner is not None:
+                end = r.advance(fixture.paths[winner], timing.tally_at)
+                confirmations[k] = (timing.tally_at, end.anchor)
         return Result(
             len(ids),
             len(confirmations),
