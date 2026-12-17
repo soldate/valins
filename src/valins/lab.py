@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -126,21 +127,43 @@ def balances(w):
     return {a.instance: a.balance for a in w.checkpoint.accounts}
 
 
-def schedule(root, handle, peer, status):
+def cents(value):
+    if not re.fullmatch(r"[0-9]{1,17}([,.][0-9]{1,2})?", value):
+        raise ValueError("Use um valor positivo como 12,50.")
+    whole, _, fraction = value.replace(",", ".").partition(".")
+    amount = int(whole) * 100 + int(fraction.ljust(2, "0"))
+    if not amount:
+        raise ValueError("O mínimo é 0,01 valim.")
+    return amount
+
+
+def schedule(root, handle, peer, status, value=None):
     """Disposable test wallet. Only signed requests are visible to the nodes."""
     initial = genesis(root)
     cp = initial.checkpoint
     account = cp.resolve(handle)
-    if peer not in NAMES or status["height"] < 1:
-        raise ValueError("destino desconhecido ou primeiro pagamento ainda pendente")
-    if status["representatives"][handle] == peer:
-        raise ValueError("representante atual")
+    if status["height"] < 1:
+        raise ValueError("Aguarde o primeiro bloco.")
+    if handle not in status["nonces"]:
+        raise ValueError("Conta de origem inativa.")
     height = status["height"] + 2
     nonce = status["nonces"][handle] + 1
-    node = cp.accounts[NAMES.index(peer)].identity.node
-    op = ChangeRepresentative(
-        cp.network, account.instance, node, nonce, int(time.time() * 1000)
-    )
+    at = int(time.time() * 1000)
+    if value is None:
+        if peer not in NAMES or status["representatives"][handle] == peer:
+            raise ValueError("Escolha outro representante válido.")
+        node = cp.accounts[NAMES.index(peer)].identity.node
+        op = ChangeRepresentative(cp.network, account.instance, node, nonce, at)
+        fields = [op.source, node.hex(), nonce, at]
+    else:
+        if peer == handle or peer not in status["balances"]:
+            raise ValueError("Escolha outra conta ativa como destino.")
+        amount = cents(value)
+        if amount > status["balances"][handle]:
+            raise ValueError("Saldo insuficiente.")
+        destination = cp.resolve(peer).instance
+        op = Transfer(cp.network, account.instance, destination, amount, nonce, at)
+        fields = ["TRANSFER", op.source, destination, amount, nonce, at]
     sk = (root / "wallet" / account.instance).read_bytes()
     signature = sign(sk, op.canonical())
     verify(account.identity.owner, op.canonical(), signature)
@@ -155,9 +178,7 @@ def schedule(root, handle, peer, status):
         ):
             raise FileExistsError
         tmp = target.with_suffix(".tmp")
-        tmp.write_text(
-            json.dumps([op.source, node.hex(), nonce, op.timestamp_ms, signature.hex()])
-        )
+        tmp.write_text(json.dumps([*fields, signature.hex()]))
         os.replace(tmp, target)
     return height
 
@@ -168,10 +189,15 @@ def requested(w, folder):
     path = folder / str(w.height + 1)
     if not path.exists():
         return w
-    source, node, nonce, at, sig = json.loads(path.read_text())
-    op = ChangeRepresentative(
-        w.checkpoint.network, source, bytes.fromhex(node), nonce, at
-    )
+    record = json.loads(path.read_text())
+    if record[0] == "TRANSFER":
+        _, source, destination, amount, nonce, at, sig = record
+        op = Transfer(w.checkpoint.network, source, destination, amount, nonce, at)
+    else:
+        source, node, nonce, at, sig = record
+        op = ChangeRepresentative(
+            w.checkpoint.network, source, bytes.fromhex(node), nonce, at
+        )
     candidate = w.branch(0).append(Signed(op, bytes.fromhex(sig)))
     for _ in range(LIMIT - 1):
         candidate = candidate.append()
@@ -388,7 +414,7 @@ if __name__ == "__main__":
         initialize(Path("/"))
     elif command == "status":
         print(json.dumps(fetch("localhost", "/"), ensure_ascii=False))
-    elif command == "trocar":
+    elif command in ("trocar", "pagar"):
         try:
             snapshots = []
             for host in NAMES:
@@ -406,12 +432,18 @@ if __name__ == "__main__":
                 for s in snapshots
             ):
                 raise ValueError("históricos divergentes")
-            height = schedule(Path("/"), sys.argv[2], sys.argv[3], latest)
+            height = schedule(
+                Path("/"),
+                sys.argv[2],
+                sys.argv[3],
+                latest,
+                sys.argv[4] if command == "pagar" else None,
+            )
             print(
-                f"Troca assinada para a altura {height}. Confira ./lab status após a consolidação."
+                f"Pedido assinado para a altura {height}. Ainda pendente. Confira ./lab status após a consolidação."
             )
         except FileExistsError:
-            raise SystemExit("Já existe uma troca pendente. Aguarde a consolidação.")
+            raise SystemExit("Já existe um pedido pendente. Aguarde a consolidação.")
         except ValueError as exc:
             raise SystemExit(str(exc))
     elif command in NAMES:

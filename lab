@@ -10,6 +10,10 @@ compose_lab() {
 }
 case "${1:-up}" in
     up) compose_lab build init && compose_lab up -d --no-build --wait ;;
+    pagar)
+        [ "$#" = 4 ] || { echo "Uso: ./lab pagar @joao @ana 12,50" >&2; exit 1; }
+        [ "${VALINS_MONETARY:-0}" != 1 ] || { echo "Use o laboratório padrão para pagamentos." >&2; exit 1; }
+        compose_lab run --rm --no-deps -T wallet python -m valins.lab pagar "$2" "$3" "$4" ;;
     trocar)
         [ "$#" = 3 ] || { echo "Uso: ./lab trocar @joao n2" >&2; exit 1; }
         compose_lab run --rm --no-deps -T wallet python -m valins.lab trocar "$2" "$3" ;;
@@ -21,5 +25,5 @@ case "${1:-up}" in
     logs) compose_lab logs -f --tail 2 ;;
     stop|start) shift_command=$1; shift; compose_lab "$shift_command" "$@" ;;
     down) compose_lab down -t 2 ;;
-    *) echo "Uso: ./lab [up|status|trocar @joao n2|stats|logs|stop n4|start n4|down]" >&2; exit 1 ;;
+    *) echo "Uso: ./lab [up|status|pagar @joao @ana 12,50|trocar @joao n2|stats|logs|stop n4|start n4|down]" >&2; exit 1 ;;
 esac

@@ -115,3 +115,47 @@ def test_lab_change_when_inactive(tmp_path):
         == w.checkpoint.resolve("@ana").identity.node
     )
     assert not activity(w.projected, registry, last, 15)["alerts"]
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "1.234", "1e2", "1,", "0,00", "99,01"])
+def test_invalid_payment(tmp_path, value):
+    _, status = payment_setup(tmp_path)
+    with pytest.raises(ValueError):
+        schedule(tmp_path, "@joao", "@ana", status, value)
+    assert not list((tmp_path / "requests").iterdir())
+
+
+def payment_setup(root):
+    for name in (*NAMES, "genesis"):
+        (root / name).mkdir()
+    initialize(root)
+    w = genesis(root)
+    w = w.advance_local(w.blocks[0].digest()).append()
+    cp = w.checkpoint
+    status = activity(
+        cp,
+        {a.identity.node: a.instance for a in cp.accounts},
+        dict.fromkeys(NAMES, 0),
+        0,
+    )
+    status.update(height=1, balances={a.identity.name: a.balance for a in cp.accounts})
+    return w, status
+
+
+@pytest.mark.parametrize("value,amount", [("12,50", 1250), ("0.01", 1), ("99", 9900)])
+def test_wallet_payment(tmp_path, value, amount):
+    w, status = payment_setup(tmp_path)
+    for dest in ("@joao", "@unknown"):
+        with pytest.raises(ValueError):
+            schedule(tmp_path, "@joao", dest, status, value)
+    assert schedule(tmp_path, "@joao", "@bia", status, value) == 3
+    with pytest.raises(FileExistsError):
+        schedule(tmp_path, "@joao", "n3", status)
+    w = w.advance_local(w.blocks[0].digest()).append()
+    w = requested(w, tmp_path / "requests")
+    cp = w.advance_local(w.blocks[0].digest()).checkpoint
+    assert cp.supply == 40000
+    assert cp.resolve("@bia").balance == 10000 + amount
+    assert {a.identity.name: a.balance for a in cp.accounts}.get(
+        "@joao", 0
+    ) == 9900 - amount

@@ -1,4 +1,4 @@
-# Valins v0.9 — especificação experimental
+# Valins v0.10 — especificação experimental
 
 O registro consolidado dos saldos é o **checkpoint**. A janela contém até seis blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
 
@@ -65,4 +65,4 @@ Use serialização canônica versionada e separação de domínio entre transfer
 
 Amplie o simulador para várias alturas e propagação dos blocos. Cubra líder atrasado, dupla omissão, autocorreção, votos duplicados, ramos com maiorias sobrepostas, perda de conectividade e retomada com seis blocos pendentes. Meça tempo de convergência, reorganizações, consumo de banda e custo das assinaturas antes de ajustar os intervalos.
 
-O laboratório já testa persistência, reinicialização e sincronização com um pagamento predefinido. A próxima etapa é permitir pagamentos arbitrários e avaliar a comunicação segura entre operadores independentes.
+O laboratório já testa persistência, reinicialização e sincronização com pagamentos assinados pelo terminal. A próxima etapa é avaliar a comunicação segura entre operadores independentes.
