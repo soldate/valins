@@ -1,40 +1,34 @@
 # [Valim — Dinheiro honesto](https://valins.com.br)
 
-O Valim combina a rapidez do Pix, a meta de preço de uma stablecoin e a verificação descentralizada do Bitcoin. **Se a procura crescer, queremos que cresça o seu saldo e que o preço continue perto de R$ 1.**
+A rapidez do Pix, a meta de preço de uma stablecoin e a verificação descentralizada do Bitcoin.
 
-- **Pagar no comércio.** Comprar um café de R$ 5 com 5 valins, em segundos, sem tarifa.
-- **Participar da emissão.** Se você tem 100 valins e a rede aplica um aumento de 1%, seu saldo passa a 101 valins.
-- **Distribuir o poder de voto.** Queremos centenas de nós independentes. Você escolhe quem representa seu saldo e pode trocar de representante.
+**Se a procura crescer, queremos que cresça o seu saldo e que o preço continue perto de R$ 1.**[^1]
 
-O Valim é um experimento independente. Ainda não há moeda em circulação, garantia de conversão em reais ou promessa de rendimento.
+## 100 → 101 valins
+
+Se você tem 100 valins e a rede aprova uma emissão de 1%, você recebe 1 valim.[^2]
+
+- **Pagar sem tarifa.** A meta é comprar um café de R$ 5 com 5 valins, em segundos.[^3]
+- **Receber sua parte.** Acima de R$ 1, a rede pode aprovar um aumento de 1% nos saldos.[^2]
+- **Escolher quem vota por você.** Queremos centenas de nós independentes. Você pode trocar de representante quando quiser.[^4]
 
 | O que comparar | Real via Pix | Bitcoin na rede principal | Valim (proposta) |
 |---|---|---|---|
-| Quem recebe as novas unidades? | No crédito bancário, o tomador recebe um depósito e assume uma dívida. | Os mineradores que produzem blocos. | Você, na proporção do seu saldo após o lançamento. |
-| Como nascem? | Bancos criam depósitos ao emprestar. O Pix transfere reais. | A mineração segue um limite de 21 milhões de bitcoins. | Acima de R$ 1, a rede pode aprovar até 1% a mais por emissão. |
-| Quanto tempo leva? | Segundos. | Cerca de uma hora para seis confirmações, em média. | Meta de aviso imediato e confirmação em até seis minutos em condições normais. |
+| Quem recebe as novas unidades? | No crédito bancário, o tomador recebe um depósito e assume uma dívida. | Os mineradores que produzem blocos. | Você, na proporção do seu saldo.[^2] |
+| Como nascem? | Bancos criam depósitos ao emprestar. O Pix transfere reais. | A mineração segue um limite de 21 milhões de bitcoins. | Acima de R$ 1, a rede pode aprovar até 1% a mais por emissão.[^2] |
+| Quanto tempo leva? | Segundos. | Cerca de uma hora para seis confirmações, em média. | Meta de aviso imediato e confirmação em até seis minutos em condições normais.[^3] |
 | Quanto custa transferir? | Em geral, grátis para pessoas físicas. | A taxa varia com a disputa por espaço nos blocos. | Zero de tarifa no protocolo. |
-| Quem tem poder na rede? | O Banco Central define as regras do Pix. | Mineradores produzem blocos e nós verificam as regras. | O voto pesa pelo saldo representado. Distribuí-lo entre operadores independentes reduz a concentração. |
-
-O aviso de pagamento é provisório. Os seis minutos são uma meta. A rede pode demorar mais ou parar. Consulte as referências sobre [criação de dinheiro](https://www.bankofengland.co.uk/explainers/how-is-money-created), [Pix](https://www.bcb.gov.br/meubc/faqs/p/quanto-o-cidadao-paga-para-usar-o-pix) e [Bitcoin](https://bitcoin.org/en/faq).
+| Quem tem poder na rede? | O Banco Central define as regras do Pix. | Mineradores produzem blocos e nós verificam as regras. | Você escolhe quem representa seu saldo na votação.[^4] |
 
 ## Por que Valim em vez de real via Pix?
 
-Gostamos do Pix. O que queremos mudar é quem recebe o dinheiro novo. Quando um banco concede crédito, o seu saldo não cresce junto com a quantidade de reais em circulação. Se os preços sobem, o mesmo saldo compra menos.
-
-No Valim, a regra proposta vale para todos. A cada emissão, quem tem 100 valins recebe 1. Quem tem 1.000 recebe 10. Frações de centavo são descartadas. Quem tem menos de 1 valim recebe zero. Ninguém fica com a diferença.
+Quando um banco cria dinheiro ao conceder crédito, seu saldo não aumenta junto. No Valim, a proposta é distribuir as novas unidades entre quem já tem a moeda.[^2]
 
 ## Por que Valim em vez de Bitcoin?
 
-Queremos que o comerciante possa manter o preço do café e receber sem tarifa. Se a demanda por bitcoin aumenta, o preço pode subir. No Valim, a ideia é acomodar parte dessa demanda aumentando a quantidade que você possui. Mais unidades só representam mais poder de compra se mantiverem valor.
+No Bitcoin, as novas unidades vão para os mineradores e a taxa de transferência varia com a demanda. Queremos que você receba sua parte e possa gastá-la sem tarifa.[^2]
 
-Se a cotação passar de R$ 1, os nós podem votar uma emissão. Aprovada, entra em vigor 1.440 blocos depois. Se a cotação cair, o protocolo não reduz saldos nem garante um preço mínimo. O [experimento de emissão](docs/EMISSAO.md) ainda usa a regra anterior de resíduos.
-
-## Como começa e quem decide?
-
-Na [fundação](docs/FUNDACAO.md), cada nó elegível receberá o mesmo valor por dia comprovado de operação antes do lançamento. Valor e data ainda estão em discussão. Testes não dão direito a moedas.
-
-Depois, vence quem obtiver mais da metade do peso dos votos válidos recebidos por cada nó. Se 30 valins votarem, 15,01 bastam. Um nó isolado pode decidir sozinho. Se a rede se dividir, [pagamentos incompatíveis podem ser confirmados](docs/SIMULATION.md).
+[Como serão distribuídos os primeiros valins](docs/FUNDACAO.md)[^5] · [Como funciona a votação](docs/CONSENSUS.md)
 
 ## Teste um pagamento no terminal
 
@@ -78,3 +72,17 @@ valins demo
 ```
 
 Se faltar ensurepip, crie o ambiente com `python -m virtualenv .venv` após instalar virtualenv. Dependências diretas fixadas em pyproject.toml. A demonstração usa pqcrypto 1.0.0, reserva 20,00 de Ana para Bruno e conserva o total de 150,00. Consulte [formato das mensagens](docs/PROTOCOL.md), [segurança](docs/SECURITY.md) e [decisões pendentes](docs/OPEN_QUESTIONS.md).
+
+#### Observações
+
+Consulte as referências sobre [criação de dinheiro](https://www.bankofengland.co.uk/explainers/how-is-money-created), [Pix](https://www.bcb.gov.br/meubc/faqs/p/quanto-o-cidadao-paga-para-usar-o-pix) e [Bitcoin](https://bitcoin.org/en/faq), a [regra de emissão](docs/EMISSAO.md) e o [ensaio de divisão da rede](docs/SIMULATION.md).
+
+[^1]: **Preço e poder de compra.** R$ 1 é uma meta. Não há garantia de rendimento, poder de compra ou conversão em reais. Se a cotação cair, a política monetária não reduz seu saldo. O Valim é um projeto independente em laboratório, sem moeda em circulação.
+
+[^2]: **Emissão.** Acima de R$ 1, os nós podem propor uma emissão. Se aprovada, o crédito ocorre 1.440 blocos depois. Cada conta recebe 1% do saldo, arredondado para baixo em centavos. Quem tem menos de 1 valim recebe zero. Frações de centavo nunca são criadas. Por isso, o total emitido pode ficar abaixo de 1%. O laboratório ainda testa a regra anterior de resíduos.
+
+[^3]: **Prazo.** O aviso de pagamento é provisório. Seis minutos são uma meta para a confirmação. A rede pode demorar mais ou parar. No Bitcoin, a estimativa de uma hora considera seis confirmações na rede principal.
+
+[^4]: **Votação.** Cada nó considera os votos válidos que recebeu. Vence quem reúne mais da metade do peso participante, medido em valins. Um nó isolado pode decidir sozinho. Se a rede se dividir, grupos diferentes podem confirmar pagamentos incompatíveis.
+
+[^5]: **Primeiros valins.** Na fundação, cada nó elegível receberá o mesmo valor por dia comprovado de operação antes do lançamento. A data e o valor ainda estão em discussão. Os testes não dão direito a moedas.

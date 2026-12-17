@@ -23,7 +23,15 @@ thead th{background:#123c33;color:white;font-size:17px;vertical-align:middle}
 thead th:last-child{background:#b9f385;color:#123c33}
 td:last-child{background:#e7f9d7;font-weight:550}
 tr:last-child td,tbody tr:last-child th{border:0}
-small{display:block;margin:14px 0 0;color:#48645c}
+aside{margin:36px 0 20px;border-top:1px solid #b9cdc1;color:#405e55;font-size:15px}
+aside h2{font:700 17px system-ui;letter-spacing:0;margin:20px 0 12px}
+aside p{margin:10px 0;scroll-margin:15px}
+aside p:target{background:#e7f9d7;outline:4px solid #e7f9d7}
+sup a{text-decoration:none;font-weight:700;white-space:nowrap}
+.pitch{display:flex;align-items:center;flex-wrap:wrap;gap:10px 30px;margin-bottom:30px}
+.pitch span{flex:1 1 290px}
+.pitch b{letter-spacing:-.04em}
+html{scroll-padding-bottom:12px}
 section{margin:48px 0;display:grid;grid-template-columns:1fr 1fr;gap:5%}
 h2{font-size:36px;margin:0}
 footer{border-top:1px solid #b9cdc1}
@@ -31,7 +39,7 @@ footer{border-top:1px solid #b9cdc1}
 .goals p{margin:0;border-top:2px solid #91ba88;padding-top:12px}
 .goals strong{display:block;margin-bottom:4px}
 .example{background:#e7f9d7;padding:24px;border-radius:16px}
-.example b{display:block;font:42px Georgia,serif;margin-bottom:12px}
+.example b{display:block;font:clamp(32px,5vw,62px) Georgia,serif;margin:0}
 @media(max-width:800px){
 .goals{grid-template-columns:1fr;gap:14px}
 table,tbody,tr,th,td,section{display:block;width:auto}
@@ -47,41 +55,39 @@ h1{margin-top:24px}
 <header><strong class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#123c33"/><path d="M7 9l11 19 11-19M14 9l4 7 4-7" fill="none" stroke="#b9f385" stroke-width="3.4"/></svg>Valim</strong><a href="https://github.com/soldate/valins">Projeto no GitHub ↗</a></header>
 <main>
 <h1>Valim — Dinheiro honesto</h1>
-<p class="lead">A rapidez do Pix, a meta de preço de uma stablecoin e a verificação descentralizada do Bitcoin. Se a procura crescer, queremos que <strong>cresça o seu saldo</strong> e que o preço continue perto de R$ 1.</p>
+<p class="lead">A rapidez do Pix, a meta de preço de uma stablecoin e a verificação descentralizada do Bitcoin. Se a procura crescer, queremos que <strong>cresça o seu saldo</strong> e que o preço continue perto de R$ 1.<sup><a href="#nota-1" aria-label="Observação 1">*1</a></sup></p>
+<div class="example pitch"><b>100 → 101 valins</b><span>Se você tem 100 valins e a rede aprova uma emissão de 1%, <strong>você recebe 1 valim.</strong><sup><a href="#nota-2" aria-label="Observação 2">*2</a></sup></span></div>
 <div class="goals">
-<p><strong>Usar no comércio</strong>Pagar um café de R$ 5 com 5 valins, em segundos e sem tarifa.</p>
-<p><strong>Participar da emissão</strong>Se você tem 100 valins e a rede aplica um aumento de 1%, você passa a ter 101.</p>
-<p><strong>Distribuir o poder de voto</strong>Queremos centenas de nós independentes. Você escolhe quem representa o seu saldo.</p>
+<p><strong>Pagar sem tarifa</strong>A meta é comprar um café de R$ 5 com 5 valins, em segundos.<sup><a href="#nota-3" aria-label="Observação 3">*3</a></sup></p>
+<p><strong>Receber sua parte</strong>Acima de R$ 1, a rede pode aprovar um aumento de 1% nos saldos.<sup><a href="#nota-2" aria-label="Observação 2">*2</a></sup></p>
+<p><strong>Escolher quem vota por você</strong>Queremos centenas de nós independentes. Você pode trocar de representante quando quiser.<sup><a href="#nota-4" aria-label="Observação 4">*4</a></sup></p>
 </div>
 <table aria-label="Comparação entre real, bitcoin e valim">
 <!-- comparison -->
 <thead><tr><th scope="col">O que comparar</th><th scope="col">Real via Pix</th><th scope="col">Bitcoin na rede principal</th><th scope="col">Valim (proposta)</th></tr></thead>
 <tbody>
-<tr><th scope="row">Quem recebe as novas unidades?</th><td data-label="Real via Pix">No crédito bancário, o tomador recebe um depósito e assume uma dívida.</td><td data-label="Bitcoin na rede principal">Os mineradores que produzem blocos.</td><td data-label="Valim (proposta)">Você, na proporção do seu saldo após o lançamento.</td></tr>
-<tr><th scope="row">Como nascem?</th><td data-label="Real via Pix">Bancos criam depósitos ao emprestar. O Pix transfere reais.</td><td data-label="Bitcoin na rede principal">A mineração segue um limite de 21 milhões de bitcoins.</td><td data-label="Valim (proposta)">Acima de R$ 1, a rede pode aprovar até 1% a mais por emissão.</td></tr>
-<tr><th scope="row">Quanto tempo leva?</th><td data-label="Real via Pix">Segundos.</td><td data-label="Bitcoin na rede principal">Cerca de uma hora para seis confirmações, em média.</td><td data-label="Valim (proposta)">Meta de aviso imediato e confirmação em até seis minutos em condições normais.</td></tr>
+<tr><th scope="row">Quem recebe as novas unidades?</th><td data-label="Real via Pix">No crédito bancário, o tomador recebe um depósito e assume uma dívida.</td><td data-label="Bitcoin na rede principal">Os mineradores que produzem blocos.</td><td data-label="Valim (proposta)">Você, na proporção do seu saldo.<sup><a href="#nota-2" aria-label="Observação 2">*2</a></sup></td></tr>
+<tr><th scope="row">Como nascem?</th><td data-label="Real via Pix">Bancos criam depósitos ao emprestar. O Pix transfere reais.</td><td data-label="Bitcoin na rede principal">A mineração segue um limite de 21 milhões de bitcoins.</td><td data-label="Valim (proposta)">Acima de R$ 1, a rede pode aprovar até 1% a mais por emissão.<sup><a href="#nota-2" aria-label="Observação 2">*2</a></sup></td></tr>
+<tr><th scope="row">Quanto tempo leva?</th><td data-label="Real via Pix">Segundos.</td><td data-label="Bitcoin na rede principal">Cerca de uma hora para seis confirmações, em média.</td><td data-label="Valim (proposta)">Meta de aviso imediato e confirmação em até seis minutos em condições normais.<sup><a href="#nota-3" aria-label="Observação 3">*3</a></sup></td></tr>
 <tr><th scope="row">Quanto custa transferir?</th><td data-label="Real via Pix">Em geral, grátis para pessoas físicas.</td><td data-label="Bitcoin na rede principal">A taxa varia com a disputa por espaço nos blocos.</td><td data-label="Valim (proposta)">Zero de tarifa no protocolo.</td></tr>
-<tr><th scope="row">Quem tem poder na rede?</th><td data-label="Real via Pix">O Banco Central define as regras do Pix.</td><td data-label="Bitcoin na rede principal">Mineradores produzem blocos e nós verificam as regras.</td><td data-label="Valim (proposta)">O voto pesa pelo saldo representado. Distribuí-lo entre operadores independentes reduz a concentração.</td></tr>
+<tr><th scope="row">Quem tem poder na rede?</th><td data-label="Real via Pix">O Banco Central define as regras do Pix.</td><td data-label="Bitcoin na rede principal">Mineradores produzem blocos e nós verificam as regras.</td><td data-label="Valim (proposta)">Você escolhe quem representa seu saldo na votação.<sup><a href="#nota-4" aria-label="Observação 4">*4</a></sup></td></tr>
 </tbody>
 </table>
-<small>O Valim é um projeto independente em laboratório. O aviso de pagamento é provisório. A confirmação pode demorar mais de seis minutos ou a rede pode parar.</small>
 <section>
-<article><h2>Por que Valim em vez de real via Pix?</h2>
-<p>Gostamos do Pix. Queremos mudar quem recebe o dinheiro novo. Quando um banco concede crédito, seu saldo não cresce junto com a quantidade de reais em circulação. Se os preços sobem, o mesmo dinheiro compra menos.</p>
-<p>No Valim, a proposta é aplicar a mesma porcentagem a todos os saldos. As frações de centavo nunca são criadas. Quem tem menos de 1 valim recebe zero.</p></article>
-<article><h2>Por que Valim em vez de Bitcoin?</h2>
-<p>Quem vende café quer receber rápido e sem tarifa. E quem compra quer saber quanto vai pagar amanhã.</p>
-<p>Com mais procura, o preço do bitcoin pode subir. No Valim, queremos que você receba mais unidades e que o café continue custando 5 valins. Não há garantia de rendimento nem de conversão em reais.</p></article>
+<article><h2>Por que Valim em vez de real via Pix?</h2><p>Quando um banco cria dinheiro ao conceder crédito, seu saldo não aumenta junto. No Valim, a proposta é distribuir as novas unidades entre quem já tem a moeda.<sup><a href="#nota-2" aria-label="Observação 2">*2</a></sup></p></article>
+<article><h2>Por que Valim em vez de Bitcoin?</h2><p>No Bitcoin, as novas unidades vão para os mineradores e a taxa de transferência varia com a demanda. Queremos que você receba sua parte e possa gastá-la sem tarifa.<sup><a href="#nota-2" aria-label="Observação 2">*2</a></sup></p></article>
 </section>
-<section>
-<article class="example"><b>100 → 101 valins</b>Se a cotação passar de R$ 1, os nós podem propor uma emissão. Se aprovada, cada conta recebe 1% do saldo em centavos inteiros, 1.440 blocos depois. Se a cotação cair, a política monetária preserva a quantidade que você tem.
-<p><a href="https://github.com/soldate/valins/blob/main/docs/EMISSAO.md">Proposta e limites do protótipo →</a></p></article>
-<article><h2>Quem decide?</h2>
-<p>Vence quem reúne mais da metade do peso dos votos válidos recebidos por cada nó. Um nó isolado pode decidir sozinho. Se a rede se dividir, dois grupos podem confirmar pagamentos incompatíveis.</p>
-<p>Você pode trocar de representante mesmo se ele sair do ar. Só o titular pode assinar a troca.</p>
-<a href="https://github.com/soldate/valins/blob/main/docs/FUNDACAO.md">Como serão distribuídos os primeiros valins →</a></article>
-</section>
+<p><a href="https://github.com/soldate/valins/blob/main/docs/FUNDACAO.md">Conheça a distribuição dos primeiros valins</a><sup><a href="#nota-5" aria-label="Observação 5">*5</a></sup></p>
 <p><strong>Experimente com saldos fictícios.</strong> <a href="https://github.com/soldate/valins/blob/main/docs/LAB.md">Faça um pagamento no terminal →</a></p>
+<aside aria-labelledby="observacoes">
+<h2 id="observacoes">Observações</h2>
+<p id="nota-1"><strong>*1 Preço e poder de compra.</strong> R$ 1 é uma meta. Não há garantia de rendimento, poder de compra ou conversão em reais. Se a cotação cair, a política monetária não reduz seu saldo. O Valim é um projeto independente em laboratório, sem moeda em circulação.</p>
+<p id="nota-2"><strong>*2 Emissão.</strong> Acima de R$ 1, os nós podem propor uma emissão. Se aprovada, o crédito ocorre 1.440 blocos depois. Cada conta recebe 1% do saldo, arredondado para baixo em centavos. Quem tem menos de 1 valim recebe zero. Frações de centavo nunca são criadas. Por isso, o total emitido pode ficar abaixo de 1%. O laboratório ainda testa a regra anterior de resíduos.</p>
+<p id="nota-3"><strong>*3 Prazo.</strong> O aviso de pagamento é provisório. Seis minutos são uma meta para a confirmação. A rede pode demorar mais ou parar. No Bitcoin, a estimativa de uma hora considera seis confirmações na rede principal.</p>
+<p id="nota-4"><strong>*4 Votação.</strong> Cada nó considera os votos válidos que recebeu. Vence quem reúne mais da metade do peso participante, medido em valins. Um nó isolado pode decidir sozinho. Se a rede se dividir, grupos diferentes podem confirmar pagamentos incompatíveis.</p>
+<p id="nota-5"><strong>*5 Primeiros valins.</strong> Na fundação, cada nó elegível receberá o mesmo valor por dia comprovado de operação antes do lançamento. A data e o valor ainda estão em discussão. Os testes não dão direito a moedas.</p>
+<a href="https://github.com/soldate/valins/blob/main/docs/EMISSAO.md">Regra de emissão</a> · <a href="https://github.com/soldate/valins/blob/main/docs/SIMULATION.md">Ensaio de divisão da rede</a>
+</aside>
 </main>
 <footer><strong>Fontes da comparação</strong><a href="https://www.bankofengland.co.uk/explainers/how-is-money-created">Criação de moeda</a><a href="https://www.bcb.gov.br/meubc/faqs/p/quanto-o-cidadao-paga-para-usar-o-pix">Tarifas do Pix</a><a href="https://bitcoin.org/en/faq">Bitcoin</a></footer>
 </html>
