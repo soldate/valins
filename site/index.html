@@ -41,13 +41,13 @@ h1{margin-top:24px}
 <header><strong class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#123c33"/><path d="M7 9l11 19 11-19M14 9l4 7 4-7" fill="none" stroke="#b9f385" stroke-width="3.4"/></svg>Valins</strong><a href="https://github.com/soldate/valins">Projeto no GitHub ↗</a></header>
 <main>
 <h1>Um valim perto de um real.</h1>
-<p class="lead">Queremos a rapidez de um Pix, sem taxa obrigatória. Se o valim passar de R$ 1,00, os nós podem propor <strong>uma emissão de 1%.</strong> Se cair, a política monetária nunca reduz seu saldo.</p>
+<p class="lead">Queremos a rapidez de um Pix, sem taxa obrigatória. Se o valim passar de R$ 1,00, os nós podem propor <strong>uma emissão de até 1%.</strong> Se cair, a política monetária nunca reduz seu saldo.</p>
 <table aria-label="Comparação entre real, bitcoin e valim">
 <!-- comparison -->
 <thead><tr><th scope="col">O que comparar</th><th scope="col">Real via Pix</th><th scope="col">Bitcoin na rede principal</th><th scope="col">Valim (proposta)</th></tr></thead>
 <tbody>
-<tr><th scope="row">Compromisso de emissão</th><td data-label="Real via Pix">Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais.</td><td data-label="Bitcoin na rede principal">Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração.</td><td data-label="Valim (proposta)">Cada aprovação autoriza 1% a mais, com execução 1.440 blocos depois (cerca de 24 horas no ritmo previsto).</td></tr>
-<tr><th scope="row">Quem recebe primeiro?</th><td data-label="Real via Pix">No empréstimo, quem toma o crédito recebe o depósito e assume a dívida.</td><td data-label="Bitcoin na rede principal">O minerador que produz o bloco recebe as novas unidades.</td><td data-label="Valim (proposta)">Cada conta recebe 1% do saldo, arredondado para baixo em centavos. O programador recebe também o resíduo.</td></tr>
+<tr><th scope="row">Compromisso de emissão</th><td data-label="Real via Pix">Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais.</td><td data-label="Bitcoin na rede principal">Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração.</td><td data-label="Valim (proposta)">Após a fundação, cada aprovação autoriza até 1% a mais, com execução 1.440 blocos depois (cerca de 24 horas no ritmo previsto).</td></tr>
+<tr><th scope="row">Quem recebe primeiro?</th><td data-label="Real via Pix">No empréstimo, quem toma o crédito recebe o depósito e assume a dívida.</td><td data-label="Bitcoin na rede principal">O minerador que produz o bloco recebe as novas unidades.</td><td data-label="Valim (proposta)">Na fundação, nós elegíveis por dia comprovado. Depois, cada conta recebe 1% do saldo em centavos inteiros, sem repasse das frações.</td></tr>
 <tr><th scope="row">Rapidez</th><td data-label="Real via Pix">O dinheiro chega em segundos.</td><td data-label="Bitcoin na rede principal">A primeira confirmação pode levar minutos ou mais.</td><td data-label="Valim (proposta)">A meta é receber em segundos. O protótipo ainda exige seis ciclos antes da confirmação.</td></tr>
 <tr><th scope="row">Taxa de transferência</th><td data-label="Real via Pix">Em regra, grátis para pessoas físicas.</td><td data-label="Bitcoin na rede principal">A taxa varia conforme a demanda por espaço nos blocos.</td><td data-label="Valim (proposta)">Sem taxa obrigatória no protocolo.</td></tr>
 <tr><th scope="row">Quem verifica?</th><td data-label="Real via Pix">As instituições participantes e o Banco Central operam o Pix.</td><td data-label="Bitcoin na rede principal">Nós independentes verificam as regras da rede.</td><td data-label="Valim (proposta)">Os nós verificam as regras e votam com o peso dos saldos que representam.</td></tr>
@@ -55,10 +55,19 @@ h1{margin-top:24px}
 </table>
 <small>O Valins é um projeto independente em fase de laboratório. Não há moeda em circulação. Um real é a meta, sem garantia de conversão ou rendimento.</small>
 <section>
-<article><h2>Quem recebe o dinheiro novo?</h2>
-<p>A aprovação exige mais de dois terços do saldo representado na rede, o mesmo quórum dos blocos. Os créditos entram 1.440 blocos depois. Uma pausa na rede prolonga a espera.</p>
-<p>Com 103,00 valins no total, a emissão é de 1,03. Ana tem 0,01 e recebe zero. Bruno tem 101,99 e recebe 1,01. O programador tem 1,00 e recebe 0,01 mais o centavo que sobrou.</p>
-<p>Esse arredondamento favorece a conta do programador. Quem tem menos de um valim não recebe crédito na rodada.</p>
+<article><h2>Os primeiros valins</h2>
+<p>Na fundação, cada nó receberia a mesma quantidade por dia de operação comprovada. Quem começa cedo pode somar mais dias. O criador segue a mesma regra.</p>
+<p>Com 90 dias, seriam 900 valins a 10 por dia ou 9.000 a 100 por dia. São hipóteses. A contagem ainda não começou e a data de lançamento está em aberto.</p>
+<a href="https://github.com/soldate/valins/blob/main/docs/FUNDACAO.md">Entenda a distribuição inicial →</a></article>
+<article><h2>Como participar</h2>
+<p>O plano prevê domínio próprio, IPv4 público exclusivo e chave própria por nó. Uma pessoa poderá operar mais de um nó. A atualização diária automática está em planejamento.</p>
+<p>Hoje você pode testar a rede no seu computador. Não precisa contratar hospedagem. O laboratório não gera direito a moedas.</p>
+<a href="https://github.com/soldate/valins/blob/main/docs/OPERADOR.md">Leia o guia do operador →</a></article>
+</section>
+<section>
+<article><h2>Depois do lançamento</h2>
+<p>A contagem diária termina. Para uma nova emissão, é preciso o apoio de mais de dois terços do saldo da rede. Os créditos entram 1.440 blocos depois.</p>
+<p>Pela proposta, quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. As frações de centavo nunca são criadas. O laboratório v0.7 ainda testa a regra anterior.</p>
 <a href="https://github.com/soldate/valins/blob/main/docs/EMISSAO.md">Como a emissão funciona →</a></article>
 <article><h2>Do Pix e do Bitcoin</h2>
 <p>O Pix mostra como pagar o almoço pode ser simples. O Bitcoin mostrou que pessoas independentes podem conferir as regras de uma moeda.</p>

@@ -4,6 +4,16 @@ Queremos preservar a experiência de pagar com dinheiro estatal pelo Pix e mudar
 
 Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.7 e os testes da primeira entrega. A [demonstração local](README.md) já executa um pagamento com dois representantes e votação em memória. O nó público é uma etapa futura.
 
+## Como nascem os primeiros valins?
+
+A proposta é contar **dias de operação comprovada antes do lançamento**. Cada nó elegível recebe na gênese o mesmo valor por dia reconhecido. Quem começa mais cedo pode acumular mais dias. A regra vale igualmente para o criador e para os demais participantes. A oferta inicial será a soma desses saldos.
+
+Por exemplo, um nó com 90 dias receberia 900 valins a 10 por dia ou 9.000 a 100 por dia. **Os dois valores estão em discussão.** Não há data de lançamento, inscrições ou contagem em curso. Os testes de hoje não dão direito a moedas.
+
+Cada nó fundador deverá ter domínio próprio, IPv4 público exclusivo entre os participantes e chave própria. Uma pessoa poderá operar vários nós. A contagem termina na gênese. Depois disso, abrir um banco não cria valins.
+
+Leia a [proposta de fundação](docs/FUNDACAO.md) e o [guia do operador](docs/OPERADOR.md), com planejamento da hospedagem e da atualização diária automática. Hoje a atualização do laboratório é manual.
+
 ## Por que criar outra moeda?
 
 Para quem paga, nossa referência é o dinheiro estatal com a conveniência do Pix. A pessoa informa o destino e o valor, confirma e vê o resultado na hora, sem pagar tarifa pela transferência. O Pix é o meio de pagamento. A questão que queremos enfrentar está na emissão da moeda que circula por ele.
@@ -14,20 +24,13 @@ Nossa principal crítica ao dinheiro estatal, que usamos quase inteiramente em f
 
 Queremos que um comerciante que cobra R$ 50 possa pensar em algo próximo de 50 valins. Isso é uma meta de preço, sem garantia de conversão, juros ou poder de compra. Aumentar a quantidade de valins pode aliviar a pressão de alta. Se a cotação cair, a política monetária nunca reduz os saldos.
 
-Acima de R$ 1,00, cada nó pode propor uma emissão de **1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais de dois terços do saldo consolidado. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
+Acima de R$ 1,00, cada nó pode propor uma emissão de **até 1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais de dois terços do saldo consolidado. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
 
-### Quem recebe os centavos?
+### O que acontece com as frações de centavo?
 
-Imagine que só existam estas três contas. O total de 103,00 valins permite emitir 1,03 valim.
+Na regra proposta, cada conta recebe 1% de seu saldo arredondado para baixo em centavos. Quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. Com essas duas contas, a oferta passa de 102,00 para 103,01 valins. O centavo que faltaria para completar 1% **nunca é criado**. Ninguém recebe a diferença e a conta não guarda resíduos.
 
-| Conta | Antes | Parcela de 1% em centavos inteiros | Resíduo | Depois |
-|---|---:|---:|---:|---:|
-| Ana | 0,01 | 0,00 | 0,00 | 0,01 |
-| Bruno | 101,99 | 1,01 | 0,00 | 103,00 |
-| Programador | 1,00 | 0,01 | 0,01 | 1,02 |
-| **Total** | **103,00** | **1,02** | **0,01** | **104,03** |
-
-O cálculo usa duas casas decimais. A conta do programador recebe a diferença entre a emissão total e a soma dos créditos arredondados para baixo. Contas com menos de 1 valim não recebem crédito nessa rodada. Portanto, a participação de cada pessoa pode mudar. Veja a [regra de emissão e seus limites](docs/EMISSAO.md).
+O [laboratório v0.7](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
 
 ## Como seria pagar
 

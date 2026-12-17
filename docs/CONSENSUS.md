@@ -5,7 +5,7 @@ Hipóteses experimentais. O patrimônio representado mede a confiança no operad
 1. Qualquer nó calcula e divulga blocos. O maior representante tem preferência inicial de 6 segundos, a comparar com 3. Propostas idênticas compartilham o hash.
 2. Cada representante divulga uma única opinião inicial assinada por altura, após atraso aleatório. Todos podem retransmitir mensagens e verificar propostas. Dados inválidos são rejeitados independentemente do apoio.
 3. Após seis ciclos de 60 segundos, cada representante pode dar um único voto definitivo por altura, diferente da opinião inicial. O voto deve estar salvo antes do envio e permanecer irrevogável após reinício. Opinião e voto exigem domínios de assinatura distintos e vinculam rede, versão, altura, referência patrimonial e hash.
-4. Exigir `3 * peso_definitivo > 2 * oferta`, contando cada representante uma vez sobre a mesma referência consolidada, com aritmética sem estouro. Com a oferta inicial, são necessários 1.400.000.001 centavos. Somente consolidar descendentes do checkpoint aceito.
+4. Exigir `3 * peso_definitivo > 2 * oferta`, contando cada representante uma vez sobre a mesma referência consolidada, com aritmética sem estouro. O mínimo em centavos é `(2 * oferta) // 3 + 1`, calculado a partir da oferta efetiva. Somente consolidar descendentes do checkpoint aceito.
 
 Dois quóruns na mesma referência compartilham mais de um terço do peso. Se menos de um terço violar a regra de voto único, não podem aprovar dois blocos distintos nessa altura. Falta especificar a transição de pesos entre alturas. A regra não assegura progresso. Uma divisão definitiva em 60% e 40% trava a altura. Não há desbloqueio automático proposto.
 

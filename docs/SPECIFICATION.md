@@ -14,9 +14,9 @@ O registro consolidado dos saldos é o **checkpoint**. A janela contém até sei
 
 | Decisão | Valor |
 |---|---|
-| Oferta inicial | 21.000.000,00 valins |
-| Representação interna | 2.100.000.000 centavos, inteiros de 64 bits com operações verificadas |
-| Quórum experimental inicial | 1.400.000.001 centavos |
+| Oferta inicial | Soma dos dias elegíveis × valor diário a definir na [fundação](FUNDACAO.md) |
+| Representação interna | Centavos inteiros de 64 bits com operações verificadas |
+| Quórum experimental inicial | `(2 * oferta_em_centavos) // 3 + 1` centavos |
 | Intervalo entre blocos | 60 segundos, inclusive para blocos vazios |
 | Preferência de iniciativa | 6 segundos para o node de maior patrimônio representado |
 | Maturação e limite | Seis ciclos completos e no máximo seis alturas provisórias |
@@ -24,7 +24,7 @@ O registro consolidado dos saldos é o **checkpoint**. A janela contém até sei
 | Hash | SHA-384 |
 | Transporte público | Domínio registrado, HTTPS com TLS 1.3 e WSS quando aplicável |
 
-Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias, recompensas, travas financeiras, queima, penalidades, emissão automática ou árbitro. Nenhum domínio tem poder especial. O [modo monetário opcional](EMISSAO.md) testa emissões de 1% aprovadas por voto.
+Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias, recompensas, travas financeiras, queima, penalidades, emissão automática ou árbitro. Nenhum domínio tem poder especial. O [modo monetário opcional](EMISSAO.md) ainda testa a regra anterior de resíduos. A proposta prevê até 1% sem criar as frações descartadas.
 
 ## Contas e pagamentos
 

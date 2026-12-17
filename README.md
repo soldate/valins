@@ -1,16 +1,26 @@
 # [Valins](https://valins.com.br)
 
-**Nossa meta é que 1 valim valha perto de R$ 1,00.** Queremos a rapidez e a gratuidade de um Pix. Se a demanda elevar a cotação acima de um real, os nós poderão propor um aumento de 1% da oferta.
+**Nossa meta é que 1 valim valha perto de R$ 1,00.** Queremos a rapidez e a gratuidade de um Pix. Se a demanda elevar a cotação acima de um real, os nós poderão propor um aumento de até 1% da oferta.
 
 | O que comparar | Real via Pix | Bitcoin na rede principal | Valim (proposta) |
 |---|---|---|---|
-| Compromisso de emissão | Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais. | Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração. | Cada aprovação autoriza 1% a mais, com execução 1.440 blocos depois (cerca de 24 horas no ritmo previsto). |
-| Quem recebe primeiro? | No empréstimo, quem toma o crédito recebe o depósito e assume a dívida. | O minerador que produz o bloco recebe as novas unidades. | Cada conta recebe 1% do saldo, arredondado para baixo em centavos. O programador recebe também o resíduo. |
+| Compromisso de emissão | Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais. | Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração. | Após a fundação, cada aprovação autoriza até 1% a mais, com execução 1.440 blocos depois (cerca de 24 horas no ritmo previsto). |
+| Quem recebe primeiro? | No empréstimo, quem toma o crédito recebe o depósito e assume a dívida. | O minerador que produz o bloco recebe as novas unidades. | Na fundação, nós elegíveis por dia comprovado. Depois, cada conta recebe 1% do saldo em centavos inteiros, sem repasse das frações. |
 | Rapidez | O dinheiro chega em segundos. | A primeira confirmação pode levar minutos ou mais. | A meta é receber em segundos. O protótipo ainda exige seis ciclos antes da confirmação. |
 | Taxa de transferência | Em regra, grátis para pessoas físicas. | A taxa varia conforme a demanda por espaço nos blocos. | Sem taxa obrigatória no protocolo. |
 | Quem verifica? | As instituições participantes e o Banco Central operam o Pix. | Nós independentes verificam as regras da rede. | Os nós verificam as regras e votam com o peso dos saldos que representam. |
 
 O Pix transfere reais. A [criação de depósitos pelo crédito](https://www.bankofengland.co.uk/explainers/how-is-money-created) ocorre no sistema bancário. A comparação com o [Bitcoin](https://bitcoin.org/pt_BR/faq) considera a rede principal. **O Valins é um projeto independente em fase de laboratório**, sem emissão estatal, integração ao Pix ou dinheiro real em circulação.
+
+## Como nascem os primeiros valins?
+
+A proposta é contar **dias de operação comprovada antes do lançamento**. Cada nó elegível recebe na gênese o mesmo valor por dia reconhecido. Quem começa mais cedo pode acumular mais dias. A regra vale igualmente para o criador e para os demais participantes. A oferta inicial será a soma desses saldos.
+
+Por exemplo, um nó com 90 dias receberia 900 valins a 10 por dia ou 9.000 a 100 por dia. **Os dois valores estão em discussão.** Não há data de lançamento, inscrições ou contagem em curso. Os testes de hoje não dão direito a moedas.
+
+Cada nó fundador deverá ter domínio próprio, IPv4 público exclusivo entre os participantes e chave própria. Uma pessoa poderá operar vários nós. A contagem termina na gênese. Depois disso, abrir um banco não cria valins.
+
+Leia a [proposta de fundação](docs/FUNDACAO.md) e o [guia do operador](docs/OPERADOR.md), com planejamento da hospedagem e da atualização diária automática. Hoje a atualização do laboratório é manual.
 
 ## O que queremos preservar
 
@@ -28,20 +38,13 @@ Para criar dinheiro eletrônico, ninguém precisa imprimir uma única nota. Bast
 
 Queremos que um comerciante que cobra R$ 50 possa pensar em algo próximo de 50 valins. Isso é uma meta de preço, sem garantia de conversão, juros ou poder de compra. Aumentar a quantidade de valins pode aliviar a pressão de alta. Se a cotação cair, a política monetária nunca reduz os saldos.
 
-Acima de R$ 1,00, cada nó pode propor uma emissão de **1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais de dois terços do saldo consolidado. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
+Acima de R$ 1,00, cada nó pode propor uma emissão de **até 1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais de dois terços do saldo consolidado. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
 
-### Quem recebe os centavos?
+### O que acontece com as frações de centavo?
 
-Imagine que só existam estas três contas. O total de 103,00 valins permite emitir 1,03 valim.
+Na regra proposta, cada conta recebe 1% de seu saldo arredondado para baixo em centavos. Quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. Com essas duas contas, a oferta passa de 102,00 para 103,01 valins. O centavo que faltaria para completar 1% **nunca é criado**. Ninguém recebe a diferença e a conta não guarda resíduos.
 
-| Conta | Antes | Parcela de 1% em centavos inteiros | Resíduo | Depois |
-|---|---:|---:|---:|---:|
-| Ana | 0,01 | 0,00 | 0,00 | 0,01 |
-| Bruno | 101,99 | 1,01 | 0,00 | 103,00 |
-| Programador | 1,00 | 0,01 | 0,01 | 1,02 |
-| **Total** | **103,00** | **1,02** | **0,01** | **104,03** |
-
-O cálculo usa duas casas decimais. A conta do programador recebe a diferença entre a emissão total e a soma dos créditos arredondados para baixo. Contas com menos de 1 valim não recebem crédito nessa rodada. Portanto, a participação de cada pessoa pode mudar. Veja a [regra de emissão e seus limites](docs/EMISSAO.md).
+O [laboratório v0.7](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
 
 ## O que aprendemos com o Bitcoin
 
