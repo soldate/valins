@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valins | Real, Bitcoin e valim lado a lado</title>
-<meta name="description" content="Uma proposta de moeda digital com transferências sem taxa obrigatória e uma regra de emissão que preserva a participação de todos.">
+<meta name="description" content="Uma proposta de moeda digital com transferências sem taxa obrigatória e uma meta de preço próxima de um real.">
 <link rel="canonical" href="https://valins.com.br/">
 <style>
 *{box-sizing:border-box}
@@ -40,24 +40,26 @@ h1{margin-top:24px}
 </style>
 <header><strong class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#123c33"/><path d="M7 9l11 19 11-19M14 9l4 7 4-7" fill="none" stroke="#b9f385" stroke-width="3.4"/></svg>Valins</strong><a href="https://github.com/soldate/valins">Projeto no GitHub ↗</a></header>
 <main>
-<h1>Quem recebe o dinheiro novo?</h1>
-<p class="lead">Queremos que transferir um valim seja tão rápido e simples quanto fazer um Pix, sem taxa obrigatória. Se houver emissão após a distribuição inicial, <strong>todos os saldos dobram ao mesmo tempo.</strong></p>
+<h1>Um valim perto de um real.</h1>
+<p class="lead">Queremos a rapidez de um Pix, sem taxa obrigatória. Se o valim passar de R$ 1,00, os nós podem propor <strong>uma emissão de 1%.</strong> Se cair, a política monetária nunca reduz seu saldo.</p>
 <table aria-label="Comparação entre real, bitcoin e valim">
 <!-- comparison -->
 <thead><tr><th scope="col">O que comparar</th><th scope="col">Real via Pix</th><th scope="col">Bitcoin na rede principal</th><th scope="col">Valim (proposta)</th></tr></thead>
 <tbody>
-<tr><th scope="row">Compromisso de emissão</th><td data-label="Real via Pix">Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais.</td><td data-label="Bitcoin na rede principal">Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração.</td><td data-label="Valim (proposta)">A quantidade só pode aumentar pela duplicação de todos os saldos na mesma proporção.</td></tr>
-<tr><th scope="row">Quem recebe primeiro?</th><td data-label="Real via Pix">No empréstimo, quem toma o crédito recebe o depósito e assume a dívida.</td><td data-label="Bitcoin na rede principal">O minerador que produz o bloco recebe as novas unidades.</td><td data-label="Valim (proposta)">Todos os titulares ao mesmo tempo. Cada um mantém sua parcela do total.</td></tr>
+<tr><th scope="row">Compromisso de emissão</th><td data-label="Real via Pix">Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais.</td><td data-label="Bitcoin na rede principal">Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração.</td><td data-label="Valim (proposta)">Cada aprovação autoriza 1% a mais, com execução 1.440 blocos depois (cerca de 24 horas no ritmo previsto).</td></tr>
+<tr><th scope="row">Quem recebe primeiro?</th><td data-label="Real via Pix">No empréstimo, quem toma o crédito recebe o depósito e assume a dívida.</td><td data-label="Bitcoin na rede principal">O minerador que produz o bloco recebe as novas unidades.</td><td data-label="Valim (proposta)">Cada conta recebe 1% do saldo, arredondado para baixo em centavos. O programador recebe também o resíduo.</td></tr>
 <tr><th scope="row">Rapidez</th><td data-label="Real via Pix">O dinheiro chega em segundos.</td><td data-label="Bitcoin na rede principal">A primeira confirmação pode levar minutos ou mais.</td><td data-label="Valim (proposta)">A meta é receber em segundos. O protótipo ainda exige seis ciclos antes da confirmação.</td></tr>
 <tr><th scope="row">Taxa de transferência</th><td data-label="Real via Pix">Em regra, grátis para pessoas físicas.</td><td data-label="Bitcoin na rede principal">A taxa varia conforme a demanda por espaço nos blocos.</td><td data-label="Valim (proposta)">Sem taxa obrigatória no protocolo.</td></tr>
 <tr><th scope="row">Quem verifica?</th><td data-label="Real via Pix">As instituições participantes e o Banco Central operam o Pix.</td><td data-label="Bitcoin na rede principal">Nós independentes verificam as regras da rede.</td><td data-label="Valim (proposta)">Os nós verificam as regras e votam com o peso dos saldos que representam.</td></tr>
 </tbody>
 </table>
-<small>O Valins é uma proposta independente em fase de laboratório. O valim não é emitido pelo Estado nem integra o Pix. Ainda não há moeda em circulação ou emissão por duplicação.</small>
+<small>O Valins é um projeto independente em fase de laboratório. Não há moeda em circulação. Um real é a meta, sem garantia de conversão ou rendimento.</small>
 <section>
-<article><h2>O que muda para Ana?</h2>
-<p>Imagine que existam 100 valins. Ana tem 20 e Bruno tem 80. Se forem criados mais 100 e Bruno receber tudo, a parcela de Ana cai de 20% para 10%, mesmo sem ela gastar nada.</p>
-<p>Pela regra proposta, Ana passa a ter 40 e Bruno, 160. Ana conserva seus 20% do total. A regra preserva essa proporção, sem garantir o poder de compra.</p></article>
+<article><h2>Quem recebe o dinheiro novo?</h2>
+<p>A aprovação exige mais de dois terços do saldo representado na rede, o mesmo quórum dos blocos. Os créditos entram 1.440 blocos depois. Uma pausa na rede prolonga a espera.</p>
+<p>Com 103,00 valins no total, a emissão é de 1,03. Ana tem 0,01 e recebe zero. Bruno tem 101,99 e recebe 1,01. O programador tem 1,00 e recebe 0,01 mais o centavo que sobrou.</p>
+<p>Esse arredondamento favorece a conta do programador. Quem tem menos de um valim não recebe crédito na rodada.</p>
+<a href="https://github.com/soldate/valins/blob/main/docs/EMISSAO.md">Como a emissão funciona →</a></article>
 <article><h2>Do Pix e do Bitcoin</h2>
 <p>O Pix mostra como pagar o almoço pode ser simples. O Bitcoin mostrou que pessoas independentes podem conferir as regras de uma moeda.</p>
 <p>Na nossa avaliação, a rede principal do Bitcoin foi longe demais nessa escolha. Precisar avaliar taxas e esperar confirmações torna o pagamento cotidiano menos prático. Queremos preservar a verificação descentralizada e a facilidade do Pix.</p>

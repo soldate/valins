@@ -1,11 +1,11 @@
 # [Valins](https://valins.com.br)
 
-Queremos a rapidez e a gratuidade de um Pix com uma regra para o dinheiro novo. **Se houver emissão depois da distribuição inicial, todos os saldos dobram ao mesmo tempo.**
+**Nossa meta é que 1 valim valha perto de R$ 1,00.** Queremos a rapidez e a gratuidade de um Pix. Se a demanda elevar a cotação acima de um real, os nós poderão propor um aumento de 1% da oferta.
 
 | O que comparar | Real via Pix | Bitcoin na rede principal | Valim (proposta) |
 |---|---|---|---|
-| Compromisso de emissão | Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais. | Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração. | A quantidade só pode aumentar pela duplicação de todos os saldos na mesma proporção. |
-| Quem recebe primeiro? | No empréstimo, quem toma o crédito recebe o depósito e assume a dívida. | O minerador que produz o bloco recebe as novas unidades. | Todos os titulares ao mesmo tempo. Cada um mantém sua parcela do total. |
+| Compromisso de emissão | Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais. | Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração. | Cada aprovação autoriza 1% a mais, com execução 1.440 blocos depois (cerca de 24 horas no ritmo previsto). |
+| Quem recebe primeiro? | No empréstimo, quem toma o crédito recebe o depósito e assume a dívida. | O minerador que produz o bloco recebe as novas unidades. | Cada conta recebe 1% do saldo, arredondado para baixo em centavos. O programador recebe também o resíduo. |
 | Rapidez | O dinheiro chega em segundos. | A primeira confirmação pode levar minutos ou mais. | A meta é receber em segundos. O protótipo ainda exige seis ciclos antes da confirmação. |
 | Taxa de transferência | Em regra, grátis para pessoas físicas. | A taxa varia conforme a demanda por espaço nos blocos. | Sem taxa obrigatória no protocolo. |
 | Quem verifica? | As instituições participantes e o Banco Central operam o Pix. | Nós independentes verificam as regras da rede. | Os nós verificam as regras e votam com o peso dos saldos que representam. |
@@ -24,19 +24,24 @@ No Brasil, nossa referência para pagamentos é o Pix. O dinheiro chega em segun
 
 Para criar dinheiro eletrônico, ninguém precisa imprimir uma única nota. Basta registrar novos saldos. Há regras e limites para fazer isso, mas a facilidade técnica de criar unidades deixa uma pergunta que consideramos central. **Quem recebe essas unidades e o que acontece com quem já tinha dinheiro?**
 
-Imagine que existam apenas 100 valins. Ana tem 20 e Bruno tem 80. Agora são criados mais 100.
+### O real como referência
 
-| Como os novos valins são distribuídos | Ana | Bruno | Total |
-|---|---:|---:|---:|
-| Antes da emissão | 20 (20%) | 80 (80%) | 100 |
-| Se Bruno receber tudo | 20 (10%) | 180 (90%) | 200 |
-| Se os dois saldos dobrarem | 40 (20%) | 160 (80%) | 200 |
+Queremos que um comerciante que cobra R$ 50 possa pensar em algo próximo de 50 valins. Isso é uma meta de preço, sem garantia de conversão, juros ou poder de compra. Aumentar a quantidade de valins pode aliviar a pressão de alta. Se a cotação cair, a política monetária nunca reduz os saldos.
 
-No primeiro cenário, Ana continua vendo 20 na conta, mas sua participação no dinheiro existente caiu pela metade. Para nós, esse é o principal problema de uma emissão que favorece alguns em detrimento de outros.
+Acima de R$ 1,00, cada nó pode propor uma emissão de **1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais de dois terços do saldo consolidado. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
 
-**A única forma de emissão que propomos após a distribuição inicial é duplicar todos os saldos consolidados na mesma operação.** Quem tem 1 valim passa a ter 2. Quem tem 1 milhão passa a ter 2 milhões. Cada pessoa conserva exatamente a mesma fração do total.
+### Quem recebe os centavos?
 
-Essa regra resolve uma questão específica, a diluição da participação de quem já tem a moeda. Ela preserva também a desigualdade anterior e não garante o que cada valim poderá comprar. A distribuição inicial continua sendo uma [decisão em aberto](docs/OPEN_QUESTIONS.md).
+Imagine que só existam estas três contas. O total de 103,00 valins permite emitir 1,03 valim.
+
+| Conta | Antes | Parcela de 1% em centavos inteiros | Resíduo | Depois |
+|---|---:|---:|---:|---:|
+| Ana | 0,01 | 0,00 | 0,00 | 0,01 |
+| Bruno | 101,99 | 1,01 | 0,00 | 103,00 |
+| Programador | 1,00 | 0,01 | 0,01 | 1,02 |
+| **Total** | **103,00** | **1,02** | **0,01** | **104,03** |
+
+O cálculo usa duas casas decimais. A conta do programador recebe a diferença entre a emissão total e a soma dos créditos arredondados para baixo. Contas com menos de 1 valim não recebem crédito nessa rodada. Portanto, a participação de cada pessoa pode mudar. Veja a [regra de emissão e seus limites](docs/EMISSAO.md).
 
 ## O que aprendemos com o Bitcoin
 
@@ -48,7 +53,7 @@ O Valins é uma proposta independente. O valim não é emitido pelo Estado e o p
 
 ## O que já funciona
 
-A **v0.6 é um laboratório local**. Quatro nós em containers separados verificam um pagamento de teste, assinam votos e recuperam o histórico depois de uma interrupção. Não há dinheiro real ou rede pública. Pagamentos instantâneos e sem tarifa são objetivos do projeto. A duplicação de saldos ainda não está implementada.
+A **v0.7 é um laboratório local**. Quatro nós em containers separados verificam um pagamento de teste, assinam votos e recuperam o histórico depois de uma interrupção. Não há dinheiro real ou rede pública. Pagamentos instantâneos e sem tarifa são objetivos do projeto. Para testar a emissão localmente com cotação fictícia de R$ 1,01, execute `docker compose run --rm --build demo valins emissao --teste-centavos 101`.
 
 Leia a [proposta completa](README-SISTEMA.md), a [especificação técnica](docs/SPECIFICATION.md) e os [limites de segurança](docs/SECURITY.md).
 

@@ -5,9 +5,10 @@ from hashlib import sha384
 import json
 import re
 
-from .ledger import Checkpoint, Signed, View, number
+from .ledger import Account, Checkpoint, Signed, View, number
 
 LIMIT = 6
+ISSUE_DELAY = 1440
 
 
 def _hash(kind, *fields):
@@ -27,7 +28,56 @@ def state_hash(cp: Checkpoint):
         ]
         for a in sorted(cp.accounts, key=lambda a: a.instance)
     ]
+    if cp.policy:
+        dev = cp.policy.developer
+        return _hash(
+            "STATE",
+            cp.network,
+            rows,
+            [
+                "ISSUE_1_PERCENT",
+                str(ISSUE_DELAY),
+                dev.name,
+                dev.owner.hex(),
+                dev.node.hex(),
+                str(cp.policy.due),
+            ],
+        )
     return _hash("STATE", cp.network, rows)
+
+
+def transition(cp, messages, height, issue):
+    """Apply transfers first. A proposal only changes the projected schedule."""
+    if type(issue) is not bool:
+        raise ValueError("invalid emission flag")
+    result = cp.propose(*messages).consolidate()
+    policy = result.policy
+    if issue:
+        if not policy or policy.due or result.supply < 100:
+            raise ValueError("issuance unavailable")
+        number(result.supply + result.supply // 100)
+        return replace(result, policy=replace(policy, due=height + ISSUE_DELAY))
+    if not policy or not policy.due or height < policy.due:
+        return result
+    if height != policy.due:
+        raise ValueError("overdue issuance")
+    budget = result.supply // 100
+    residual = budget - sum(a.balance // 100 for a in result.accounts)
+    accounts = []
+    for a in result.accounts:
+        bonus = a.balance // 100
+        if a.identity == policy.developer:
+            bonus += residual
+            residual = 0
+        accounts.append(replace(a, balance=a.balance + bonus))
+    if residual:
+        instance = _hash("RESIDUE", state_hash(result), str(height))
+        accounts.append(Account(instance, policy.developer, residual))
+    return replace(
+        result,
+        accounts=tuple(sorted(accounts, key=lambda a: a.instance)),
+        policy=replace(policy, due=0),
+    )
 
 
 def _order(message):
@@ -41,6 +91,7 @@ class Block:
     previous: str
     messages: tuple[Signed, ...]
     result: str
+    issue: bool = False
 
     def digest(self):
         return _hash(
@@ -50,6 +101,7 @@ class Block:
             self.previous,
             [m.transfer.digest() for m in self.messages],
             self.result,
+            *(["ISSUE_1_PERCENT"] if self.issue else []),
         )
 
 
@@ -85,7 +137,7 @@ class Window:
                 or tuple(sorted(block.messages, key=_order)) != block.messages
             ):
                 raise ValueError("invalid chain or order")
-            state = state.propose(*block.messages).consolidate()
+            state = transition(state, block.messages, height, block.issue)
             if state_hash(state) != block.result:
                 raise ValueError("wrong state hash")
             previous = block.digest()
@@ -98,17 +150,20 @@ class Window:
     def tip(self):
         return self.blocks[-1].digest() if self.blocks else self.anchor
 
-    def append(self, *messages: Signed):
+    def append(self, *messages: Signed, issue=False):
         if len(self.blocks) == LIMIT:
             raise ValueError("window full")
         ordered = tuple(sorted(messages, key=_order))
-        result = self.projected.propose(*ordered).consolidate()
+        result = transition(
+            self.projected, ordered, self.height + len(self.blocks) + 1, issue
+        )
         block = Block(
             result.network,
             self.height + len(self.blocks) + 1,
             self.tip,
             ordered,
             state_hash(result),
+            issue,
         )
         return self.branch(len(self.blocks), block)
 
@@ -122,5 +177,10 @@ class Window:
         """Explicit local simulation only. Consensus must authorize this externally."""
         if len(self.blocks) != LIMIT or self.blocks[0].digest() != expected_hash:
             raise ValueError("expected oldest block in a full window")
-        updated = self.checkpoint.propose(*self.blocks[0].messages).consolidate()
+        updated = transition(
+            self.checkpoint,
+            self.blocks[0].messages,
+            self.height + 1,
+            self.blocks[0].issue,
+        )
         return Window(updated, self.height + 1, expected_hash, self.blocks[1:])

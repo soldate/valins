@@ -1,4 +1,4 @@
-# Valins v0.6 — especificação experimental
+# Valins v0.7 — especificação experimental
 
 O registro consolidado dos saldos é o **checkpoint**. A janela contém até seis blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
 
@@ -24,11 +24,11 @@ O registro consolidado dos saldos é o **checkpoint**. A janela contém até sei
 | Hash | SHA-384 |
 | Transporte público | Domínio registrado, HTTPS com TLS 1.3 e WSS quando aplicável |
 
-Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias, recompensas, travas financeiras, queima, penalidades, emissão automática ou árbitro. Nenhum domínio tem poder especial. Uma eventual expansão monetária fica fora desta versão.
+Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias, recompensas, travas financeiras, queima, penalidades, emissão automática ou árbitro. Nenhum domínio tem poder especial. O [modo monetário opcional](EMISSAO.md) testa emissões de 1% aprovadas por voto.
 
 ## Contas e pagamentos
 
-A única operação monetária é `TRANSFER`. Cada conta mantém nome no formato `usuario@banco.com.br`, identificador exclusivo da instância, chave pública do proprietário, domínio e identidade criptográfica do node, saldo consolidado e nonce. O domínio não pode assumir a propriedade da conta.
+A operação autorizada pelo titular é `TRANSFER`. Cada conta mantém nome no formato `usuario@banco.com.br`, identificador exclusivo da instância, chave pública do proprietário, domínio e identidade criptográfica do node, saldo consolidado e nonce. O domínio não pode assumir a propriedade da conta.
 
 - **Criação.** Uma transferência positiva para um novo nome inclui os dados da nova conta, sua chave pública e o aceite do node de destino. A mensagem deve distinguir criação de crédito para uma conta existente. Uma transferência comum nunca recria automaticamente uma conta removida.
 - **Troca de banco.** Abra outra conta por transferência. O vínculo da conta original é fixo.

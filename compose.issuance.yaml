@@ -1,0 +1,16 @@
+name: valins-emissao
+x-price: &price
+  VALINS_MONETARY: "1"
+  VALINS_QUOTE_URL: ${VALINS_QUOTE_URL:-https://valins.com.br/cotacao}
+services:
+  n1:
+    environment: *price
+  n2:
+    environment: *price
+  n3:
+    environment: *price
+  n4:
+    environment: *price
+networks:
+  lab:
+    internal: false

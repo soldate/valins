@@ -14,7 +14,8 @@ from threading import Thread
 from .block import Window, LIMIT, state_hash
 from .consensus import Ballot, Round, Timing, Journal, OPINION, VOTE
 from .crypto import keygen, sign, verify
-from .ledger import Account, Identity, Checkpoint, Transfer, Signed
+from .issuance import quote
+from .ledger import Policy, Account, Identity, Checkpoint, Transfer, Signed
 
 NAMES = ("n1", "n2", "n3", "n4")
 CLOCK = Timing(1000, 100, 150)
@@ -49,7 +50,7 @@ def initialize(root):
     )
 
 
-def genesis(root):
+def genesis(root, monetary=False):
     data = json.loads((root / "genesis" / "lab.json").read_text())
     accounts = tuple(
         Account(
@@ -57,7 +58,8 @@ def genesis(root):
         )
         for n, owner, key in zip(NAMES, data["owners"], data["nodes"], strict=True)
     )
-    w = Window(Checkpoint("lab", accounts)).append(
+    policy = Policy(accounts[3].identity) if monetary else None
+    w = Window(Checkpoint("lab", accounts, policy)).append(
         Signed(PAY, bytes.fromhex(data["signature"]))
     )
     for _ in range(LIMIT - 1):
@@ -101,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def encode(msg):
-    return [msg.kind, msg.node.hex(), msg.signature.hex()]
+    return [msg.kind, msg.node.hex(), msg.signature.hex(), msg.block]
 
 
 def balances(w):
@@ -115,6 +117,22 @@ def restore(db, w):
     row = db.execute(
         "SELECT height,anchor,state,balances FROM history ORDER BY height DESC LIMIT 1"
     ).fetchone()
+    if row and w.checkpoint.policy:
+        for height, anchor, state, raw, votes in db.execute(
+            "SELECT * FROM history ORDER BY height"
+        ):
+            session = Session(w)
+            for record in json.loads(votes):
+                session.accept(record)
+            w = session.advance()
+            if (height, anchor, state, json.loads(raw)) != (
+                w.height,
+                w.anchor,
+                state_hash(w.checkpoint),
+                balances(w),
+            ):
+                raise ValueError("invalid stored issuance history")
+        return w
     if row:
         height, anchor, digest, raw = row
         # The only non-empty block in this fixture is the first payment.
@@ -134,16 +152,31 @@ class Session:
         self.round = Round(w, CLOCK)
         self.digest = w.blocks[0].digest()
         self.records = {}
+        self.candidates = {self.digest: w}
+        if w.checkpoint.policy and not w.checkpoint.policy.due:
+            alt = w.branch(0).append(*w.blocks[0].messages, issue=True)
+            for _ in range(LIMIT - 1):
+                alt = alt.append()
+            self.candidates[self.round.register(alt.blocks[0])] = alt
+
+    def choose(self, price):
+        if price is not None and price > 100:
+            return next(reversed(self.candidates))
+        return self.digest
 
     def accept(self, row):
-        kind, key, sig = row
+        if len(row) == 3:
+            row = [*row, self.digest]
+        kind, key, sig, digest = row
+        if digest not in self.candidates:
+            raise ValueError("unknown candidate")
         if kind not in (OPINION, VOTE) or type(key) != str or type(sig) != str:
             raise ValueError("invalid record")
         msg = Ballot(
             self.round.context,
             kind,
             bytes.fromhex(key),
-            self.digest,
+            digest,
             bytes.fromhex(sig),
         )
         if (kind, msg.node) not in self.records:
@@ -151,11 +184,33 @@ class Session:
             self.records[kind, msg.node] = encode(msg)
 
     def ready(self):
-        return 3 * self.round.weight(VOTE, self.digest) > 2 * self.w.checkpoint.supply
+        return len(self.winners()) == 1
+
+    def winners(self):
+        return [
+            d
+            for d in self.candidates
+            if 3 * self.round.weight(VOTE, d) > 2 * self.w.checkpoint.supply
+        ]
+
+    def advance(self):
+        if not self.ready():
+            raise ValueError("consensus suspended")
+        return self.round.advance(
+            self.candidates[self.winners()[0]], CLOCK.maturity
+        ).append()
+
+    def resume(self, journal, pk):
+        rows = journal.db.execute(
+            "SELECT kind,payload,signature FROM signed WHERE network=? AND height=? AND node=?",
+            ("lab", self.w.height + 1, pk),
+        )
+        for kind, payload, sig in rows:
+            self.accept([kind, pk.hex(), sig.hex(), json.loads(payload)[-1]])
 
     def commit(self, db):
         # Historical catch-up uses the same verified certificate as a live round.
-        end = self.round.advance(self.w, CLOCK.maturity)
+        end = self.advance()
         proof = [row for row in self.records.values() if row[0] == VOTE]
         with db:
             db.execute(
@@ -168,12 +223,12 @@ class Session:
                     json.dumps(proof),
                 ),
             )
-        return end.append()
+        return end
 
 
 def serve(name, root):
     folder = root / name
-    initial = genesis(root)
+    initial = genesis(root, os.getenv("VALINS_MONETARY") == "1")
     pk = initial.checkpoint.accounts[NAMES.index(name)].identity.node
     sk = (folder / "secret.key").read_bytes()
     verify(pk, b"lab", sign(sk, b"lab"))
@@ -185,6 +240,13 @@ def serve(name, root):
     Thread(target=server.serve_forever, daemon=True).start()
     while True:
         session = Session(w)
+        session.resume(journal, pk)
+        price = (
+            quote()
+            if len(session.candidates) > 1 and (OPINION, pk) not in session.records
+            else None
+        )
+        choice = session.choose(price)
         start = time.monotonic()
         r = session.round
         while True:
@@ -193,13 +255,11 @@ def serve(name, root):
                 r.opinion_at(pk) <= elapsed < CLOCK.maturity
                 and (OPINION, pk) not in session.records
             ):
-                session.accept(
-                    encode(r.opinion(journal, pk, sk, session.digest, elapsed))
-                )
+                session.accept(encode(r.opinion(journal, pk, sk, choice, elapsed)))
             if (
                 elapsed >= CLOCK.maturity
                 and (VOTE, pk) not in session.records
-                and r.weight(OPINION, session.digest)
+                and any(r.weight(OPINION, d) for d in session.candidates)
             ):
                 session.accept(encode(r.vote(journal, pk, sk, elapsed)))
             for peer in NAMES:
@@ -216,7 +276,9 @@ def serve(name, root):
                 height=w.height,
                 hash=w.anchor,
                 balances=balances(w),
-                vote_weight=r.weight(VOTE, session.digest),
+                vote_weight=max(r.weight(VOTE, d) for d in session.candidates),
+                issue_due=w.checkpoint.policy.due if w.checkpoint.policy else None,
+                quote_cents=price,
                 supply=w.checkpoint.supply,
                 phase=(
                     "aguardando quórum" if elapsed >= CLOCK.maturity else "em votação"

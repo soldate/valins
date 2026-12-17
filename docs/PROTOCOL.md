@@ -27,3 +27,7 @@ Cada hash é SHA-384 hexadecimal minúsculo sobre um array JSON compacto ASCII c
 A janela valida cada altura sobre o estado projetado e também valida todas as reservas sobre o último checkpoint. Assim, uma entrada provisória não financia outra saída. Por simplicidade, uma conta removida na projeção não recebe novos créditos e um nome liberado aguarda consolidação para ser reutilizado. Um conflito de nonce ou ordem rejeita o lote inteiro. A seleção de transações da fila ainda está em aberto.
 
 `Window.branch(keep, *suffix)` mantém as primeiras alturas indicadas e verifica o restante desde o checkpoint. Descendentes do caminho descartado precisam ser reconstruídos. `advance_local` exige seis blocos e o hash do mais antigo, consolida só esse bloco e recalcula as reservas dos outros cinco. O chamador fornece um checkpoint e uma âncora confiáveis na retomada. A janela não comprova passagem de tempo, quórum ou legitimidade dessa âncora.
+
+## Extensão monetária v0.7
+
+A rede experimental de emissão acrescenta ao final do array STATE o array de strings `["ISSUE_1_PERCENT","1440",nome,proprietárioHex,nóHex,alturaDeExecução]`. A altura é decimal em texto e vale "0" quando não há emissão pendente. Apenas para uma proposta de emissão, BLOCK ganha a string final `"ISSUE_1_PERCENT"`. Na execução, o novo hash de estado já inclui os créditos e o encerramento do agendamento. A forma sem política preserva os hashes da versão anterior. Consulte a [regra de emissão](EMISSAO.md).

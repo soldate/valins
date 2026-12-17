@@ -2,7 +2,11 @@
 set -eu
 cd "$(dirname "$0")"
 compose_lab() {
-    docker compose -f compose.lab.yaml "$@"
+    if [ "${VALINS_MONETARY:-0}" = 1 ]; then
+        docker compose -p valins-emissao -f compose.lab.yaml -f compose.issuance.yaml "$@"
+    else
+        docker compose -f compose.lab.yaml "$@"
+    fi
 }
 case "${1:-up}" in
     up) compose_lab build init && compose_lab up -d --no-build --wait ;;

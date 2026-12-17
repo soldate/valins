@@ -2,7 +2,7 @@
 
 Queremos preservar a experiência de pagar com dinheiro estatal pelo Pix e mudar duas coisas na moeda que usamos para pagar. A primeira é **quem se beneficia da criação de dinheiro novo**. A segunda é quanto poder se concentra nas mãos de quem opera o sistema.
 
-Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.6 e os testes da primeira entrega. A [demonstração local](README.md) já executa um pagamento com dois representantes e votação em memória. O nó público é uma etapa futura.
+Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.7 e os testes da primeira entrega. A [demonstração local](README.md) já executa um pagamento com dois representantes e votação em memória. O nó público é uma etapa futura.
 
 ## Por que criar outra moeda?
 
@@ -10,23 +10,24 @@ Para quem paga, nossa referência é o dinheiro estatal com a conveniência do P
 
 Nossa principal crítica ao dinheiro estatal, que usamos quase inteiramente em formato eletrônico, é distributiva. Quando novas unidades entram em circulação sem que os saldos existentes cresçam na mesma proporção, alguns recebem uma parcela maior da oferta e outros perdem participação. Consideramos essa diferença o principal problema a resolver, mesmo que o sistema de pagamentos funcione perfeitamente.
 
-### Uma única forma de emitir depois da distribuição inicial
+### O real como referência
 
-A proposta para o Valins é simples. **Se houver emissão, todos os saldos consolidados dobram na mesma operação.** Quem tem 1 valim passa a ter 2. Quem tem 100 passa a ter 200. Ninguém escolhe os primeiros beneficiários.
+Queremos que um comerciante que cobra R$ 50 possa pensar em algo próximo de 50 valins. Isso é uma meta de preço, sem garantia de conversão, juros ou poder de compra. Aumentar a quantidade de valins pode aliviar a pressão de alta. Se a cotação cair, a política monetária nunca reduz os saldos.
 
-Imagine uma moeda com apenas duas contas e uma oferta de 100 unidades. Em ambos os cenários abaixo são criadas mais 100 unidades.
+Acima de R$ 1,00, cada nó pode propor uma emissão de **1% da base monetária**. A aprovação exige o mesmo quórum dos blocos, mais de dois terços do saldo consolidado. O crédito ocorre 1.440 blocos depois, cerca de 24 horas com blocos de um minuto. Uma parada prolonga a espera.
 
-| Conta | Antes | Se apenas B receber a emissão | Se todos os saldos dobrarem |
-|---|---:|---:|---:|
-| A | 20 (20%) | 20 (10%) | 40 (20%) |
-| B | 80 (80%) | 180 (90%) | 160 (80%) |
-| Oferta total | 100 | 200 | 200 |
+### Quem recebe os centavos?
 
-A duplicação preserva a participação de cada titular na oferta. Também preserva a concentração existente. Ela não garante poder de compra, nem resolve a escolha de quem receberá os primeiros valins na distribuição inicial.
+Imagine que só existam estas três contas. O total de 103,00 valins permite emitir 1,03 valim.
 
-**A oferta inicial proposta é de 21.000.000,00 valins.** A única operação monetária é a transferência. A duplicação é uma proposta para uma versão futura, sem calendário ou gatilho definido. Antes de ativá-la, precisamos decidir quem pode propô-la, como aprová-la e qual checkpoint usar.
+| Conta | Antes | Parcela de 1% em centavos inteiros | Resíduo | Depois |
+|---|---:|---:|---:|---:|
+| Ana | 0,01 | 0,00 | 0,00 | 0,01 |
+| Bruno | 101,99 | 1,01 | 0,00 | 103,00 |
+| Programador | 1,00 | 0,01 | 0,01 | 1,02 |
+| **Total** | **103,00** | **1,02** | **0,01** | **104,03** |
 
-Para testar essa regra no futuro, podemos começar com um checkpoint sem pagamentos pendentes. Cada saldo e a oferta total devem dobrar exatamente uma vez, sem alterar as proporções dos votos. Se algum valor ultrapassar o limite numérico, a operação inteira deve falhar sem alterar o estado. Ainda precisamos definir o tratamento de pagamentos em trânsito na fronteira da emissão.
+O cálculo usa duas casas decimais. A conta do programador recebe a diferença entre a emissão total e a soma dos créditos arredondados para baixo. Contas com menos de 1 valim não recebem crédito nessa rodada. Portanto, a participação de cada pessoa pode mudar. Veja a [regra de emissão e seus limites](docs/EMISSAO.md).
 
 ## Como seria pagar
 
@@ -34,7 +35,7 @@ Uma conta como `ana@banco.com.br` tem uma chave do titular para autorizar gastos
 
 A carteira deve distinguir o envio de um pagamento da liberação do dinheiro para quem recebe. Se Ana tem 100 valins e envia 20 a Bruno, a carteira reserva 20 e mostra 80 disponíveis. Bruno vê 20 em trânsito. Ele só pode gastá-los quando a transferência entrar no **checkpoint**, o registro consolidado dos saldos.
 
-A meta é dar retorno imediato sobre o envio e manter as transferências sem taxa obrigatória. **O recebimento ainda não é instantâneo.** A v0.6 prevê seis ciclos completos de 60 segundos para maturação do bloco e exige mais de dois terços do peso total em votos. A espera pode ser maior ou até indefinida. A carteira precisa mostrar essa diferença desde o primeiro protótipo.
+A meta é dar retorno imediato sobre o envio e manter as transferências sem taxa obrigatória. **O recebimento ainda não é instantâneo.** A v0.7 prevê seis ciclos completos de 60 segundos para maturação do bloco e exige mais de dois terços do peso total em votos. A espera pode ser maior ou até indefinida. A carteira precisa mostrar essa diferença desde o primeiro protótipo.
 
 ## Quanto tempo a rede pode funcionar sozinha?
 
@@ -54,7 +55,7 @@ Se dois checkpoints incompatíveis já tiverem sido aceitos, os operadores podem
 3. Reproduzir o incidente e identificar quais pagamentos seriam afetados por cada caminho de recuperação.
 4. Documentar a decisão, o checkpoint escolhido e seu hash. Cada operador verifica os dados antes de aderir à retomada. Informar aos usuários quais pagamentos mudaram de estado.
 
-Esse procedimento ainda não faz parte do protocolo. Falta definir como os operadores chegam a um acordo, como tratar pagamentos conflitantes e o que fazer se não houver acordo. A rede pode continuar dividida ou parada. A v0.6 não atribui a nenhum domínio uma chave especial para decidir pela rede.
+Esse procedimento ainda não faz parte do protocolo. Falta definir como os operadores chegam a um acordo, como tratar pagamentos conflitantes e o que fazer se não houver acordo. A rede pode continuar dividida ou parada. A v0.7 não atribui a nenhum domínio uma chave especial para decidir pela rede.
 
 ## Como começar a implementar
 

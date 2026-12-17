@@ -12,12 +12,24 @@ def money(n):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["demo", "simulate"])
+    parser.add_argument("command", choices=["demo", "simulate", "emissao"])
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--max-delay-ms", type=int, default=500)
     parser.add_argument("--cycle-ms", type=int, default=60000)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--quote-url")
+    source.add_argument("--teste-centavos", type=int)
     args = parser.parse_args()
+    if args.command == "emissao":
+        from .issuance import experiment, quote
+
+        if args.teste_centavos is not None:
+            if args.teste_centavos < 1:
+                parser.error("cotação inválida")
+            print("Cotação fictícia em centavos", args.teste_centavos)
+            return experiment(args.teste_centavos)
+        return experiment(quote(args.quote_url))
     if args.command == "simulate":
         from .simulation import report
 

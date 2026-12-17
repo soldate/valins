@@ -95,9 +95,19 @@ class Signed:
 
 
 @dataclass(frozen=True)
+class Policy:
+    developer: Identity
+    due: int = 0
+
+    def __post_init__(self):
+        number(self.due)
+
+
+@dataclass(frozen=True)
 class Checkpoint:
     network: str
     accounts: tuple[Account, ...]
+    policy: Policy | None = None
 
     def __post_init__(self):
         token(self.network)
@@ -109,6 +119,12 @@ class Checkpoint:
             or len({a.identity.name for a in self.accounts}) != size
         ):
             raise ValueError("duplicate account")
+        if self.policy and any(
+            a.identity.name == self.policy.developer.name
+            and a.identity != self.policy.developer
+            for a in self.accounts
+        ):
+            raise ValueError("reserved developer identity")
         number(self.supply, 1)
 
     @property
@@ -200,6 +216,7 @@ def _apply(view: View):
             for i in sorted(balances)
             if balances[i]
         ),
+        cp.policy,
     )
     if result.supply != cp.supply:
         raise ValueError("supply mismatch")
