@@ -8,8 +8,8 @@ from valins.ledger import MAX, Account, Identity, Checkpoint, Transfer, Signed
 owner, secret = keygen()
 node, bank = keygen()
 b, other = keygen()
-ana = Identity("ana@local", owner, node)
-bruno = Identity("bruno@local", b, node)
+ana = Identity("@ana", owner, node)
+bruno = Identity("@bruno", b, node)
 cp = Checkpoint("local", (Account("a", ana, 100), Account("b", bruno, 10)))
 t = Transfer("local", "a", "b", 20, 1, 100)
 

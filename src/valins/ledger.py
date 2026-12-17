@@ -28,10 +28,9 @@ class Identity:
     node: bytes
 
     def __post_init__(self):
-        if type(self.name) is not str or self.name.count("@") != 1:
+        if type(self.name) is not str or not self.name.startswith("@"):
             raise ValueError("invalid name")
-        for part in self.name.split("@"):
-            token(part)
+        token(self.name[1:])
         check_public(self.owner)
         check_public(self.node)
         if self.owner == self.node:
@@ -88,8 +87,36 @@ class Transfer:
 
 
 @dataclass(frozen=True)
+class ChangeRepresentative:
+    network: str
+    source: str
+    node: bytes
+    nonce: int
+    timestamp_ms: int
+
+    def canonical(self):
+        check_public(self.node)
+        return json.dumps(
+            [
+                "VALINS",
+                "1",
+                "CHANGE_REPRESENTATIVE",
+                token(self.network),
+                token(self.source),
+                self.node.hex(),
+                str(number(self.nonce, 1)),
+                str(number(self.timestamp_ms)),
+            ],
+            separators=(",", ":"),
+        ).encode("ascii")
+
+    def digest(self):
+        return sha384(self.canonical()).hexdigest()
+
+
+@dataclass(frozen=True)
 class Signed:
-    transfer: Transfer
+    transfer: Transfer | ChangeRepresentative
     signature: bytes
     acceptance: bytes = b""
 
@@ -121,7 +148,7 @@ class Checkpoint:
             raise ValueError("duplicate account")
         if self.policy and any(
             a.identity.name == self.policy.developer.name
-            and a.identity != self.policy.developer
+            and a.identity.owner != self.policy.developer.owner
             for a in self.accounts
         ):
             raise ValueError("reserved developer identity")
@@ -130,6 +157,12 @@ class Checkpoint:
     @property
     def supply(self):
         return sum(a.balance for a in self.accounts)
+
+    def resolve(self, name: str) -> Account:
+        for account in self.accounts:
+            if account.identity.name == name:
+                return account
+        raise ValueError("unknown account name")
 
     def propose(self, *messages: Signed):
         return validate(self, messages)
@@ -145,14 +178,17 @@ class View:
             (a.balance for a in self.checkpoint.accounts if a.instance == instance), 0
         )
         return balance - sum(
-            m.transfer.amount for m in self.messages if m.transfer.source == instance
+            m.transfer.amount
+            for m in self.messages
+            if isinstance(m.transfer, Transfer) and m.transfer.source == instance
         )
 
     def incoming(self, instance: str):
         return sum(
             m.transfer.amount
             for m in self.messages
-            if destination_id(m.transfer) == instance
+            if isinstance(m.transfer, Transfer)
+            and destination_id(m.transfer) == instance
         )
 
     def consolidate(self):
@@ -171,6 +207,7 @@ def validate(cp: Checkpoint, messages: tuple[Signed, ...]) -> View:
     names = {a.identity.name for a in cp.accounts}
     remaining = {i: a.balance for i, a in original.items()}
     nonces = {i: a.nonce for i, a in original.items()}
+    representatives = {i: a.identity.node for i, a in original.items()}
     created = set()
     for m in messages:
         t = m.transfer
@@ -180,8 +217,16 @@ def validate(cp: Checkpoint, messages: tuple[Signed, ...]) -> View:
         verify(original[t.source].identity.owner, payload, m.signature)
         if t.nonce != nonces[t.source] + 1:
             raise ValueError("unexpected nonce")
-        remaining[t.source] = number(remaining[t.source] - t.amount)
         nonces[t.source] = t.nonce
+        if isinstance(t, ChangeRepresentative):
+            if (
+                t.node in (representatives[t.source], original[t.source].identity.owner)
+                or m.acceptance != b""
+            ):
+                raise ValueError("invalid representative")
+            representatives[t.source] = t.node
+            continue
+        remaining[t.source] = number(remaining[t.source] - t.amount)
         d = t.destination
         if isinstance(d, Identity):
             if d.name in names or t.digest() in original or t.digest() in created:
@@ -201,12 +246,15 @@ def _apply(view: View):
     balances = {a.instance: a.balance for a in cp.accounts}
     for m in view.messages:
         t = m.transfer
+        nonces[t.source] = t.nonce
+        if isinstance(t, ChangeRepresentative):
+            identities[t.source] = replace(identities[t.source], node=t.node)
+            continue
         dest = destination_id(t)
         if isinstance(t.destination, Identity):
             identities[dest] = t.destination
             nonces[dest] = 0
             balances[dest] = 0
-        nonces[t.source] = t.nonce
         balances[t.source] -= t.amount
         balances[dest] = number(balances[dest] + t.amount)
     result = Checkpoint(

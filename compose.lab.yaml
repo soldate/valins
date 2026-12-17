@@ -1,6 +1,6 @@
-name: valins-lab-v2
+name: valins-lab-v3
 x-common: &common
-  image: valins-lab:v2
+  image: valins-lab:v3
   networks: [lab]
 x-node: &node
   <<: *common
@@ -18,27 +18,33 @@ services:
     build: .
     <<: *common
     command: python -m valins.lab init
-    volumes: [genesis:/genesis, n1:/n1, n2:/n2, n3:/n3, n4:/n4]
+    volumes: [wallet:/wallet, requests:/requests, genesis:/genesis, n1:/n1, n2:/n2, n3:/n3, n4:/n4]
+  wallet:
+    <<: *common
+    profiles: [wallet]
+    volumes: [wallet:/wallet:ro, requests:/requests, genesis:/genesis:ro]
   n1:
     <<: *node
     command: python -m valins.lab n1
-    volumes: [genesis:/genesis:ro, n1:/n1]
+    volumes: [requests:/requests:ro, genesis:/genesis:ro, n1:/n1]
   n2:
     <<: *node
     command: python -m valins.lab n2
-    volumes: [genesis:/genesis:ro, n2:/n2]
+    volumes: [requests:/requests:ro, genesis:/genesis:ro, n2:/n2]
   n3:
     <<: *node
     command: python -m valins.lab n3
-    volumes: [genesis:/genesis:ro, n3:/n3]
+    volumes: [requests:/requests:ro, genesis:/genesis:ro, n3:/n3]
   n4:
     <<: *node
     command: python -m valins.lab n4
-    volumes: [genesis:/genesis:ro, n4:/n4]
+    volumes: [requests:/requests:ro, genesis:/genesis:ro, n4:/n4]
 networks:
   lab:
     internal: true
 volumes:
+  wallet:
+  requests:
   genesis:
   n1:
   n2:

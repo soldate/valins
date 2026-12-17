@@ -15,9 +15,18 @@ from .block import Window, LIMIT, state_hash
 from .consensus import Ballot, Round, Timing, Journal, OPINION, VOTE
 from .crypto import keygen, sign, verify
 from .issuance import quote
-from .ledger import Policy, Account, Identity, Checkpoint, Transfer, Signed
+from .ledger import (
+    ChangeRepresentative,
+    Policy,
+    Account,
+    Identity,
+    Checkpoint,
+    Transfer,
+    Signed,
+)
 
 NAMES = ("n1", "n2", "n3", "n4")
+HANDLES = ("@joao", "@ana", "@bia", "@leo")
 CLOCK = Timing(1000, 100, 150)
 PAY = Transfer("lab", "n1", "n2", 100, 1, 1)
 
@@ -39,6 +48,10 @@ def initialize(root):
         key.write_bytes(sk)
         nodes.append(pk.hex())
     owners = [keygen() for _ in NAMES]
+    (root / "wallet").mkdir(exist_ok=True)
+    (root / "requests").mkdir(exist_ok=True)
+    for name, (_, sk) in zip(NAMES, owners):
+        (root / "wallet" / name).write_bytes(sk)
     path.write_text(
         json.dumps(
             dict(
@@ -54,7 +67,9 @@ def genesis(root, monetary=False):
     data = json.loads((root / "genesis" / "lab.json").read_text())
     accounts = tuple(
         Account(
-            n, Identity(n + "@lab", bytes.fromhex(owner), bytes.fromhex(key)), 10000
+            n,
+            Identity(HANDLES[NAMES.index(n)], bytes.fromhex(owner), bytes.fromhex(key)),
+            10000,
         )
         for n, owner, key in zip(NAMES, data["owners"], data["nodes"], strict=True)
     )
@@ -111,18 +126,84 @@ def balances(w):
     return {a.instance: a.balance for a in w.checkpoint.accounts}
 
 
-def restore(db, w):
+def schedule(root, handle, peer, status):
+    """Disposable test wallet. Only signed requests are visible to the nodes."""
+    initial = genesis(root)
+    cp = initial.checkpoint
+    account = cp.resolve(handle)
+    if peer not in NAMES or status["height"] < 1:
+        raise ValueError("destino desconhecido ou primeiro pagamento ainda pendente")
+    if status["representatives"][handle] == peer:
+        raise ValueError("representante atual")
+    height = status["height"] + 2
+    nonce = status["nonces"][handle] + 1
+    node = cp.accounts[NAMES.index(peer)].identity.node
+    op = ChangeRepresentative(
+        cp.network, account.instance, node, nonce, int(time.time() * 1000)
+    )
+    sk = (root / "wallet" / account.instance).read_bytes()
+    signature = sign(sk, op.canonical())
+    verify(account.identity.owner, op.canonical(), signature)
+    target = root / "requests" / str(height)
+    import fcntl
+
+    with (target.parent / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if any(
+            f.name.isdecimal() and int(f.name) > status["height"]
+            for f in target.parent.iterdir()
+        ):
+            raise FileExistsError
+        tmp = target.with_suffix(".tmp")
+        tmp.write_text(
+            json.dumps([op.source, node.hex(), nonce, op.timestamp_ms, signature.hex()])
+        )
+        os.replace(tmp, target)
+    return height
+
+
+def requested(w, folder):
+    if folder is None:
+        return w
+    path = folder / str(w.height + 1)
+    if not path.exists():
+        return w
+    source, node, nonce, at, sig = json.loads(path.read_text())
+    op = ChangeRepresentative(
+        w.checkpoint.network, source, bytes.fromhex(node), nonce, at
+    )
+    candidate = w.branch(0).append(Signed(op, bytes.fromhex(sig)))
+    for _ in range(LIMIT - 1):
+        candidate = candidate.append()
+    return candidate
+
+
+def activity(cp, registry, last_seen, now):
+    reps = {a.identity.name: registry[a.identity.node] for a in cp.accounts}
+    alerts = {
+        name: f"Sem contato com {peer}. Confira a conexão ou escolha outro representante."
+        for name, peer in reps.items()
+        if now - last_seen[peer] >= 2 * CLOCK.tally_at / 1000
+    }
+    return dict(
+        representatives=reps,
+        alerts=alerts,
+        nonces={a.identity.name: a.nonce for a in cp.accounts},
+    )
+
+
+def restore(db, w, folder=None):
     db.execute(
         "CREATE TABLE IF NOT EXISTS history(height INTEGER PRIMARY KEY,anchor TEXT,state TEXT,balances TEXT,votes TEXT)"
     )
     row = db.execute(
         "SELECT height,anchor,state,balances FROM history ORDER BY height DESC LIMIT 1"
     ).fetchone()
-    if row and w.checkpoint.policy:
+    if row:
         for height, anchor, state, raw, votes in db.execute(
             "SELECT * FROM history ORDER BY height"
         ):
-            session = Session(w)
+            session = Session(requested(w, folder))
             for record in json.loads(votes):
                 session.accept(record)
             w = session.advance()
@@ -134,16 +215,6 @@ def restore(db, w):
             ):
                 raise ValueError("invalid stored issuance history")
         return w
-    if row:
-        height, anchor, digest, raw = row
-        # The only non-empty block in this fixture is the first payment.
-        first = w.advance_local(w.blocks[0].digest())
-        cp = first.checkpoint
-        if state_hash(cp) != digest or balances(first) != json.loads(raw):
-            raise ValueError("invalid stored checkpoint")
-        w = Window(cp, height, anchor)
-        for _ in range(LIMIT):
-            w = w.append()
     return w
 
 
@@ -231,13 +302,16 @@ def serve(name, root):
     sk = (folder / "secret.key").read_bytes()
     verify(pk, b"lab", sign(sk, b"lab"))
     journal = Journal(folder / "lab.sqlite")
-    w = restore(journal.db, initial)
+    requests = root / "requests"
+    registry = {a.identity.node: a.instance for a in initial.checkpoint.accounts}
+    last_seen = {peer: time.monotonic() for peer in NAMES}
+    w = restore(journal.db, initial, requests)
     server = ThreadingHTTPServer(("", 8080), Handler)
     server.store = folder / "lab.sqlite"
     server.snapshot = ({"height": w.height}, [])
     Thread(target=server.serve_forever, daemon=True).start()
     while True:
-        session = Session(w)
+        session = Session(requested(w, requests))
         session.resume(journal, pk)
         price = (
             quote()
@@ -249,12 +323,15 @@ def serve(name, root):
         r = session.round
         while True:
             elapsed = int((time.monotonic() - start) * 1000)
-            if r.opinion_at(pk) <= elapsed < CLOCK.maturity and not session.signed(
-                OPINION, pk
+            if (
+                pk in r.weights
+                and r.opinion_at(pk) <= elapsed < CLOCK.maturity
+                and not session.signed(OPINION, pk)
             ):
                 session.accept(encode(r.opinion(journal, pk, sk, choice, elapsed)))
             if (
-                elapsed >= CLOCK.maturity
+                pk in r.weights
+                and elapsed >= CLOCK.maturity
                 and not session.signed(VOTE, pk)
                 and any(r.weight(OPINION, d) for d in session.candidates)
             ):
@@ -267,14 +344,18 @@ def serve(name, root):
                     packet = fetch(peer, f"/{w.height+1}")
                     for row in packet["rows"]:
                         session.accept(row)
+                    last_seen[peer] = time.monotonic()
                     archived |= packet["archived"] is True
                 except (OSError, HTTPException, ValueError, TypeError, KeyError):
                     continue
+            last_seen[name] = time.monotonic()
             status = dict(
+                **activity(w.checkpoint, registry, last_seen, last_seen[name]),
                 node=name,
                 height=w.height,
                 hash=w.anchor,
-                balances=balances(w),
+                balances={a.identity.name: a.balance for a in w.checkpoint.accounts},
+                weights={peer: r.weights.get(key, 0) for key, peer in registry.items()},
                 participating=sum(r.tally().values()),
                 vote_weight=max(r.weight(VOTE, d) for d in session.candidates),
                 issue_due=w.checkpoint.policy.due if w.checkpoint.policy else None,
@@ -307,6 +388,32 @@ if __name__ == "__main__":
         initialize(Path("/"))
     elif command == "status":
         print(json.dumps(fetch("localhost", "/"), ensure_ascii=False))
+    elif command == "trocar":
+        try:
+            snapshots = []
+            for host in NAMES:
+                try:
+                    status = fetch(host, "/")
+                    if "nonces" in status:
+                        snapshots.append(status)
+                except (OSError, HTTPException, ValueError):
+                    continue
+            if not snapshots:
+                raise ValueError("nenhum nó disponível")
+            latest = max(snapshots, key=lambda s: s["height"])
+            if any(
+                s["height"] == latest["height"] and s["hash"] != latest["hash"]
+                for s in snapshots
+            ):
+                raise ValueError("históricos divergentes")
+            height = schedule(Path("/"), sys.argv[2], sys.argv[3], latest)
+            print(
+                f"Troca assinada para a altura {height}. Confira ./lab status após a consolidação."
+            )
+        except FileExistsError:
+            raise SystemExit("Já existe uma troca pendente. Aguarde a consolidação.")
+        except ValueError as exc:
+            raise SystemExit(str(exc))
     elif command in NAMES:
         serve(command, Path("/"))
     else:

@@ -13,11 +13,11 @@ from valins.ledger import Account, Checkpoint, Identity, Policy, Transfer, Signe
 
 node, _ = keygen()
 owner, secret = keygen()
-dev = Identity("dev@local", keygen()[0], node)
+dev = Identity("@dev", keygen()[0], node)
 
 
 def account(i, n):
-    return Account(i, Identity(f"{i}@local", owner, node), n)
+    return Account(i, Identity(f"@{i}", owner, node), n)
 
 
 cp = Checkpoint(

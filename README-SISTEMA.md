@@ -2,7 +2,7 @@
 
 Queremos preservar a experiência de pagar com dinheiro estatal pelo Pix e mudar duas coisas na moeda que usamos para pagar. A primeira é **quem se beneficia da criação de dinheiro novo**. A segunda é quanto poder se concentra nas mãos de quem opera o sistema.
 
-Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.8 e os testes da primeira entrega. A [demonstração local](README.md) já executa um pagamento com dois representantes e votação em memória. O nó público é uma etapa futura.
+Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.9 e os testes da primeira entrega. A [demonstração local](README.md) já executa um pagamento com dois representantes e votação em memória. O nó público é uma etapa futura.
 
 ## Como nascem os primeiros valins?
 
@@ -30,11 +30,11 @@ Acima de R$ 1,00, cada nó pode propor uma emissão de **até 1% da base monetá
 
 Na regra proposta, cada conta recebe 1% de seu saldo arredondado para baixo em centavos. Quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. Com essas duas contas, a oferta passa de 102,00 para 103,01 valins. O centavo que faltaria para completar 1% **nunca é criado**. Ninguém recebe a diferença e a conta não guarda resíduos.
 
-O [laboratório v0.8](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
+O [laboratório v0.9](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
 
 ## Como seria pagar
 
-Uma conta como `ana@banco.com.br` tem uma chave do titular para autorizar gastos. O nó do banco representa o saldo nas votações. A chave do nó, sozinha, não permite gastar o dinheiro de Ana. Qualquer pessoa poderá operar um nó público, e o peso do seu voto dependerá dos saldos consolidados que representar. Um operador pode, portanto, concentrar a maioria mesmo numa rede aberta.
+Cada conta, como `@joao`, escolhe um representante para votar com o peso do seu saldo. Se o banco sair do ar, só o titular pode assinar a troca. Ele mantém o nome e o dinheiro, mesmo que o banco antigo nunca volte. A troca precisa ser confirmada pela rede. Não há substituição automática. A chave do nó, sozinha, não permite gastar o dinheiro de João. Qualquer pessoa poderá operar um nó público, e o peso do seu voto dependerá dos saldos consolidados que representar. Um operador pode, portanto, concentrar a maioria mesmo numa rede aberta.
 
 A carteira deve distinguir o envio de um pagamento da liberação do dinheiro para quem recebe. Se Ana tem 100 valins e envia 20 a Bruno, a carteira reserva 20 e mostra 80 disponíveis. Bruno vê 20 em trânsito. Ele só pode gastá-los quando a transferência entrar no **checkpoint**, o registro consolidado dos saldos.
 
@@ -58,7 +58,7 @@ Se dois checkpoints incompatíveis já tiverem sido aceitos, os operadores podem
 3. Reproduzir o incidente e identificar quais pagamentos seriam afetados por cada caminho de recuperação.
 4. Documentar a decisão, o checkpoint escolhido e seu hash. Cada operador verifica os dados antes de aderir à retomada. Informar aos usuários quais pagamentos mudaram de estado.
 
-Esse procedimento ainda não faz parte do protocolo. Falta definir como os operadores chegam a um acordo, como tratar pagamentos conflitantes e o que fazer se não houver acordo. A rede pode continuar dividida ou parada. A v0.8 não atribui a nenhum domínio uma chave especial para decidir pela rede.
+Esse procedimento ainda não faz parte do protocolo. Falta definir como os operadores chegam a um acordo, como tratar pagamentos conflitantes e o que fazer se não houver acordo. A rede pode continuar dividida ou parada. A v0.9 não atribui a nenhum domínio uma chave especial para decidir pela rede.
 
 ## Como começar a implementar
 

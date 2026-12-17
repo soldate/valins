@@ -20,6 +20,8 @@ Por exemplo, um nó com 90 dias receberia 900 valins a 10 por dia ou 9.000 a 100
 
 Cada nó fundador deverá ter domínio próprio, IPv4 público exclusivo entre os participantes e chave própria. Uma pessoa poderá operar vários nós. A contagem termina na gênese. Depois disso, abrir um banco não cria valins.
 
+No [laboratório](docs/LAB.md), execute `./lab up`, aguarde o primeiro bloco e use `./lab trocar @joao n2`. Confira a mudança com `./lab status`.
+
 Leia a [proposta de fundação](docs/FUNDACAO.md) e o [guia do operador](docs/OPERADOR.md), com planejamento da hospedagem e da atualização diária automática. Hoje a atualização do laboratório é manual.
 
 ## O que queremos preservar
@@ -44,7 +46,7 @@ Acima de R$ 1,00, cada nó pode propor uma emissão de **até 1% da base monetá
 
 Na regra proposta, cada conta recebe 1% de seu saldo arredondado para baixo em centavos. Quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. Com essas duas contas, a oferta passa de 102,00 para 103,01 valins. O centavo que faltaria para completar 1% **nunca é criado**. Ninguém recebe a diferença e a conta não guarda resíduos.
 
-O [laboratório v0.8](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
+O [laboratório v0.9](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
 
 ## O que aprendemos com o Bitcoin
 
@@ -56,11 +58,15 @@ O Valins é uma proposta independente. O valim não é emitido pelo Estado e o p
 
 ## Quem decide?
 
-Cada representante vota com o saldo consolidado de suas contas. Só entra na apuração o patrimônio que votou. Se 30 dos 100 valins participarem, 15,01 bastam. Um único representante isolado pode decidir sozinho. Em uma divisão da rede, dois grupos podem confirmar pagamentos incompatíveis mesmo seguindo as regras. [Veja o ensaio de partição](docs/SIMULATION.md).
+Cada conta, como `@joao`, escolhe um representante para votar com o peso do seu saldo. Se o banco sair do ar, só o titular pode assinar a troca. Ele mantém o nome e o dinheiro, mesmo que o banco antigo nunca volte. A troca precisa ser confirmada pela rede.
+
+Quem tem várias contas pode distribuir o saldo entre representantes diferentes. Só entra na apuração o patrimônio que votou. Se 30 dos 100 valins participarem, 15,01 bastam. Um único representante isolado pode decidir sozinho. Em uma divisão da rede, dois grupos podem confirmar pagamentos incompatíveis mesmo seguindo as regras. [Veja o ensaio de partição](docs/SIMULATION.md).
 
 ## O que já funciona
 
-A **v0.8 é um laboratório local**. Quatro nós em containers separados verificam um pagamento de teste, assinam votos e recuperam o histórico depois de uma interrupção. Não há dinheiro real ou rede pública. Pagamentos instantâneos e sem tarifa são objetivos do projeto. Para testar a emissão localmente com cotação fictícia de R$ 1,01, execute `docker compose run --rm --build demo valins emissao --teste-centavos 101`.
+A **v0.9 é um laboratório local**. Quatro nós em containers separados verificam um pagamento de teste, assinam votos e recuperam o histórico depois de uma interrupção. Não há dinheiro real ou rede pública. Pagamentos instantâneos e sem tarifa são objetivos do projeto. Para testar a emissão localmente com cotação fictícia de R$ 1,01, execute `docker compose run --rm --build demo valins emissao --teste-centavos 101`.
+
+No [laboratório](docs/LAB.md), execute `./lab up`, aguarde o primeiro bloco e use `./lab trocar @joao n2`. Confira a mudança com `./lab status`.
 
 Leia a [proposta completa](README-SISTEMA.md), a [especificação técnica](docs/SPECIFICATION.md) e os [limites de segurança](docs/SECURITY.md).
 

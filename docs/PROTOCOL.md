@@ -1,6 +1,6 @@
 # Formato experimental local v1
 
-A assinatura ML-DSA-65 do titular cobre os bytes ASCII de um array JSON compacto, sem espaços nem quebra de linha. A ordem é domínio, versão, operação, rede, instância de origem, destino, centavos, nonce, horário UTC em milissegundos. Números são strings decimais sem zeros à esquerda, exceto zero. Valores e nonces começam em 1. O horário admite zero. O máximo é 2⁶³ − 1.
+A assinatura ML-DSA-65 do titular cobre os bytes ASCII de um array JSON compacto, sem espaços nem quebra de linha. Para transferências, a ordem é domínio, versão, operação, rede, instância de origem, destino, centavos, nonce, horário UTC em milissegundos. Números são strings decimais sem zeros à esquerda, exceto zero. Valores e nonces começam em 1. O horário admite zero. O máximo é 2⁶³ − 1.
 
 ```json
 ["VALINS","1","TRANSFER","local","a",["CREDIT","b"],"20","1","100"]
@@ -12,7 +12,9 @@ SHA-384 esperado em hexadecimal
 291e5a41128eabdec554fe30cfa408d1775250b118e48730d66304939e4f90b440c30445907d054b10725db6d3985152
 ```
 
-Na criação, substituir o destino por `["CREATE",nome,chaveDoTitular,chaveDoNo]`, com chaves públicas em hexadecimal minúsculo. O nó assina os bytes ASCII de `VALINS/1/ACCEPT/` concatenados à mensagem canônica. O hash da mensagem, sem assinaturas, identifica a nova instância. Rede, instâncias e cada parte do nome separada por @ usam provisoriamente 1 a 128 caracteres de `[a-z0-9._-]`. O domínio é apenas um rótulo local.
+Na criação, substituir o destino por `["CREATE",nome,chaveDoTitular,chaveDoNo]`, com chaves públicas em hexadecimal minúsculo. O nó assina os bytes ASCII de `VALINS/1/ACCEPT/` concatenados à mensagem canônica. O hash da mensagem, sem assinaturas, identifica a nova instância. Rede e instâncias usam de 1 a 128 caracteres de `[a-z0-9._-]`. O nome global começa com `@` seguido por 1 a 128 desses caracteres. Resolva o nome na instância vigente antes de assinar.
+
+Para trocar o representante, o titular assina o JSON compacto ASCII `["VALINS","1","CHANGE_REPRESENTATIVE",rede,instancia,chaveDoNovoNo,nonce,horarioMs]`. Os campos são strings, com chave pública em hexadecimal minúsculo e números decimais. A operação consome o próximo nonce da conta sem reservar saldo. Dispensa assinatura de ambos os nós.
 
 O chamador fornece uma proposta já ordenada. Cada nonce avança exatamente uma unidade por origem. Somente contas do checkpoint inicial podem enviar ou receber créditos comuns. Uma criação recebe apenas a transferência de abertura nesse lote. Ao consolidar o lote inteiro, remover saldos zerados. Descartar uma proposta significa reconstruir a visão a partir do mesmo checkpoint com as mensagens remanescentes válidas. Na janela provisória, aplicam-se também as regras abaixo.
 

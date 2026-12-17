@@ -17,9 +17,9 @@ def setup(balance=5):
     cp = Checkpoint(
         "test",
         (
-            Account("x", Identity("x@test", owner, a), 3),
-            Account("z", Identity("z@test", owner, a), balance - 3),
-            Account("y", Identity("y@test", owner, b), 10 - balance),
+            Account("x", Identity("@x", owner, a), 3),
+            Account("z", Identity("@z", owner, a), balance - 3),
+            Account("y", Identity("@y", owner, b), 10 - balance),
         ),
     )
     w = Window(cp).append(payment)

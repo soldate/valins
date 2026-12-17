@@ -10,8 +10,8 @@ b, sb = keygen()
 cp = Checkpoint(
     "local",
     (
-        Account("a", Identity("a@local", a, node), 100),
-        Account("b", Identity("b@local", b, node), 10),
+        Account("a", Identity("@a", a, node), 100),
+        Account("b", Identity("@b", b, node), 10),
     ),
 )
 root = Window(cp)

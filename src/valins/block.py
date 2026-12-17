@@ -66,7 +66,10 @@ def transition(cp, messages, height, issue):
     accounts = []
     for a in result.accounts:
         bonus = a.balance // 100
-        if a.identity == policy.developer:
+        if (
+            a.identity.name == policy.developer.name
+            and a.identity.owner == policy.developer.owner
+        ):
             bonus += residual
             residual = 0
         accounts.append(replace(a, balance=a.balance + bonus))

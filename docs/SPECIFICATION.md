@@ -1,4 +1,4 @@
-# Valins v0.8 — especificação experimental
+# Valins v0.9 — especificação experimental
 
 O registro consolidado dos saldos é o **checkpoint**. A janela contém até seis blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
 
@@ -28,10 +28,10 @@ Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias,
 
 ## Contas e pagamentos
 
-A operação autorizada pelo titular é `TRANSFER`. Cada conta mantém nome no formato `usuario@banco.com.br`, identificador exclusivo da instância, chave pública do proprietário, domínio e identidade criptográfica do node, saldo consolidado e nonce. O domínio não pode assumir a propriedade da conta.
+O titular assina `TRANSFER` e `CHANGE_REPRESENTATIVE`. A conta tem nome global como `@joao`, identificador exclusivo da instância, chave pública do proprietário, chave pública do representante, saldo consolidado e nonce compartilhado pelas duas operações.
 
 - **Criação.** Uma transferência positiva para um novo nome inclui os dados da nova conta, sua chave pública e o aceite do node de destino. A mensagem deve distinguir criação de crédito para uma conta existente. Uma transferência comum nunca recria automaticamente uma conta removida.
-- **Troca de banco.** Abra outra conta por transferência. O vínculo da conta original é fixo.
+- **Troca de banco.** Só o titular pode mudar o representante. A troca preserva a instância, o nome, a chave do titular e o saldo. O novo peso vale a partir do checkpoint que consolidar a mudança. A falta de contato gera apenas um aviso local.
 - **Remoção.** Ao avançar o checkpoint, remova automaticamente as contas zeradas sem operações pendentes que impeçam a remoção. O nome fica livre. A nova instância recebe outro identificador, mesmo com nome e chave iguais. A regra precisa usar dados comuns verificáveis, pois as filas locais podem divergir.
 - **Disponibilidade.** Subtraia do saldo consolidado as saídas válidas reservadas na visão corrente, sem duplicar reservas. Exiba os recebimentos em trânsito separadamente. Com 1.000 valins consolidados, 200 enviados e 350 recebidos provisoriamente, há 800 disponíveis e 1.150 previstos após a consolidação.
 

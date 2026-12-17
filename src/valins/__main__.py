@@ -43,8 +43,8 @@ def main():
     cp = Checkpoint(
         "demo",
         (
-            Account("a", Identity("ana@local", ana, node), 10000),
-            Account("b", Identity("bruno@local", bruno, peer), 5000),
+            Account("a", Identity("@ana", ana, node), 10000),
+            Account("b", Identity("@bruno", bruno, peer), 5000),
         ),
     )
     print("Demonstração local descartável | Ana 100,00 | Bruno 50,00")
