@@ -1,23 +1,14 @@
 """Render the first README table into the static site."""
 
-import re
 from html import escape
 from pathlib import Path
-
-def render_cell(value):
-    return re.sub(
-        r"\[\^(\d+)\]",
-        r'<sup><a href="#nota-\1" aria-label="Observação \1">*\1</a></sup>',
-        escape(value.strip()),
-    )
-
 
 folder = Path(__file__).resolve().parent
 page = folder / "index.html"
 readme = (folder.parent / "README.md").read_text()
 table = readme.split("\n\n| ", 1)[1].split("\n\n", 1)[0]
 labels, _, *rows = [
-    [render_cell(cell) for cell in line.strip("|").split("|")]
+    [escape(cell.strip()) for cell in line.strip("|").split("|")]
     for line in table.splitlines()
 ]
 html = [
