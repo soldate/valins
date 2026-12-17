@@ -1,6 +1,16 @@
-# Valins
+# [Valins](https://valins.com.br)
 
-**Queremos que transferir um valim seja tão simples quanto fazer um Pix. E que, se novos valins forem criados, todos os saldos dobrem ao mesmo tempo.**
+Queremos a rapidez e a gratuidade de um Pix com uma regra para o dinheiro novo. **Se houver emissão depois da distribuição inicial, todos os saldos dobram ao mesmo tempo.**
+
+| O que comparar | Real via Pix | Bitcoin na rede principal | Valim (proposta) |
+|---|---|---|---|
+| Compromisso de emissão | Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais. | Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração. | A quantidade só pode aumentar pela duplicação de todos os saldos na mesma proporção. |
+| Quem recebe primeiro? | No empréstimo, quem toma o crédito recebe o depósito e assume a dívida. | O minerador que produz o bloco recebe as novas unidades. | Todos os titulares ao mesmo tempo. Cada um mantém sua parcela do total. |
+| Rapidez | O dinheiro chega em segundos. | A primeira confirmação pode levar minutos ou mais. | A meta é receber em segundos. O protótipo ainda exige seis ciclos antes da confirmação. |
+| Taxa de transferência | Em regra, grátis para pessoas físicas. | A taxa varia conforme a demanda por espaço nos blocos. | Sem taxa obrigatória no protocolo. |
+| Quem verifica? | As instituições participantes e o Banco Central operam o Pix. | Nós independentes verificam as regras da rede. | Os nós verificam as regras e votam com o peso dos saldos que representam. |
+
+O Pix transfere reais. A [criação de depósitos pelo crédito](https://www.bankofengland.co.uk/explainers/how-is-money-created) ocorre no sistema bancário. A comparação com o [Bitcoin](https://bitcoin.org/pt_BR/faq) considera a rede principal. **O Valins é um projeto independente em fase de laboratório**, sem emissão estatal, integração ao Pix ou dinheiro real em circulação.
 
 ## O que queremos preservar
 

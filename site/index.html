@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valins | Real, Bitcoin e valim lado a lado</title>
+<meta name="description" content="Uma proposta de moeda digital com transferências sem taxa obrigatória e uma regra de emissão que preserva a participação de todos.">
+<link rel="canonical" href="https://valins.com.br/">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f3;color:#123c33;font:17px/1.5 system-ui,sans-serif}
+main,header,footer{width:min(1140px,92%);margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:22px 0;gap:12px;flex-wrap:wrap;font-size:15px}
+header{border-bottom:1px solid #b9cdc1}
+a{color:inherit;text-underline-offset:.23em}
+.brand{display:flex;align-items:center;gap:9px;font-size:28px;letter-spacing:-1.5px}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em;line-height:1.06;text-wrap:balance}
+h1{font-size:clamp(39px,5.5vw,76px);margin:38px 0 18px}
+.lead{font-size:clamp(18px,2vw,22px);max-width:790px;margin:0 0 32px}
+table{border-spacing:0;width:100%;font-size:16px;line-height:1.42;background:white;border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:17px 19px;vertical-align:top;width:27%;border-bottom:1px solid #d7e4db}
+th:first-child{width:19%}
+thead th{background:#123c33;color:white;font-size:17px;vertical-align:middle}
+thead th:last-child{background:#b9f385;color:#123c33}
+td:last-child{background:#e7f9d7;font-weight:550}
+tr:last-child td,tbody tr:last-child th{border:0}
+small{display:block;margin:14px 0 0;color:#48645c}
+section{margin:48px 0;display:grid;grid-template-columns:1fr 1fr;gap:5%}
+h2{font-size:36px;margin:0}
+footer{border-top:1px solid #b9cdc1}
+@media(max-width:800px){
+table,tbody,tr,th,td,section{display:block;width:auto}
+thead{position:absolute;clip-path:inset(100%);height:1px;overflow:hidden}
+th:first-child{width:auto}
+tbody th{background:#123c33;color:white}
+td:before{content:attr(data-label);display:block;font-size:14px;font-weight:750;margin-bottom:4px}
+th,td{padding:13px 16px}
+article+article{margin-top:32px}
+h1{margin-top:24px}
+}
+</style>
+<header><strong class="brand"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#123c33"/><path d="M7 9l11 19 11-19M14 9l4 7 4-7" fill="none" stroke="#b9f385" stroke-width="3.4"/></svg>Valins</strong><a href="https://github.com/soldate/valins">Projeto no GitHub ↗</a></header>
+<main>
+<h1>Quem recebe o dinheiro novo?</h1>
+<p class="lead">Queremos que transferir um valim seja tão rápido e simples quanto fazer um Pix, sem taxa obrigatória. Se houver emissão após a distribuição inicial, <strong>todos os saldos dobram ao mesmo tempo.</strong></p>
+<table aria-label="Comparação entre real, bitcoin e valim">
+<!-- comparison -->
+<thead><tr><th scope="col">O que comparar</th><th scope="col">Real via Pix</th><th scope="col">Bitcoin na rede principal</th><th scope="col">Valim (proposta)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Compromisso de emissão</th><td data-label="Real via Pix">Por dívida, entre outras formas. Ao conceder crédito, os bancos criam depósitos em reais.</td><td data-label="Bitcoin na rede principal">Até 21 milhões de bitcoins. Novas unidades são criadas pela mineração.</td><td data-label="Valim (proposta)">A quantidade só pode aumentar pela duplicação de todos os saldos na mesma proporção.</td></tr>
+<tr><th scope="row">Quem recebe primeiro?</th><td data-label="Real via Pix">No empréstimo, quem toma o crédito recebe o depósito e assume a dívida.</td><td data-label="Bitcoin na rede principal">O minerador que produz o bloco recebe as novas unidades.</td><td data-label="Valim (proposta)">Todos os titulares ao mesmo tempo. Cada um mantém sua parcela do total.</td></tr>
+<tr><th scope="row">Rapidez</th><td data-label="Real via Pix">O dinheiro chega em segundos.</td><td data-label="Bitcoin na rede principal">A primeira confirmação pode levar minutos ou mais.</td><td data-label="Valim (proposta)">A meta é receber em segundos. O protótipo ainda exige seis ciclos antes da confirmação.</td></tr>
+<tr><th scope="row">Taxa de transferência</th><td data-label="Real via Pix">Em regra, grátis para pessoas físicas.</td><td data-label="Bitcoin na rede principal">A taxa varia conforme a demanda por espaço nos blocos.</td><td data-label="Valim (proposta)">Sem taxa obrigatória no protocolo.</td></tr>
+<tr><th scope="row">Quem verifica?</th><td data-label="Real via Pix">As instituições participantes e o Banco Central operam o Pix.</td><td data-label="Bitcoin na rede principal">Nós independentes verificam as regras da rede.</td><td data-label="Valim (proposta)">Os nós verificam as regras e votam com o peso dos saldos que representam.</td></tr>
+</tbody>
+</table>
+<small>O Valins é uma proposta independente em fase de laboratório. O valim não é emitido pelo Estado nem integra o Pix. Ainda não há moeda em circulação ou emissão por duplicação.</small>
+<section>
+<article><h2>O que muda para Ana?</h2>
+<p>Imagine que existam 100 valins. Ana tem 20 e Bruno tem 80. Se forem criados mais 100 e Bruno receber tudo, a parcela de Ana cai de 20% para 10%, mesmo sem ela gastar nada.</p>
+<p>Pela regra proposta, Ana passa a ter 40 e Bruno, 160. Ana conserva seus 20% do total. A regra preserva essa proporção, sem garantir o poder de compra.</p></article>
+<article><h2>Do Pix e do Bitcoin</h2>
+<p>O Pix mostra como pagar o almoço pode ser simples. O Bitcoin mostrou que pessoas independentes podem conferir as regras de uma moeda.</p>
+<p>Na nossa avaliação, a rede principal do Bitcoin foi longe demais nessa escolha. Precisar avaliar taxas e esperar confirmações torna o pagamento cotidiano menos prático. Queremos preservar a verificação descentralizada e a facilidade do Pix.</p>
+<a href="https://github.com/soldate/valins/blob/main/README-SISTEMA.md">Conheça a proposta completa →</a></article>
+</section>
+</main>
+<footer><strong>Fontes da comparação</strong><a href="https://www.bankofengland.co.uk/explainers/how-is-money-created">Criação de moeda</a><a href="https://www.bcb.gov.br/meubc/faqs/p/quanto-o-cidadao-paga-para-usar-o-pix">Tarifas do Pix</a><a href="https://bitcoin.org/pt_BR/faq">Bitcoin</a></footer>
+</html>
