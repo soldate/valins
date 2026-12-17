@@ -1,0 +1,73 @@
+# Valins
+
+**Queremos que transferir um valim seja tão simples quanto fazer um Pix. E que, se novos valins forem criados, todos os saldos dobrem ao mesmo tempo.**
+
+## O que queremos preservar
+
+O dinheiro eletrônico é uma das grandes facilidades da vida moderna. Do sofá de casa, você pode comprar um produto de uma loja do Brasil, dos Estados Unidos ou da China. Para quem compra, o gesto é quase o mesmo. Escolher o produto, conferir o preço e confirmar o pagamento. Imagine fazer isso enviando notas pelo correio.
+
+Boa parte do dinheiro que usamos já existe como saldo em conta. Em alguns países, é quase todo ele. No Reino Unido, por exemplo, o [Banco da Inglaterra estima que 96% do dinheiro seja eletrônico](https://www.bankofengland.co.uk/explainers/what-is-money).
+
+No Brasil, nossa referência para pagamentos é o Pix. O dinheiro chega em segundos e, em regra, [pessoas físicas podem transferir sem pagar tarifa](https://www.bcb.gov.br/meubc/faqs/p/quanto-o-cidadao-paga-para-usar-o-pix). É essa experiência que queremos para o valim.
+
+## Quem recebe o dinheiro novo?
+
+Para criar dinheiro eletrônico, ninguém precisa imprimir uma única nota. Basta registrar novos saldos. Há regras e limites para fazer isso, mas a facilidade técnica de criar unidades deixa uma pergunta que consideramos central. **Quem recebe essas unidades e o que acontece com quem já tinha dinheiro?**
+
+Imagine que existam apenas 100 valins. Ana tem 20 e Bruno tem 80. Agora são criados mais 100.
+
+| Como os novos valins são distribuídos | Ana | Bruno | Total |
+|---|---:|---:|---:|
+| Antes da emissão | 20 (20%) | 80 (80%) | 100 |
+| Se Bruno receber tudo | 20 (10%) | 180 (90%) | 200 |
+| Se os dois saldos dobrarem | 40 (20%) | 160 (80%) | 200 |
+
+No primeiro cenário, Ana continua vendo 20 na conta, mas sua participação no dinheiro existente caiu pela metade. Para nós, esse é o principal problema de uma emissão que favorece alguns em detrimento de outros.
+
+**A única forma de emissão que propomos após a distribuição inicial é duplicar todos os saldos consolidados na mesma operação.** Quem tem 1 valim passa a ter 2. Quem tem 1 milhão passa a ter 2 milhões. Cada pessoa conserva exatamente a mesma fração do total.
+
+Essa regra resolve uma questão específica, a diluição da participação de quem já tem a moeda. Ela preserva também a desigualdade anterior e não garante o que cada valim poderá comprar. A distribuição inicial continua sendo uma [decisão em aberto](docs/OPEN_QUESTIONS.md).
+
+## O que aprendemos com o Bitcoin
+
+Em 2009, [Satoshi Nakamoto questionou a confiança que depositamos nos bancos centrais para preservar o valor da moeda](https://satoshi.nakamotoinstitute.org/posts/p2pfoundation/1/). O Bitcoin mostrou que participantes independentes podem verificar juntos se as regras de uma moeda estão sendo cumpridas.
+
+Nossa avaliação é que o Bitcoin vai longe demais na tentativa de dispensar a confiança em intermediários. Para pagar o almoço, achamos pouco prático ter de avaliar tarifas e decidir quantas confirmações esperar. Queremos aproveitar a verificação descentralizada e preservar a facilidade que já encontramos no dinheiro estatal eletrônico.
+
+O Valins é uma proposta independente. O valim não é emitido pelo Estado e o projeto não integra o Pix. A ideia é que só o titular possa autorizar gastos e que vários computadores, chamados **nós**, confiram as operações e cheguem a um acordo sobre os saldos. Se perderem esse acordo, a rede pode parar. Em casos excepcionais, os operadores poderão precisar coordenar a recuperação.
+
+## O que já funciona
+
+A **v0.6 é um laboratório local**. Quatro nós em containers separados verificam um pagamento de teste, assinam votos e recuperam o histórico depois de uma interrupção. Não há dinheiro real ou rede pública. Pagamentos instantâneos e sem tarifa são objetivos do projeto. A duplicação de saldos ainda não está implementada.
+
+Leia a [proposta completa](README-SISTEMA.md), a [especificação técnica](docs/SPECIFICATION.md) e os [limites de segurança](docs/SECURITY.md).
+
+## Laboratório com quatro nós
+
+Em um terminal com shell POSIX e Docker Compose v2 ou superior, execute `./lab up` e depois `./lab status`. Use `./lab down` para encerrar preservando os volumes. Veja [como testar uma interrupção](docs/LAB.md). A rede é interna e usa dados descartáveis.
+
+## Executar com Docker Compose
+
+```sh
+docker compose run --rm --build demo
+```
+
+## Simular com atrasos sintéticos
+
+```sh
+docker compose run --rm --build demo valins simulate --runs 12 --seed 42
+```
+
+Confira o [método e os resultados](docs/SIMULATION.md).
+
+## Desenvolver com Python 3.10 ou superior
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -e '.[test]'
+python -m pytest -q
+valins demo
+```
+
+Se faltar ensurepip, crie o ambiente com `python -m virtualenv .venv` após instalar virtualenv. Dependências diretas fixadas em pyproject.toml. A demonstração usa pqcrypto 1.0.0, reserva 20,00 de Ana para Bruno e conserva o total de 150,00. Consulte [formato das mensagens](docs/PROTOCOL.md), [segurança](docs/SECURITY.md) e [decisões pendentes](docs/OPEN_QUESTIONS.md).

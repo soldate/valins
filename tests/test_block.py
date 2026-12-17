@@ -1,0 +1,103 @@
+from dataclasses import replace
+import pytest
+from valins.block import Window, state_hash
+from valins.crypto import keygen, sign
+from valins.ledger import Account, Checkpoint, Identity, Transfer, Signed
+
+node, _ = keygen()
+a, sa = keygen()
+b, sb = keygen()
+cp = Checkpoint(
+    "local",
+    (
+        Account("a", Identity("a@local", a, node), 100),
+        Account("b", Identity("b@local", b, node), 10),
+    ),
+)
+root = Window(cp)
+
+
+def pay(amount=20, nonce=1, reverse=False, time=5):
+    source, dest, key = ("b", "a", sb) if reverse else ("a", "b", sa)
+    t = Transfer("local", source, dest, amount, nonce, time)
+    return Signed(t, sign(key, t.canonical()))
+
+
+@pytest.mark.parametrize("time", [4, 5, 6])
+def test_same_block(time):
+    x, y = pay(), pay(5, reverse=True, time=time)
+    one = root.append(x, y)
+    two = Window(replace(cp, accounts=cp.accounts[::-1])).append(
+        pay(5, reverse=True, time=time), pay()
+    )
+    assert one.tip == two.tip
+    assert one.blocks[0].result == state_hash(two.projected)
+    assert root.branch(0, *two.blocks).tip == one.tip
+    with pytest.raises(ValueError):
+        root.branch(0, replace(one.blocks[0], messages=one.blocks[0].messages[::-1]))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"previous": "a" * 96},
+        {"network": "x"},
+        {"height": 2},
+        {"result": "0" * 96},
+        {"messages": ()},
+    ],
+)
+def test_reject(change):
+    block = root.append(pay()).blocks[0]
+    with pytest.raises(ValueError):
+        root.branch(0, replace(block, **change))
+
+
+def test_signature_not_part_of_id_but_required():
+    msg = pay()
+    block = root.append(msg).blocks[0]
+    forged = replace(block, messages=(replace(msg, signature=b""),))
+    assert forged.digest() == block.digest()
+    with pytest.raises(ValueError):
+        root.branch(0, forged)
+
+
+def test_branch():
+    base = root.append(pay())
+    old = base.append(pay(30, 2)).append()
+    alt = base.append(pay(40, 2))
+    new = old.branch(1, alt.blocks[1])
+    assert old.view.available("a") == 50
+    assert new.view.available("a") == 40
+    assert new.branch(1).view.available("a") == 80
+    assert new.branch(0).view.incoming("b") == 0
+    with pytest.raises(ValueError):
+        new.branch(2, old.blocks[2])
+    for invalid in [pay(), pay(81, 2), pay(11, reverse=True)]:
+        with pytest.raises(ValueError):
+            base.append(invalid)
+
+
+def test_slide():
+    w = root.append(pay()).append(pay(10, 2))
+    first = w.blocks[0].digest()
+    with pytest.raises(ValueError):
+        w.advance_local(first)
+    for _ in range(4):
+        w = w.append()
+    with pytest.raises(ValueError):
+        w.append()
+    with pytest.raises(ValueError):
+        w.advance_local(w.tip)
+    nxt = w.advance_local(first)
+    assert nxt.tip == w.tip and nxt.height == 1 and nxt.anchor == first
+    assert nxt.checkpoint.supply == 110
+    assert nxt.view.available("a") == 70 and nxt.view.incoming("b") == 10
+    assert nxt.append(pay(30, reverse=True)).view.available("b") == 0
+    assert nxt.append().blocks[-1].height == 7
+
+
+def test_removed_destination():
+    w = root.append(pay(100))
+    with pytest.raises(ValueError):
+        w.append(pay(1, reverse=True))

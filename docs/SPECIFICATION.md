@@ -1,0 +1,68 @@
+# Valins v0.6 — especificação experimental
+
+O registro consolidado dos saldos é o **checkpoint**. A janela contém até seis blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
+
+## Critérios de aceitação da primeira entrega
+
+- A mesma entrada canônica produz os mesmos bytes e hash em processos distintos. Verifique o resultado com vetores de teste fixos. Assinaturas válidas podem variar entre execuções.
+- Rejeitar adulteração de destinatário, valor, rede ou nonce, chave errada, repetição, valor zero ou negativo, excesso de precisão, estouro e saldo insuficiente. Falhas preservam o estado anterior.
+- Conservar a oferta total em cada transição. Uma saída reservada não pode ser gasta novamente. Uma entrada provisória não aumenta o saldo disponível.
+- Cobrir criação por transferência, consolidação, limpeza de conta vazia, reutilização de nome e rejeição de mensagens destinadas à instância antiga.
+- Reverter uma proposta descartada e recalcular reservas sem duplicar débitos. A chave do node, sozinha, jamais autoriza gastos do cliente.
+
+## Parâmetros iniciais
+
+| Decisão | Valor |
+|---|---|
+| Oferta inicial | 21.000.000,00 valins |
+| Representação interna | 2.100.000.000 centavos, inteiros de 64 bits com operações verificadas |
+| Quórum experimental inicial | 1.400.000.001 centavos |
+| Intervalo entre blocos | 60 segundos, inclusive para blocos vazios |
+| Preferência de iniciativa | 6 segundos para o node de maior patrimônio representado |
+| Maturação e limite | Seis ciclos completos e no máximo seis alturas provisórias |
+| Assinaturas | ML-DSA-65, referência FIPS 204 |
+| Hash | SHA-384 |
+| Transporte público | Domínio registrado, HTTPS com TLS 1.3 e WSS quando aplicável |
+
+Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias, recompensas, travas financeiras, queima, penalidades, emissão automática ou árbitro. Nenhum domínio tem poder especial. Uma eventual expansão monetária fica fora desta versão.
+
+## Contas e pagamentos
+
+A única operação monetária é `TRANSFER`. Cada conta mantém nome no formato `usuario@banco.com.br`, identificador exclusivo da instância, chave pública do proprietário, domínio e identidade criptográfica do node, saldo consolidado e nonce. O domínio não pode assumir a propriedade da conta.
+
+- **Criação.** Uma transferência positiva para um novo nome inclui os dados da nova conta, sua chave pública e o aceite do node de destino. A mensagem deve distinguir criação de crédito para uma conta existente. Uma transferência comum nunca recria automaticamente uma conta removida.
+- **Troca de banco.** Abra outra conta por transferência. O vínculo da conta original é fixo.
+- **Remoção.** Ao avançar o checkpoint, remova automaticamente as contas zeradas sem operações pendentes que impeçam a remoção. O nome fica livre. A nova instância recebe outro identificador, mesmo com nome e chave iguais. A regra precisa usar dados comuns verificáveis, pois as filas locais podem divergir.
+- **Disponibilidade.** Subtraia do saldo consolidado as saídas válidas reservadas na visão corrente, sem duplicar reservas. Exiba os recebimentos em trânsito separadamente. Com 1.000 valins consolidados, 200 enviados e 350 recebidos provisoriamente, há 800 disponíveis e 1.150 previstos após a consolidação.
+
+Cada transferência assina rede, versão, tipo, instância de origem, destino e dados de criação quando aplicáveis, valor em centavos, horário UTC em milissegundos e nonce. O horário declarado serve à ordenação e não comprova recebimento.
+
+Use serialização canônica versionada e separação de domínio entre transferências, votos e mensagens de node. Defina os bytes exatos antes de gerar vetores. Não use ponto flutuante. Se adotar JSON canônico, defina representação exata para inteiros fora da faixa segura de JavaScript. Não implemente primitivas criptográficas próprias.
+
+## Blocos, votos e checkpoint
+
+1. Cada node monta sua proposta ordenando as transferências por horário e depois pelo hash. A execução deve respeitar saldos e nonces. O bloco contém rede, versão, altura, hash anterior, transferências ordenadas e hash do estado resultante. Não há criador formal. Os votos ficam fora do hash.
+2. Seguir o [modelo experimental de consenso](CONSENSUS.md). Uma opinião inicial e um voto definitivo por altura. Divergências devem ser tratadas antes do compromisso. Uma omissão local motiva retransmissão, sem invalidar globalmente o bloco.
+3. Com seis alturas provisórias e sem quórum, suspender novos blocos e continuar buscando dados e assinaturas.
+
+## Riscos que todos os participantes precisam conhecer
+
+- **Falha de internet ou perda de quórum.** O checkpoint pode parar indefinidamente. Recebimentos em trânsito continuam indisponíveis. Se um banco majoritário desaparecer, nem transferir para outro banco poderá ser consolidado.
+- **Partição da rede.** Grupos separados podem dividir os votos definitivos e impedir qualquer avanço. A espera de seis minutos não garante convergência.
+- **Concentração.** Um banco representa dinheiro dos clientes. Seu interesse econômico pode divergir do deles. Um único node majoritário pode dominar a votação. Domínios distintos também podem pertencer ao mesmo operador.
+- **Sobrecarga.** Transferências gratuitas e contas de um centavo podem esgotar recursos. Uma fila prioritária maior que a capacidade do bloco pode tornar a inclusão obrigatória impossível.
+- **Identidade e chaves.** Perda ou comprometimento da chave pode causar perda de fundos. Nomes podem ser reutilizados. A carteira deve alertar sobre mudanças de identidade. HTTPS não certifica a legitimidade do checkpoint.
+- **Sincronização inicial.** O operador escolhe referências de confiança e compara hashes na mesma altura. Descartar dados históricos limita a verificação independente. Não apague evidências necessárias para recuperação ou verificação.
+
+## Decisões em aberto antes da consolidação pública
+
+- Definir distribuição gênese, vínculo entre domínio e chave do node, recuperação após expiração de domínio, normalização de nomes e criação simultânea do mesmo nome.
+- Fixar fronteiras temporais, tolerância de relógio, seleção de nonces conflitantes, capacidade de bloco e prova compartilhada de omissão. A limpeza automática deve produzir o mesmo estado mesmo com filas locais diferentes.
+- Definir qual checkpoint fixa os pesos por altura, o desempate do líder, o tratamento de votos tardios e a reconstrução dos descendentes após troca de caminho.
+- Resolver checkpoints incompatíveis, critérios de suspensão e retomada, retenção de evidências e recuperação sem árbitro. Registrar explicitamente qualquer garantia que o modelo não consiga oferecer.
+
+## Próximas entregas
+
+Amplie o simulador para várias alturas e propagação dos blocos. Cubra líder atrasado, dupla omissão, autocorreção, votos duplicados, ramos com maiorias sobrepostas, perda de conectividade e retomada com seis blocos pendentes. Meça tempo de convergência, reorganizações, consumo de banda e custo das assinaturas antes de ajustar os intervalos.
+
+O laboratório já testa persistência, reinicialização e sincronização com um pagamento predefinido. A próxima etapa é permitir pagamentos arbitrários e avaliar a comunicação segura entre operadores independentes.

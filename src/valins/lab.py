@@ -1,0 +1,245 @@
+"""Isolated four-container experiment. Never expose this transport publicly."""
+
+import json
+import os
+import sqlite3
+import sys
+import time
+from contextlib import closing
+from http.client import HTTPConnection, HTTPException
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from .block import Window, LIMIT, state_hash
+from .consensus import Ballot, Round, Timing, Journal, OPINION, VOTE
+from .crypto import keygen, sign, verify
+from .ledger import Account, Identity, Checkpoint, Transfer, Signed
+
+NAMES = ("n1", "n2", "n3", "n4")
+CLOCK = Timing(1000, 100, 150)
+PAY = Transfer("lab", "n1", "n2", 100, 1, 1)
+
+
+def initialize(root):
+    path = root / "genesis" / "lab.json"
+    keys = [root / name / "secret.key" for name in NAMES]
+    if path.exists():
+        data = json.loads(path.read_text())
+        for key, public in zip(keys, data["nodes"], strict=True):
+            verify(bytes.fromhex(public), b"lab", sign(key.read_bytes(), b"lab"))
+        return
+    if any(any(p.parent.iterdir()) for p in keys):
+        raise RuntimeError("partial laboratory volumes, refusing to replace identities")
+    os.umask(0o077)
+    nodes = []
+    for key in keys:
+        pk, sk = keygen()
+        key.write_bytes(sk)
+        nodes.append(pk.hex())
+    owners = [keygen() for _ in NAMES]
+    path.write_text(
+        json.dumps(
+            dict(
+                nodes=nodes,
+                owners=[pk.hex() for pk, _ in owners],
+                signature=sign(owners[0][1], PAY.canonical()).hex(),
+            )
+        )
+    )
+
+
+def genesis(root):
+    data = json.loads((root / "genesis" / "lab.json").read_text())
+    accounts = tuple(
+        Account(
+            n, Identity(n + "@lab", bytes.fromhex(owner), bytes.fromhex(key)), 10000
+        )
+        for n, owner, key in zip(NAMES, data["owners"], data["nodes"], strict=True)
+    )
+    w = Window(Checkpoint("lab", accounts)).append(
+        Signed(PAY, bytes.fromhex(data["signature"]))
+    )
+    for _ in range(LIMIT - 1):
+        w = w.append()
+    return w
+
+
+def fetch(host, path):
+    with closing(HTTPConnection(host, 8080, timeout=0.45)) as conn:
+        conn.request("GET", path)
+        return json.loads(conn.getresponse().read(150000))
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        status, live = self.server.snapshot
+        data = status
+        if self.path != "/":
+            height = self.path.removeprefix("/").strip()
+            if not height.isdigit() or len(height) > 12:
+                return self.send_error(404)
+            data = []
+            if int(height) == status["height"] + 1:
+                data = live
+            elif int(height) <= status["height"]:
+                with closing(sqlite3.connect(self.server.store)) as db:
+                    row = db.execute(
+                        "SELECT votes FROM history WHERE height=?", (int(height),)
+                    ).fetchone()
+                    if row:
+                        data = json.loads(row[0])
+        body = json.dumps(data).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def encode(msg):
+    return [msg.kind, msg.node.hex(), msg.signature.hex()]
+
+
+def balances(w):
+    return {a.instance: a.balance for a in w.checkpoint.accounts}
+
+
+def restore(db, w):
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS history(height INTEGER PRIMARY KEY,anchor TEXT,state TEXT,balances TEXT,votes TEXT)"
+    )
+    row = db.execute(
+        "SELECT height,anchor,state,balances FROM history ORDER BY height DESC LIMIT 1"
+    ).fetchone()
+    if row:
+        height, anchor, digest, raw = row
+        # The only non-empty block in this fixture is the first payment.
+        first = w.advance_local(w.blocks[0].digest())
+        cp = first.checkpoint
+        if state_hash(cp) != digest or balances(first) != json.loads(raw):
+            raise ValueError("invalid stored checkpoint")
+        w = Window(cp, height, anchor)
+        for _ in range(LIMIT):
+            w = w.append()
+    return w
+
+
+class Session:
+    def __init__(self, w):
+        self.w = w
+        self.round = Round(w, CLOCK)
+        self.digest = w.blocks[0].digest()
+        self.records = {}
+
+    def accept(self, row):
+        kind, key, sig = row
+        if kind not in (OPINION, VOTE) or type(key) != str or type(sig) != str:
+            raise ValueError("invalid record")
+        msg = Ballot(
+            self.round.context,
+            kind,
+            bytes.fromhex(key),
+            self.digest,
+            bytes.fromhex(sig),
+        )
+        if (kind, msg.node) not in self.records:
+            self.round.receive(msg)
+            self.records[kind, msg.node] = encode(msg)
+
+    def ready(self):
+        return 3 * self.round.weight(VOTE, self.digest) > 2 * self.w.checkpoint.supply
+
+    def commit(self, db):
+        # Historical catch-up uses the same verified certificate as a live round.
+        end = self.round.advance(self.w, CLOCK.maturity)
+        proof = [row for row in self.records.values() if row[0] == VOTE]
+        with db:
+            db.execute(
+                "INSERT INTO history VALUES (?,?,?,?,?)",
+                (
+                    end.height,
+                    end.anchor,
+                    state_hash(end.checkpoint),
+                    json.dumps(balances(end)),
+                    json.dumps(proof),
+                ),
+            )
+        return end.append()
+
+
+def serve(name, root):
+    folder = root / name
+    initial = genesis(root)
+    pk = initial.checkpoint.accounts[NAMES.index(name)].identity.node
+    sk = (folder / "secret.key").read_bytes()
+    verify(pk, b"lab", sign(sk, b"lab"))
+    journal = Journal(folder / "lab.sqlite")
+    w = restore(journal.db, initial)
+    server = ThreadingHTTPServer(("", 8080), Handler)
+    server.store = folder / "lab.sqlite"
+    server.snapshot = ({"height": w.height}, [])
+    Thread(target=server.serve_forever, daemon=True).start()
+    while True:
+        session = Session(w)
+        start = time.monotonic()
+        r = session.round
+        while True:
+            elapsed = int((time.monotonic() - start) * 1000)
+            if (
+                r.opinion_at(pk) <= elapsed < CLOCK.maturity
+                and (OPINION, pk) not in session.records
+            ):
+                session.accept(
+                    encode(r.opinion(journal, pk, sk, session.digest, elapsed))
+                )
+            if (
+                elapsed >= CLOCK.maturity
+                and (VOTE, pk) not in session.records
+                and r.weight(OPINION, session.digest)
+            ):
+                session.accept(encode(r.vote(journal, pk, sk, elapsed)))
+            for peer in NAMES:
+                if peer == name:
+                    continue
+                try:
+                    rows = fetch(peer, f"/{w.height+1}")
+                    for row in rows:
+                        session.accept(row)
+                except (OSError, HTTPException, ValueError, TypeError):
+                    continue
+            status = dict(
+                node=name,
+                height=w.height,
+                hash=w.anchor,
+                balances=balances(w),
+                vote_weight=r.weight(VOTE, session.digest),
+                supply=w.checkpoint.supply,
+                phase=(
+                    "aguardando quórum" if elapsed >= CLOCK.maturity else "em votação"
+                ),
+            )
+            server.snapshot = (status, list(session.records.values()))
+            if session.ready():
+                w = session.commit(journal.db)
+                print(
+                    f"{name} altura={w.height} hash={w.anchor} saldos={balances(w)}",
+                    flush=True,
+                )
+                break
+            time.sleep(0.25)
+
+
+if __name__ == "__main__":
+    command = sys.argv[1]
+    if command == "init":
+        initialize(Path("/"))
+    elif command == "status":
+        print(json.dumps(fetch("localhost", "/"), ensure_ascii=False))
+    elif command in NAMES:
+        serve(command, Path("/"))
+    else:
+        raise SystemExit("invalid lab command")

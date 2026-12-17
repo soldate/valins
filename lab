@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+compose_lab() {
+    docker compose -f compose.lab.yaml "$@"
+}
+case "${1:-up}" in
+    up) compose_lab build init && compose_lab up -d --no-build --wait ;;
+    status) compose_lab ps
+        for node in $(compose_lab ps --status running --services); do
+            compose_lab exec -T "$node" python -m valins.lab status
+        done ;;
+    stats) set -- $(compose_lab ps -q --status running); [ "$#" -gt 0 ] && docker stats --no-stream "$@" ;;
+    logs) compose_lab logs -f --tail 2 ;;
+    stop|start) shift_command=$1; shift; compose_lab "$shift_command" "$@" ;;
+    down) compose_lab down -t 2 ;;
+    *) echo "Uso: ./lab [up|status|stats|logs|stop n4|start n4|down]" >&2; exit 1 ;;
+esac

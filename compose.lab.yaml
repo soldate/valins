@@ -1,0 +1,46 @@
+name: valins-lab
+x-common: &common
+  image: valins-lab:local
+  networks: [lab]
+x-node: &node
+  <<: *common
+  depends_on:
+    init:
+      condition: service_completed_successfully
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "python", "-m", "valins.lab", "status"]
+    interval: 5s
+    timeout: 3s
+    retries: 5
+services:
+  init:
+    build: .
+    <<: *common
+    command: python -m valins.lab init
+    volumes: [genesis:/genesis, n1:/n1, n2:/n2, n3:/n3, n4:/n4]
+  n1:
+    <<: *node
+    command: python -m valins.lab n1
+    volumes: [genesis:/genesis:ro, n1:/n1]
+  n2:
+    <<: *node
+    command: python -m valins.lab n2
+    volumes: [genesis:/genesis:ro, n2:/n2]
+  n3:
+    <<: *node
+    command: python -m valins.lab n3
+    volumes: [genesis:/genesis:ro, n3:/n3]
+  n4:
+    <<: *node
+    command: python -m valins.lab n4
+    volumes: [genesis:/genesis:ro, n4:/n4]
+networks:
+  lab:
+    internal: true
+volumes:
+  genesis:
+  n1:
+  n2:
+  n3:
+  n4:
