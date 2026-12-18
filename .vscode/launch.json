@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Valins — Carteira local",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:8787/",
+      "webRoot": "${workspaceFolder}/src/valins/ui",
+      "preLaunchTask": "Valins — Iniciar laboratório",
+      "postDebugTask": "Valins — Parar laboratório"
+    }
+  ]
+}

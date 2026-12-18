@@ -12,6 +12,10 @@ Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo.
 
 Ctrl+C encerra o acompanhamento dos logs. Os nós continuam executando. Para comparar estados, use o hash na **mesma altura**. O status consulta cada nó em sequência e pode atravessar a mudança de altura. Os saldos e pesos estão em centavos. O indicador de saúde do Docker verifica o servidor HTTP, sem garantir progresso.
 
+## Pelo VS Code
+
+Abra a pasta do projeto no VS Code com o Docker em execução. Em **Executar e Depurar**, selecione **Valins — Carteira local** e clique na seta verde ou pressione **F5**. O VS Code inicia os quatro nós e abre a carteira no Google Chrome. **Shift+F5** encerra a sessão e executa `./lab down`, que também para os nós que já estavam rodando e preserva os volumes.
+
 ## Carteira no navegador
 
 Execute `./lab web` na raiz do projeto. O comando inicia os quatro nós e a interface do laboratório padrão. Abra [http://127.0.0.1:8787](http://127.0.0.1:8787) no computador do Docker. Use o endereço exato. O painel só aceita esse endereço local. A interface se adapta a telas pequenas e não fica disponível na internet nem na rede Wi-Fi.

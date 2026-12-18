@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Valins — Iniciar laboratório",
+      "type": "process",
+      "command": "${workspaceFolder}/lab",
+      "args": ["web"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Valins — Parar laboratório",
+      "type": "process",
+      "command": "${workspaceFolder}/lab",
+      "args": ["down"],
+      "problemMatcher": []
+    }
+  ]
+}
