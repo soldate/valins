@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
+from . import wallet
 from .block import Window, LIMIT, state_hash
 from .consensus import Ballot, Round, Timing, Journal, OPINION, VOTE
 from .crypto import keygen, sign, verify
@@ -93,6 +94,24 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_POST(self):
+        if self.path != "/accept":
+            return self.send_error(404)
+        try:
+            size = int(self.headers["Content-Length"])
+            if not 0 < size <= 24000:
+                raise ValueError
+            record = json.loads(self.rfile.read(size))
+            result = accept_opening(
+                self.server.checkpoint, self.server.pk, self.server.sk, record
+            )
+        except (TypeError, ValueError, IndexError, KeyError):
+            return self.send_error(400)
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(result)))
+        self.end_headers()
+        self.wfile.write(result)
+
     def do_GET(self):
         status, live = self.server.snapshot
         data = status
@@ -137,10 +156,67 @@ def cents(value):
     return amount
 
 
-def schedule(root, handle, peer, status, value=None):
-    """Disposable test wallet. Only signed requests are visible to the nodes."""
+def opening(record):
+    tag, source, name, owner, node, amount, nonce, at, sig = record
+    if tag != "CREATE":
+        raise ValueError("Pedido inválido.")
+    dest = Identity(name, bytes.fromhex(owner), bytes.fromhex(node))
+    return Transfer("lab", source, dest, amount, nonce, at), bytes.fromhex(sig)
+
+
+def accept_opening(cp, pk, sk, record):
+    op, sig = opening(record)
+    if op.destination.node != pk:
+        raise ValueError("Representante incorreto.")
+    payer = next((a for a in cp.accounts if a.instance == op.source), None)
+    if (
+        not payer
+        or op.nonce != payer.nonce + 1
+        or op.amount > payer.balance
+        or any(a.identity.name == op.destination.name for a in cp.accounts)
+    ):
+        raise ValueError("Pedido incompatível com o saldo ou nome.")
+    verify(payer.identity.owner, op.canonical(), sig)
+    return sign(sk, op.acceptance())
+
+
+def request_acceptance(host, record):
+    with closing(HTTPConnection(host, 8080, timeout=3)) as conn:
+        conn.request("POST", "/accept", json.dumps(record))
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError("O representante recusou a abertura.")
+        return response.read(5000)
+
+
+def ledger_at(root, height, history=None):
     initial = genesis(root)
     cp = initial.checkpoint
+    if height < 1:
+        return cp
+    folder = root / "requests"
+    events = [(1, initial.blocks[0].messages[0])]
+    for path in folder.iterdir():
+        if path.name.isdecimal() and int(path.name) <= height:
+            events.append((int(path.name), decode(path)))
+    for h, msg in sorted(events, key=lambda e: e[0]):
+        before = cp
+        cp = before.propose(msg).consolidate()
+        if history is not None:
+            history.append((h, before, cp, msg.transfer))
+    return cp
+
+
+def checked_ledger(root, status, history=None):
+    cp = ledger_at(root, status["height"], history)
+    if status.get("ledger") and status["ledger"] != state_hash(cp):
+        raise ValueError("Histórico local divergente do nó. Interrompendo a operação.")
+    return cp
+
+
+def schedule(root, handle, peer, status, value=None, opening_info=None, refresh=None):
+    initial = genesis(root).checkpoint
+    cp = checked_ledger(root, status)
     account = cp.resolve(handle)
     if status["height"] < 1:
         raise ValueError("Aguarde o primeiro bloco.")
@@ -152,21 +228,51 @@ def schedule(root, handle, peer, status, value=None):
     if value is None:
         if peer not in NAMES or status["representatives"][handle] == peer:
             raise ValueError("Escolha outro representante válido.")
-        node = cp.accounts[NAMES.index(peer)].identity.node
+        node = initial.accounts[NAMES.index(peer)].identity.node
         op = ChangeRepresentative(cp.network, account.instance, node, nonce, at)
         fields = [op.source, node.hex(), nonce, at]
     else:
-        if peer == handle or peer not in status["balances"]:
+        if not opening_info and (peer == handle or peer not in status["balances"]):
             raise ValueError("Escolha outra conta ativa como destino.")
         amount = cents(value)
         if amount > status["balances"][handle]:
             raise ValueError("Saldo insuficiente.")
-        destination = cp.resolve(peer).instance
+        if opening_info:
+            host, key_id = opening_info
+            if host not in NAMES or peer in status["balances"]:
+                raise ValueError("Nome em uso ou representante inválido.")
+            owner = wallet.public(wallet.find(root / "vault", key_id))
+            node = initial.accounts[NAMES.index(host)].identity.node
+            destination = Identity(peer, owner, node)
+            fields = [
+                "CREATE",
+                account.instance,
+                peer,
+                owner.hex(),
+                node.hex(),
+                amount,
+                nonce,
+                at,
+            ]
+        else:
+            destination = cp.resolve(peer).instance
+            fields = ["TRANSFER", account.instance, destination, amount, nonce, at]
         op = Transfer(cp.network, account.instance, destination, amount, nonce, at)
-        fields = ["TRANSFER", op.source, destination, amount, nonce, at]
-    sk = (root / "wallet" / account.instance).read_bytes()
+    if value and amount == status["balances"][handle]:
+        print("Atenção! Enviar todo o saldo encerra a conta.", file=sys.stderr)
+    if account.instance in NAMES:
+        sk = (root / "wallet" / account.instance).read_bytes()
+    else:
+        blob = wallet.find(root / "vault", wallet.fingerprint(account.identity.owner))
+        sk = wallet.unlock(blob, wallet.prompt())
     signature = sign(sk, op.canonical())
     verify(account.identity.owner, op.canonical(), signature)
+    fields.append(signature.hex())
+    acceptance = b""
+    if opening_info:
+        acceptance = request_acceptance(host, fields)
+        fields.append(acceptance.hex())
+    cp.propose(Signed(op, signature, acceptance))
     target = root / "requests" / str(height)
     import fcntl
 
@@ -177,10 +283,35 @@ def schedule(root, handle, peer, status, value=None):
             for f in target.parent.iterdir()
         ):
             raise FileExistsError
+        if refresh:
+            current = refresh()
+            if (
+                current["height"] < status["height"]
+                or current.get("ledger") != status.get("ledger")
+                or current["nonces"] != status["nonces"]
+                or current["balances"] != status["balances"]
+            ):
+                raise ValueError("O estado mudou. Confira os saldos.")
+            height = current["height"] + 2
+            target = target.with_name(str(height))
         tmp = target.with_suffix(".tmp")
-        tmp.write_text(json.dumps([*fields, signature.hex()]))
+        tmp.write_text(json.dumps(fields))
         os.replace(tmp, target)
     return height
+
+
+def decode(path):
+    record = json.loads(path.read_text())
+    if record[0] == "CREATE":
+        op, sig = opening(record[:-1])
+        return Signed(op, sig, bytes.fromhex(record[-1]))
+    if record[0] == "TRANSFER":
+        _, source, destination, amount, nonce, at, sig = record
+        op = Transfer("lab", source, destination, amount, nonce, at)
+    else:
+        source, node, nonce, at, sig = record
+        op = ChangeRepresentative("lab", source, bytes.fromhex(node), nonce, at)
+    return Signed(op, bytes.fromhex(sig))
 
 
 def requested(w, folder):
@@ -189,16 +320,7 @@ def requested(w, folder):
     path = folder / str(w.height + 1)
     if not path.exists():
         return w
-    record = json.loads(path.read_text())
-    if record[0] == "TRANSFER":
-        _, source, destination, amount, nonce, at, sig = record
-        op = Transfer(w.checkpoint.network, source, destination, amount, nonce, at)
-    else:
-        source, node, nonce, at, sig = record
-        op = ChangeRepresentative(
-            w.checkpoint.network, source, bytes.fromhex(node), nonce, at
-        )
-    candidate = w.branch(0).append(Signed(op, bytes.fromhex(sig)))
+    candidate = w.branch(0).append(decode(path))
     for _ in range(LIMIT - 1):
         candidate = candidate.append()
     return candidate
@@ -333,6 +455,7 @@ def serve(name, root):
     last_seen = {peer: time.monotonic() for peer in NAMES}
     w = restore(journal.db, initial, requests)
     server = ThreadingHTTPServer(("", 8080), Handler)
+    server.checkpoint, server.pk, server.sk = w.checkpoint, pk, sk
     server.store = folder / "lab.sqlite"
     server.snapshot = ({"height": w.height}, [])
     Thread(target=server.serve_forever, daemon=True).start()
@@ -380,6 +503,7 @@ def serve(name, root):
                 node=name,
                 height=w.height,
                 hash=w.anchor,
+                ledger=state_hash(w.checkpoint) if not w.checkpoint.policy else None,
                 balances={a.identity.name: a.balance for a in w.checkpoint.accounts},
                 weights={peer: r.weights.get(key, 0) for key, peer in registry.items()},
                 participating=sum(r.tally().values()),
@@ -397,6 +521,7 @@ def serve(name, root):
                     )
                 ),
             )
+            server.checkpoint = w.checkpoint
             server.snapshot = (status, list(session.records.values()))
             if session.ready() and (elapsed >= CLOCK.tally_at or archived):
                 w = session.commit(journal.db)
@@ -408,43 +533,115 @@ def serve(name, root):
             time.sleep(0.25)
 
 
+def latest_status():
+    snapshots = []
+    for host in NAMES:
+        try:
+            status = fetch(host, "/")
+            if "nonces" in status:
+                snapshots.append(status)
+        except (OSError, HTTPException, ValueError):
+            continue
+    if not snapshots:
+        raise ValueError("nenhum nó disponível")
+    latest = max(snapshots, key=lambda s: s["height"])
+    if any(
+        s["height"] == latest["height"] and s["hash"] != latest["hash"]
+        for s in snapshots
+    ):
+        raise ValueError("históricos divergentes")
+    return latest
+
+
+def statement(root, handle, status):
+    history = []
+    cp = checked_ledger(root, status, history)
+    account = cp.resolve(handle)
+    print(
+        handle,
+        "saldo em centavos",
+        account.balance,
+        "altura",
+        status["height"],
+        "carteira",
+        wallet.fingerprint(account.identity.owner)[:12],
+    )
+    for h, before, after, op in history:
+        if isinstance(op, ChangeRepresentative):
+            if op.source == account.instance:
+                print(h, "troca de representante")
+            continue
+        dest = op.digest() if isinstance(op.destination, Identity) else op.destination
+        if account.instance in (op.source, dest):
+            sender = next(
+                a.identity.name for a in before.accounts if a.instance == op.source
+            )
+            receiver = next(
+                a.identity.name for a in after.accounts if a.instance == dest
+            )
+            print(h, sender, "→", receiver, op.amount, "centavos")
+
+
+def run_wallet(root, command, args):
+    vault = root / "vault"
+    if command == "criar":
+        password = wallet.prompt()
+        if password != wallet.prompt("Repita a senha: "):
+            raise ValueError("Senhas diferentes.")
+        print("Carteira", wallet.store(vault, wallet.create(password))[:12])
+    elif command == "carteiras":
+        for path in sorted(vault.iterdir()):
+            if re.fullmatch("[0-9a-f]{64}", path.name):
+                print(path.name[:12])
+    elif command == "conferir":
+        blob = wallet.find(vault, args[0])
+        wallet.unlock(blob, wallet.prompt())
+        print("Senha e carteira conferidas.")
+    elif command == "backup":
+        sys.stdout.buffer.write(wallet.find(vault, args[0]))
+    elif command == "restaurar":
+        print(
+            "Carteira", wallet.store(vault, sys.stdin.buffer.read(wallet.SIZE + 1))[:12]
+        )
+    elif command == "extrato":
+        statement(root, args[0], latest_status())
+    else:
+        height = schedule(
+            root,
+            args[0],
+            args[1],
+            latest_status(),
+            args[2] if command != "trocar" else None,
+            args[3:] if command == "abrir" else None,
+            latest_status,
+        )
+        print(
+            f"Pedido assinado para a altura {height}. Ainda pendente. Confira ./lab status após a consolidação."
+        )
+
+
 if __name__ == "__main__":
     command = sys.argv[1]
     if command == "init":
         initialize(Path("/"))
     elif command == "status":
         print(json.dumps(fetch("localhost", "/"), ensure_ascii=False))
-    elif command in ("trocar", "pagar"):
+    elif command in (
+        "trocar",
+        "pagar",
+        "criar",
+        "conferir",
+        "carteiras",
+        "abrir",
+        "backup",
+        "restaurar",
+        "extrato",
+    ):
         try:
-            snapshots = []
-            for host in NAMES:
-                try:
-                    status = fetch(host, "/")
-                    if "nonces" in status:
-                        snapshots.append(status)
-                except (OSError, HTTPException, ValueError):
-                    continue
-            if not snapshots:
-                raise ValueError("nenhum nó disponível")
-            latest = max(snapshots, key=lambda s: s["height"])
-            if any(
-                s["height"] == latest["height"] and s["hash"] != latest["hash"]
-                for s in snapshots
-            ):
-                raise ValueError("históricos divergentes")
-            height = schedule(
-                Path("/"),
-                sys.argv[2],
-                sys.argv[3],
-                latest,
-                sys.argv[4] if command == "pagar" else None,
-            )
-            print(
-                f"Pedido assinado para a altura {height}. Ainda pendente. Confira ./lab status após a consolidação."
-            )
+            run_wallet(Path("/"), command, sys.argv[2:])
         except FileExistsError:
             raise SystemExit("Já existe um pedido pendente. Aguarde a consolidação.")
-        except ValueError as exc:
+        except (OSError, HTTPException, ValueError) as exc:
             raise SystemExit(str(exc))
     elif command in NAMES:
         serve(command, Path("/"))

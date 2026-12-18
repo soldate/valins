@@ -1,22 +1,14 @@
-# Roteiro do Valim
+# Roteiro do Valins
 
 ## Onde paramos
 
-A v0.10 permite pagamentos e troca de representante pelo terminal. O [laboratório](LAB.md) tem quatro nós locais e uma carteira de teste que reúne as chaves dos quatro titulares. Os saldos são fictícios.
+A v0.11 permite [criar e restaurar carteiras individuais](LAB.md#carteira-individual), abrir contas com o primeiro depósito, consultar o extrato, pagar e trocar de representante no terminal. Os quatro nós continuam locais. Os saldos são fictícios.
 
-## Próxima sessão — v0.11
+A recuperação exige um arquivo criptografado e a senha original. Uma chave de recuperação independente continua em discussão. O encerramento libera o nome, e a nova instância tem histórico próprio. Para assumir o nome com outro titular, use a chave da nova carteira.
 
-Começar pela criação de contas e carteiras individuais no terminal. A experiência deve ser simples como a do Pix. O banco representante não deve ter acesso à chave privada do titular.
+## Próxima etapa — v0.12
 
-1. Criar uma carteira e gerar as chaves no dispositivo do usuário.
-2. Escolher um nome global como `@joao` e um representante. Definir como solicitar e receber o primeiro depósito, já que a [regra de criação](SPECIFICATION.md) exige uma transferência positiva e o aceite do nó.
-3. Fazer backup e testar a recuperação em outro dispositivo.
-4. Consultar saldo e histórico, enviar e receber pagamentos e trocar de representante.
-5. Explicar antes do envio que gastar todo o saldo encerra a conta. Testar a reutilização do nome sem dar acesso à nova conta com a chave antiga.
-
-**Decisão pendente para a retomada** — Como o usuário acessa e recupera a carteira? A proposta é usar uma senha para proteger a chave privada local e uma chave de recuperação para restaurar a carteira em outro aparelho. Ainda precisamos decidir o formato do backup e o que acontece se o usuário perder a senha ou a chave de recuperação.
-
-Na interface web, o fluxo proposto é acessar valins.com.br, escolher o nome, criar uma senha, salvar a chave de recuperação e começar a usar a carteira. Definir como proteger as chaves caso o site do representante seja comprometido.
+Desenhar a interface web de teste. Mostrar saldo, receber e assinar pagamentos, conferir a identidade do destinatário e distinguir pedido pendente de pagamento confirmado. Antes de usar chaves no navegador, definir como protegê-las se o site do representante for comprometido. Manter as chaves sob controle do titular.
 
 ## Etapas propostas
 

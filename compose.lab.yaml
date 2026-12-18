@@ -22,7 +22,7 @@ services:
   wallet:
     <<: *common
     profiles: [wallet]
-    volumes: [wallet:/wallet:ro, requests:/requests, genesis:/genesis:ro]
+    volumes: [vault:/vault, wallet:/wallet:ro, requests:/requests, genesis:/genesis:ro]
   n1:
     <<: *node
     command: python -m valins.lab n1
@@ -44,6 +44,7 @@ networks:
     internal: true
 volumes:
   wallet:
+  vault:
   requests:
   genesis:
   n1:

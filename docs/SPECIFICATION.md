@@ -1,4 +1,4 @@
-# Valins v0.10 — especificação experimental
+# Valins v0.11 — especificação experimental
 
 O registro consolidado dos saldos é o **checkpoint**. A janela contém até seis blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
 

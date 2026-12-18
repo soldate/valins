@@ -1,4 +1,4 @@
-# Laboratório local v0.10
+# Laboratório local v0.11
 
 A versão 3 do laboratório usa projetos Compose separados dos anteriores. O laboratório cria novas identidades de teste e mantém intactos os volumes antigos.
 
@@ -12,9 +12,47 @@ Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo.
 
 Ctrl+C encerra o acompanhamento dos logs. Os nós continuam executando. Para comparar estados, use o hash na **mesma altura**. O status consulta cada nó em sequência e pode atravessar a mudança de altura. Os saldos e pesos estão em centavos. O indicador de saúde do Docker verifica o servidor HTTP, sem garantir progresso.
 
+## Carteira individual
+
+No laboratório padrão, aguarde o primeiro bloco. Use `./lab criar` em um terminal interativo. Digite duas vezes uma senha de teste com pelo menos 12 caracteres. O comando gera a chave localmente e mostra o identificador da carteira. Para rever os identificadores, use `./lab carteiras`.
+
+**Faça o backup antes do primeiro depósito.** Substitua `ID` pelo identificador exibido. Use um arquivo novo e mantenha a cópia fora do repositório.
+
+```sh
+./lab backup ID "$HOME/maria.valins"
+./lab abrir @joao @maria 10 n2 ID
+./lab status
+```
+
+A carteira e a conta têm funções diferentes. Criar a carteira gera uma chave e não reserva o nome. A abertura transfere 10 valins de `@joao` para a chave indicada, cria `@maria` e escolhe `n2` como representante. Confira o identificador antes de assinar. O representante precisa estar disponível para aceitar a abertura. Os quatro titulares iniciais usam chaves de demonstração sem senha.
+
+Aguarde a altura indicada depois de cada operação. O extrato mostra apenas operações confirmadas da instância atual, em centavos. É uma consulta pública no laboratório. A senha é solicitada para assinar com uma carteira individual.
+
+```sh
+./lab extrato @maria
+./lab pagar @maria @ana 1,50
+# Após a confirmação
+./lab trocar @maria n3
+# Após a confirmação
+./lab extrato @maria
+```
+
+Nesse exemplo, Maria fica com 850 centavos. Para voltar aos saldos iniciais, envie os 8,50 restantes a João e, depois da confirmação, devolva 1,50 de Ana a João.
+
+### Restaurar o acesso
+
+```sh
+./lab restaurar "$HOME/maria.valins"
+./lab conferir ID
+```
+
+O primeiro comando valida a assinatura do arquivo e importa a carteira criptografada. Confira o identificador com o original. O segundo testa a senha e o par de chaves. **É preciso ter o arquivo e a senha.** Não há redefinição nem chave de recuperação separada. A cópia não inclui o histórico da rede. Em outra instalação, o saldo só estará disponível se ela tiver o mesmo histórico.
+
+O volume `vault` guarda as carteiras individuais e só é montado pelo serviço de carteira. Os quatro nós não recebem a senha nem a chave privada do titular. Neste protótipo o mesmo cliente local tem acesso aos arquivos criptografados de todos os usuários da instalação. Use uma máquina confiável e apenas dados fictícios. Veja os [limites de segurança](SECURITY.md).
+
 ## Pagamentos pelo terminal
 
-No laboratório padrão, depois do primeiro bloco, escolha duas contas ativas entre `@joao`, `@ana`, `@bia` e `@leo`. Use valores em valins com até duas casas decimais. Tanto `12,50` quanto `12.50` enviam 1.250 centavos.
+No laboratório padrão, depois do primeiro bloco, escolha duas contas ativas. As contas iniciais são `@joao`, `@ana`, `@bia` e `@leo`. Use valores em valins com até duas casas decimais. Tanto `12,50` quanto `12.50` enviam 1.250 centavos.
 
 ```sh
 ./lab pagar @joao @ana 12,50
@@ -23,7 +61,7 @@ No laboratório padrão, depois do primeiro bloco, escolha duas contas ativas en
 
 O comando assina e agenda o pedido duas alturas à frente. Aguarde `height` atingir a altura indicada e confira `balances`, em centavos, nos quatro nós. Em um laboratório novo, João passa de 9.900 para 8.650 e Ana de 10.100 para 11.350. Para desfazer o efeito nos saldos, execute `./lab pagar @ana @joao 12,50` e aguarde a confirmação.
 
-**Enviar todo o saldo encerra a conta.** O laboratório não recria contas. O comando rejeita saldo insuficiente, destino igual à origem e contas inativas. A fila aceita um único pedido pendente entre pagamentos e trocas. O experimento opcional de emissão não aceita pagamentos pelo terminal.
+**Enviar todo o saldo encerra a conta.** O nome fica livre e exige nova abertura. Confirme o identificador da carteira no extrato antes de enviar para um nome reutilizado. O comando rejeita saldo insuficiente, destino igual à origem e contas inativas. A fila aceita um único pedido pendente entre aberturas, pagamentos e trocas. O experimento opcional de emissão não aceita pagamentos pelo terminal.
 
 Faça os experimentos abaixo com a distribuição inicial de saldos e representantes.
 
@@ -46,6 +84,6 @@ A carteira de teste reúne as quatro chaves de titulares em um volume separado. 
 
 O serviço de inicialização tem acesso aos quatro volumes durante a preparação. Cria chaves locais descartáveis e uma gênese comum, confere as identidades nas inicializações seguintes e sai. Cada nó em execução monta seu próprio volume e lê a gênese pública e os pedidos assinados em volumes somente para leitura. A chave privada local fica sem criptografia no volume. Nenhuma porta é publicada. O HTTP interno sem TLS só serve para esta experiência.
 
-Cada conta começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@ana`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. O candidato é conhecido e reconstruído por todos. Não há seleção entre ramos, descoberta de pares nem sincronização pública. O laboratório persiste saldos, hashes, votos de quórum e diário do assinante. O histórico cresce enquanto estiver ligado.
+Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@ana`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. O candidato é conhecido e reconstruído por todos. Não há seleção entre ramos, descoberta de pares nem sincronização pública. O laboratório persiste saldos, hashes, votos de quórum e diário do assinante. O histórico cresce enquanto estiver ligado.
 
 Cada altura tem seis ciclos de um segundo e um ciclo para coletar votos. O nó assina depois dos seis segundos e pode apurar após o sétimo. Para recuperar alturas já arquivadas pelos pares, verifica as assinaturas apresentadas sem repetir o prazo local. O laboratório confia na indicação de arquivamento do par e não comprova que recebeu a votação completa. A consulta HTTP periódica pode repetir dados.

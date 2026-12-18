@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
+base=$PWD
 cd "$(dirname "$0")"
+wallet_command() {
+    compose_lab run --rm --no-deps wallet python -m valins.lab "$@"
+}
 compose_lab() {
     if [ "${VALINS_MONETARY:-0}" = 1 ]; then
         docker compose -p valins-emissao-v3 -f compose.lab.yaml -f compose.issuance.yaml "$@"
@@ -9,21 +13,44 @@ compose_lab() {
     fi
 }
 case "${1:-up}" in
+    criar|conferir|carteiras|abrir|backup|restaurar|extrato)
+        [ "${VALINS_MONETARY:-0}" != 1 ] || { echo "Use o laboratório padrão." >&2; exit 1; } ;;
+esac
+case "${1:-up}" in
+    criar|conferir|carteiras|abrir|extrato)
+        case "$1:$#" in
+            criar:1|carteiras:1|conferir:2|abrir:6|extrato:2) wallet_command "$@" ;;
+            *) echo "Uso: ./lab criar | carteiras | conferir ID | abrir @joao @maria 10 n2 ID | extrato @maria" >&2; exit 1 ;;
+        esac ;;
+    backup)
+        [ "$#" = 3 ] || { echo "Uso: ./lab backup ID arquivo.valins" >&2; exit 1; }
+        case "$3" in /*) out=$3 ;; *) out=$base/$3 ;; esac
+        [ ! -e "$out" ] || { echo "Destino já existe." >&2; exit 1; }
+        umask 077
+        temp=$(mktemp "$out.XXXXXX")
+        trap 'rm -f "$temp"' EXIT
+        compose_lab run --rm --no-deps -T wallet python -m valins.lab backup "$2" >"$temp"
+        ln "$temp" "$out" ;;
+    restaurar)
+        [ "$#" = 2 ] || { echo "Uso: ./lab restaurar arquivo.valins" >&2; exit 1; }
+        case "$2" in /*) file=$2 ;; *) file=$base/$2 ;; esac
+        compose_lab run --rm --no-deps -T wallet python -m valins.lab restaurar <"$file" ;;
     up) compose_lab build init && compose_lab up -d --no-build --wait ;;
     pagar)
         [ "$#" = 4 ] || { echo "Uso: ./lab pagar @joao @ana 12,50" >&2; exit 1; }
         [ "${VALINS_MONETARY:-0}" != 1 ] || { echo "Use o laboratório padrão para pagamentos." >&2; exit 1; }
-        compose_lab run --rm --no-deps -T wallet python -m valins.lab pagar "$2" "$3" "$4" ;;
+        wallet_command "$@" ;;
     trocar)
         [ "$#" = 3 ] || { echo "Uso: ./lab trocar @joao n2" >&2; exit 1; }
-        compose_lab run --rm --no-deps -T wallet python -m valins.lab trocar "$2" "$3" ;;
+        wallet_command "$@" ;;
     status) compose_lab ps
         for node in $(compose_lab ps --status running --services); do
+            case "$node" in n1|n2|n3|n4) ;; *) continue ;; esac
             compose_lab exec -T "$node" python -m valins.lab status
         done ;;
     stats) set -- $(compose_lab ps -q --status running); [ "$#" -gt 0 ] && docker stats --no-stream "$@" ;;
     logs) compose_lab logs -f --tail 2 ;;
     stop|start) shift_command=$1; shift; compose_lab "$shift_command" "$@" ;;
     down) compose_lab down -t 2 ;;
-    *) echo "Uso: ./lab [up|status|pagar @joao @ana 12,50|trocar @joao n2|stats|logs|stop n4|start n4|down]" >&2; exit 1 ;;
+    *) echo "Uso: ./lab [up|status|criar|carteiras|conferir|backup|restaurar|abrir|extrato|pagar @joao @ana 12,50|trocar @joao n2|stats|logs|stop n4|start n4|down]" >&2; exit 1 ;;
 esac

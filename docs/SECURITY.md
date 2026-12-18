@@ -1,5 +1,15 @@
 # Segurança e limites
 
+## Carteiras individuais da v0.11
+
+A carteira gera um par ML-DSA-65 no cliente local. Para proteger a chave privada em disco, usa [Argon2id](https://pynacl.readthedocs.io/en/latest/password_hashing/) com salt aleatório e parâmetros moderados do PyNaCl 1.6.2, seguido de [SecretBox](https://pynacl.readthedocs.io/en/latest/secret/) com nonce aleatório. A carteira assina o formato, a chave pública, o salt e o conteúdo criptografado. O arquivo de backup é uma cópia desse registro. Confirme a identidade da carteira por um canal confiável. A assinatura do arquivo sozinha não identifica uma pessoa.
+
+A restauração valida o arquivo antes de importá-lo. Use `./lab conferir ID` para testar a senha e a correspondência da chave privada com a pública. Quem conseguir o arquivo pode tentar descobrir a senha fora do laboratório. Use uma senha forte e exclusiva. O cliente não garante limpeza da memória. O volume de carteiras e o host Docker precisam ser confiáveis.
+
+O serviço dos nós vê dados públicos e pedidos assinados. No laboratório, o representante valida a assinatura de quem financia a abertura e dá seu aceite por HTTP na rede interna. A fila compartilhada, as quatro contas iniciais sem senha e a confiança na instalação local limitam o teste. Nome, saldo e extrato são públicos. A carteira verifica o estado do laboratório padrão contra o hash informado pelo nó, sem verificar por conta própria todo o consenso. Não use fundos reais.
+
+## Núcleo inicial
+
 A v0.2 opera sobre objetos Python locais confiáveis e um checkpoint inicial explícito. Cada proposta é uma alternativa independente. Quem chama o núcleo escolhe uma única sucessora. Consolidar em memória não prova consenso e não impede que duas cópias do estado gerem sucessores incompatíveis. Não use fundos reais.
 
 A demonstração descarta as chaves ao terminar, sem garantia de limpeza de memória. A verificação ML-DSA-65 vincula a mensagem à chave. Falta estabelecer a confiança nas chaves dos nós e proteger seu armazenamento. O código ainda precisa de auditoria, limites de recursos, persistência atômica e validação de dados externos.

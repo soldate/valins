@@ -1,4 +1,4 @@
-# [Valim — Dinheiro honesto](https://valins.com.br)
+# [Valins — Dinheiro honesto](https://valins.com.br)
 
 A rapidez do Pix, a meta de preço de uma stablecoin e a verificação descentralizada do Bitcoin.
 
@@ -12,7 +12,7 @@ Se você tem 100 valins e a rede aprova uma emissão de 1%, você recebe 1 valim
 - **Receber sua parte.** Acima de R$ 1, a rede pode aprovar um aumento de 1% nos saldos.
 - **Escolher quem vota por você.** Queremos centenas de nós independentes. Você pode trocar de representante quando quiser.
 
-| O que comparar | Real via Pix | Bitcoin na rede principal | Valim (proposta) |
+| O que comparar | Real via Pix | Bitcoin na rede principal | Valins (proposta) |
 |---|---|---|---|
 | Quem recebe as novas unidades? | No crédito bancário, o tomador recebe um depósito e assume uma dívida. | Os mineradores que produzem blocos. | Você, na proporção do seu saldo. |
 | Como nascem? | Bancos criam depósitos ao emprestar. O Pix transfere reais. | A mineração segue um limite de 21 milhões de bitcoins. | Acima de R$ 1, a rede pode aprovar até 1% a mais por emissão. |
@@ -20,19 +20,30 @@ Se você tem 100 valins e a rede aprova uma emissão de 1%, você recebe 1 valim
 | Quanto custa transferir? | Em geral, grátis para pessoas físicas. | A taxa varia com a disputa por espaço nos blocos. | Zero de tarifa no protocolo. |
 | Quem tem poder na rede? | O Banco Central define as regras do Pix. | Mineradores produzem blocos e nós verificam as regras. | Você escolhe quem representa seu saldo na votação. |
 
-## Por que Valim em vez de real via Pix?
+## Por que Valins em vez de real via Pix?
 
-Quando um banco cria dinheiro ao conceder crédito, seu saldo não aumenta junto. No Valim, a proposta é distribuir as novas unidades entre quem já tem a moeda.
+Quando um banco cria dinheiro ao conceder crédito, seu saldo não aumenta junto. No Valins, a proposta é distribuir as novas unidades entre quem já tem a moeda.
 
-## Por que Valim em vez de Bitcoin?
+## Por que Valins em vez de Bitcoin?
 
 No Bitcoin, as novas unidades vão para os mineradores e a taxa de transferência varia com a demanda. Queremos que você receba sua parte e possa gastá-la sem tarifa.
 
 [Como serão distribuídos os primeiros valins](docs/FUNDACAO.md) · [Como funciona a votação](docs/CONSENSUS.md)
 
+## Crie sua carteira de teste
+
+Com Docker Compose instalado, execute `./lab up` e depois `./lab criar`. Escolha uma senha e guarde o identificador exibido. Troque `ID` pelo identificador nos dois comandos abaixo.
+
+```sh
+./lab backup ID "$HOME/maria.valins"
+./lab abrir @joao @maria 10 n2 ID
+```
+
+O primeiro depósito transfere 10 valins fictícios de João para Maria. Quando a rede confirmar a abertura, consulte `./lab extrato @maria`. Guarde o arquivo e a senha separadamente. Veja [como restaurar a carteira](docs/LAB.md#carteira-individual).
+
 ## Teste um pagamento no terminal
 
-A versão 0.10 roda quatro nós locais com Docker Compose. Use apenas os saldos fictícios do laboratório.
+A versão 0.11 roda quatro nós locais com Docker Compose. Use apenas os saldos fictícios do laboratório.
 
 ```sh
 ./lab up
@@ -77,7 +88,7 @@ Se faltar ensurepip, crie o ambiente com `python -m virtualenv .venv` após inst
 
 Consulte as referências sobre [criação de dinheiro](https://www.bankofengland.co.uk/explainers/how-is-money-created), [Pix](https://www.bcb.gov.br/meubc/faqs/p/quanto-o-cidadao-paga-para-usar-o-pix) e [Bitcoin](https://bitcoin.org/en/faq), a [regra de emissão](docs/EMISSAO.md) e o [ensaio de divisão da rede](docs/SIMULATION.md).
 
-**Preço e poder de compra.** R$ 1 é uma meta. Não há garantia de rendimento, poder de compra ou conversão em reais. Se a cotação cair, a política monetária não reduz seu saldo. O Valim é um projeto independente em laboratório, sem moeda em circulação.
+**Preço e poder de compra.** R$ 1 é uma meta. Não há garantia de rendimento, poder de compra ou conversão em reais. Se a cotação cair, a política monetária não reduz seu saldo. O Valins é um projeto independente em laboratório, sem moeda em circulação.
 
 **Emissão.** Acima de R$ 1, os nós podem propor uma emissão. Se aprovada, o crédito ocorre 1.440 blocos depois. Cada conta recebe 1% do saldo, arredondado para baixo em centavos. Quem tem menos de 1 valim recebe zero. Frações de centavo nunca são criadas. Por isso, o total emitido pode ficar abaixo de 1%. O laboratório ainda testa a regra anterior de resíduos.
 

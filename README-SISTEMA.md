@@ -2,7 +2,7 @@
 
 Queremos preservar a experiência de pagar com dinheiro estatal pelo Pix e mudar duas coisas na moeda que usamos para pagar. A primeira é **quem se beneficia da criação de dinheiro novo**. A segunda é quanto poder se concentra nas mãos de quem opera o sistema.
 
-Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.10 e os testes da primeira entrega. O [laboratório local](docs/LAB.md) permite pagamentos entre quatro contas de teste pelo terminal. O nó público é uma etapa futura.
+Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.11 e os testes da primeira entrega. O [laboratório local](docs/LAB.md) permite criar carteiras, abrir contas e pagar pelo terminal. O nó público é uma etapa futura.
 
 ## Como nascem os primeiros valins?
 
@@ -30,7 +30,7 @@ Acima de R$ 1,00, cada nó pode propor uma emissão de **até 1% da base monetá
 
 Na regra proposta, cada conta recebe 1% de seu saldo arredondado para baixo em centavos. Quem tem 0,01 valim recebe zero. Quem tem 101,99 recebe 1,01. Com essas duas contas, a oferta passa de 102,00 para 103,01 valins. O centavo que faltaria para completar 1% **nunca é criado**. Ninguém recebe a diferença e a conta não guarda resíduos.
 
-O [laboratório v0.10](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
+O [laboratório v0.11](docs/EMISSAO.md) ainda executa a regra anterior de crédito do resíduo a uma conta de teste. A mudança acima está documentada para a próxima implementação.
 
 ## Como seria pagar
 
@@ -58,7 +58,7 @@ Se dois checkpoints incompatíveis já tiverem sido aceitos, os operadores podem
 3. Reproduzir o incidente e identificar quais pagamentos seriam afetados por cada caminho de recuperação.
 4. Documentar a decisão, o checkpoint escolhido e seu hash. Cada operador verifica os dados antes de aderir à retomada. Informar aos usuários quais pagamentos mudaram de estado.
 
-Esse procedimento ainda não faz parte do protocolo. Falta definir como os operadores chegam a um acordo, como tratar pagamentos conflitantes e o que fazer se não houver acordo. A rede pode continuar dividida ou parada. A v0.10 não atribui a nenhum domínio uma chave especial para decidir pela rede.
+Esse procedimento ainda não faz parte do protocolo. Falta definir como os operadores chegam a um acordo, como tratar pagamentos conflitantes e o que fazer se não houver acordo. A rede pode continuar dividida ou parada. A v0.11 não atribui a nenhum domínio uma chave especial para decidir pela rede.
 
 ## Como começar a implementar
 
