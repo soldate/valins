@@ -26,7 +26,11 @@ function history() {
     row.querySelector('span').textContent = e.change ? '⇄' : incoming ? '↙' : '↗';
     row.querySelector('strong').textContent = e.change ? 'Troca de representante' :
       incoming ? 'Recebido de ' + e.sender : 'Enviado para ' + e.receiver;
-    row.querySelector('small').textContent = 'Bloco ' + e.height + ' · Confirmado';
+    const link = document.createElement('button');
+    link.className = 'blockLink';
+    link.textContent = 'Bloco ' + e.height + ' · Confirmado ↗';
+    link.onclick = () => window.inspectHeight(e.height);
+    row.querySelector('small').append(link);
     if (!e.change) row.querySelector('b').textContent = (incoming ? '+ ' : '− ') + fmt(e.amount);
     rows.push(row);
   }
@@ -58,6 +62,7 @@ function render() {
     message('notice', '');
   }
   history();
+  window.dispatchEvent(new Event("chainupdate"));
 }
 
 async function refresh() {
@@ -80,7 +85,9 @@ async function refresh() {
     if (state) render();
     else message('warning','Sem conexão com a rede local. Tentando novamente…');
   }
-  setTimeout(refresh, 2500);
+  const b = state?.block;
+  const votingSoon = online && b && b.elapsed >= b.maturity - 1300 && b.elapsed <= b.tally;
+  setTimeout(refresh, votingSoon ? 250 : online ? 1000 : 2500);
 }
 function accountChanged(next) {
   return state.accounts[current]?.id !== next.accounts[current]?.id;

@@ -12,7 +12,7 @@ from hashlib import sha256
 import qrcode
 from qrcode.image.svg import SvgPathImage
 
-from . import lab, wallet
+from . import elections, lab, wallet
 from .ledger import ChangeRepresentative, Identity
 
 ROOT = Path("/")
@@ -21,6 +21,7 @@ TOKEN = secrets.token_hex(32)
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/chain.js": ("chain.js", "text/javascript"),
     "/blocks.js": ("blocks.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
 }
@@ -40,6 +41,29 @@ def qr(account):
     ).to_string()
 
 
+def event_view(height, cp, op):
+    names = {a.instance: a.identity.name for a in cp.accounts}
+    event = dict(height=height, source=op.source, sender=names[op.source])
+    if isinstance(op, ChangeRepresentative):
+        event["change"] = True
+    else:
+        dest = op.destination
+        creating = isinstance(dest, Identity)
+        event.update(
+            destination=op.digest() if creating else dest,
+            receiver=dest.name if creating else names[dest],
+            amount=str(op.amount),
+        )
+    return event
+
+
+def election_timeline():
+    frames = []
+    # Open one new height every 10 seconds. Include the frame at 120 s.
+    elections.run(elections.Case("normal"), 42, blocks=8, trace=frames)
+    return frames
+
+
 def snapshot(root, status):
     history = []
     cp = lab.checked_ledger(root, status, history)
@@ -55,27 +79,23 @@ def snapshot(root, status):
             alert=status["alerts"].get(a.identity.name),
             demo=a.instance in lab.NAMES,
         )
-    events = []
-    for height, before, after, op in reversed(history):
-        sender = next(a for a in before.accounts if a.instance == op.source)
-        event = dict(height=height, source=sender.instance, sender=sender.identity.name)
-        if isinstance(op, ChangeRepresentative):
-            event["change"] = True
-        else:
-            dest = (
-                op.digest() if isinstance(op.destination, Identity) else op.destination
-            )
-            receiver = next(a for a in after.accounts if a.instance == dest)
-            event.update(
-                destination=dest, receiver=receiver.identity.name, amount=str(op.amount)
-            )
-        events.append(event)
+    events = [
+        event_view(height, before, op) for height, before, _, op in reversed(history)
+    ]
     pending = sorted(
         int(p.name)
         for p in (root / "requests").iterdir()
         if p.name.isdecimal() and int(p.name) > status["height"]
     )
+    queued = []
+    if pending:
+        msg = lab.decode(root / "requests" / str(pending[0]))
+        cp.propose(msg)
+        queued.append(event_view(pending[0], cp, msg.transfer))
     return dict(
+        queued=queued,
+        block=status.get("block"),
+        last_block=status.get("last_block"),
         accounts=accounts,
         events=events,
         pending=pending[:1],
@@ -164,6 +184,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(
                     (Path(__file__).parent / "ui" / name).read_bytes(), mime
                 )
+            if path.path == "/timeline":
+                return self.send(election_timeline())
             if path.path == "/api":
                 return self.send(snapshot(ROOT, lab.latest_status()))
             if path.path == "/blocks":

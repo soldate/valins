@@ -28,6 +28,14 @@ Execute `./lab web` na raiz do projeto. O comando inicia os quatro nós e a inte
 
 Use `./lab down` para parar a interface e os nós. As carteiras individuais, os saldos e o histórico ficam nos volumes locais. A abertura de contas, o backup, a restauração e a troca de representante continuam no terminal.
 
+### Caminho dos blocos
+
+Na tela principal, escolha **Ao vivo** para ver o último checkpoint, os blocos recentes, a rodada atual e a próxima altura. A linha acompanha o pedido pendente da rede automaticamente. Clique em um bloco para fixar o número e acompanhar a operação mesmo quando a fila andar. Use **Seguir fila** para voltar ao acompanhamento automático. O número do bloco no extrato também abre os detalhes de uma operação anterior.
+
+Um pagamento **agendado** ainda está na fila. Durante a **discussão** e a **votação**, o bloco é provisório. **Com quórum** significa que o nó já observou votos suficientes. **Sem quórum** indica que o prazo passou e faltam votos. O saldo muda quando o bloco aparece como **confirmado**. Fases breves podem passar entre consultas.
+
+Escolha **Simular 6 × 10 s** para visualizar os turnos sobrepostos do [simulador](SIMULATION.md). Clique no bloco #1 e acompanhe os turnos. Aos 50 segundos virtuais ele está no sexto turno. Aos 60 segundos entra no checkpoint e o bloco #2 passa ao turno definitivo. Use o controle de tempo para pausar ou rever uma etapa. O exemplo mostra o apoio ao ramo preferido com cinco representantes simulados, sem perda de mensagens. O laboratório ao vivo mantém a rodada de sete segundos por altura. Abrir a simulação não altera a conta nem interrompe os nós.
+
 ### Acompanhar um bloco
 
 Na seção **Rede**, clique em **Acompanhar bloco**. Escolha a visão de N1, N2, N3 ou N4. A carteira consulta o nó selecionado enquanto o painel está aberto. Uma marca indica que aquele nó recebeu a opinião ou o voto. O traço indica ausência de registro. O líder pode opinar primeiro. O quórum depende da soma dos saldos representados pelos votos definitivos.

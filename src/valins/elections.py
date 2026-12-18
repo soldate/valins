@@ -37,7 +37,7 @@ def preferred(checkpoint, tips, weights):
         path += (min(counts, key=lambda child: (-counts[child], child)),)
 
 
-def run(case, seed, turns=6, interval=10000, delay=500, blocks=3):
+def run(case, seed, turns=6, interval=10000, delay=500, blocks=3, *, trace=None):
     if turns < 2 or interval <= 0 or delay < 0 or blocks < 1:
         raise ValueError("invalid simulation parameters")
     rng = Random(seed)
@@ -61,6 +61,27 @@ def run(case, seed, turns=6, interval=10000, delay=500, blocks=3):
             # missing descendants locally before proposing the next block.
             candidate = 0 if i < 2 else (1 if i < 4 else 2)
             sent[i] = prefix + (candidate,) * (step + 1 - len(prefix))
+        if trace is not None:
+            # Global support of the leading branch at each open height.
+            branch = preferred(checkpoint, sent, weights)
+            trace.append(
+                dict(
+                    time=step * interval,
+                    checkpoint=len(checkpoint),
+                    blocks=[
+                        dict(
+                            height=h,
+                            turn=step + 2 - h,
+                            support=sum(
+                                weights[i]
+                                for i, tip in sent.items()
+                                if tip[:h] == branch[:h]
+                            ),
+                        )
+                        for h in range(len(checkpoint) + 1, step + 2)
+                    ],
+                )
+            )
         if step < turns:
             counts = Counter()
             for voter, tip in sent.items():

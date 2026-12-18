@@ -111,3 +111,32 @@ def test_web_origin_and_token(network):
         finally:
             server.shutdown()
             thread.join()
+
+
+def test_scheduled_transfer_moves_to_history(network):
+    root, status, data, _ = network
+    assert web.submit(root, data) == {"height": 3}
+    info = web.snapshot(root, status)
+    assert len(info["queued"]) == 1
+    op = info["queued"][0]
+    assert (op["height"], op["sender"], op["receiver"], op["amount"]) == (
+        3,
+        "@joao",
+        "@ana",
+        "125",
+    )
+    assert op not in info["events"]
+    status.update(height=3, ledger=state_hash(lab.ledger_at(root, 3)))
+    info = web.snapshot(root, status)
+    assert not info["queued"]
+    assert info["events"][0] == op
+
+
+def test_election_timeline():
+    frames = web.election_timeline()
+    assert frames[0]["blocks"] == [dict(height=1, turn=1, support=55)]
+    assert frames[5]["checkpoint"] == 0
+    assert frames[5]["blocks"][0] == dict(height=1, turn=6, support=100)
+    assert frames[6]["checkpoint"] == 1 and frames[6]["time"] == 60000
+    assert [block["turn"] for block in frames[6]["blocks"]] == [6, 5, 4, 3, 2, 1]
+    assert frames[-1]["checkpoint"] == 7

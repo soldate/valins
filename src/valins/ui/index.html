@@ -6,6 +6,7 @@
 <title>Valins · Carteira local</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
+<script src="/chain.js" defer></script>
 </head>
 <body>
 <header><div class="wrap line">
@@ -32,6 +33,20 @@
 <button id="watch" disabled>Acompanhar bloco <span aria-hidden="true">→</span></button>
 </section>
 </div>
+<section class="chain" aria-labelledby="chainTitle">
+<div class="line chainHead"><h2 id="chainTitle">Caminho dos blocos</h2>
+<div class="tabs"><button id="liveTab" aria-pressed="true">Ao vivo</button><button id="simTab" aria-pressed="false">Simular 6 × 10 s</button></div></div>
+<div id="player" hidden>
+<div class="line"><button id="play">Pausar</button><input id="step" type="range" aria-label="Tempo da simulação" min="0" max="12" value="0"><output id="virtualTime" for="step">0 s</output></div>
+<small>Simulação acelerada · 1 segundo aqui equivale a 10 segundos na proposta. Sem pagamentos reais da carteira.</small>
+</div>
+<div class="line trackInfo"><b id="anchor">Buscando checkpoint…</b><span id="viewLabel"></span></div>
+<div id="track" aria-label="Selecione um bloco"></div>
+<div id="inspection" hidden>
+<div class="line"><b id="selectedTitle"></b><button id="unpin" hidden>Seguir fila</button></div>
+<div id="movement"></div><small id="reason"></small>
+</div>
+</section>
 <section class="history"><div class="line"><h2>Extrato</h2><select id="filter" aria-label="Filtrar extrato"><option value="all">Tudo</option><option value="in">Entradas</option><option value="out">Saídas</option></select></div>
 <div id="events"></div>
 </section>

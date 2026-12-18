@@ -34,7 +34,7 @@ No Bitcoin, as novas unidades vão para os mineradores e a taxa de transferênci
 
 Com Docker Compose instalado, execute `./lab web` e abra [a carteira local](http://127.0.0.1:8787) no mesmo computador. Os saldos são fictícios.
 
-Escolha `@ana`, clique em **Receber** e copie o código. Mude para `@joao`, clique em **Pagar**, cole o código e informe o valor. Confira o destino e aguarde o aviso de confirmação. Em **Rede → Acompanhar bloco**, veja as opiniões e os votos de cada nó até a confirmação. O pagamento aparecerá no extrato das duas contas.
+Escolha `@ana`, clique em **Receber** e copie o código. Mude para `@joao`, clique em **Pagar**, cole o código e informe o valor. Confira o destino e aguarde o aviso de confirmação. Em **Caminho dos blocos**, acompanhe o pagamento até o checkpoint ou veja a [simulação de seis turnos](docs/LAB.md#caminho-dos-blocos). Em **Rede → Acompanhar bloco**, confira os votos de cada nó. O pagamento aparecerá no extrato das duas contas.
 
 Qualquer pessoa com acesso ao painel pode usar as quatro contas de demonstração. As carteiras individuais exigem [assinatura no terminal](docs/LAB.md#carteira-no-navegador). Encerre a rede e a interface com `./lab down`.
 
