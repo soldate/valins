@@ -112,7 +112,10 @@ def test_lab_quorum_and_restart(tmp_path):
                 r = session.round
                 session.accept(encode(r.opinion(j, pk, sk, session.choose(101), 500)))
                 session.accept(encode(r.vote(j, pk, sk, CLOCK.maturity)))
-                assert session.ready()
+                assert session.ready() == (i == 2)
+                if i < 2:
+                    with pytest.raises(ValueError, match="suspended"):
+                        session.commit(db)
         end = session.commit(db)
         assert end.checkpoint.policy.due == 1 + ISSUE_DELAY
         assert restore(db, w) == end

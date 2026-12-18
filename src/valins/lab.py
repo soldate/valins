@@ -498,6 +498,8 @@ def serve(name, root):
                 except (OSError, HTTPException, ValueError, TypeError, KeyError):
                     continue
             last_seen[name] = time.monotonic()
+            support = max(r.tally().values(), default=0)
+            stalled = elapsed >= CLOCK.tally_at and support < r.quorum
             status = dict(
                 **activity(w.checkpoint, registry, last_seen, last_seen[name]),
                 node=name,
@@ -507,13 +509,20 @@ def serve(name, root):
                 balances={a.identity.name: a.balance for a in w.checkpoint.accounts},
                 weights={peer: r.weights.get(key, 0) for key, peer in registry.items()},
                 participating=sum(r.tally().values()),
-                vote_weight=max(r.weight(VOTE, d) for d in session.candidates),
+                vote_weight=support,
+                quorum=r.quorum,
+                missing=max(0, r.quorum - support),
+                warning=(
+                    "Confirmações suspensas neste nó. Aguarde mais votos."
+                    if stalled
+                    else None
+                ),
                 issue_due=w.checkpoint.policy.due if w.checkpoint.policy else None,
                 quote_cents=price,
                 supply=w.checkpoint.supply,
                 phase=(
-                    "sem maioria"
-                    if elapsed >= CLOCK.tally_at
+                    "sem quórum"
+                    if stalled
                     else (
                         "coletando votos"
                         if elapsed >= CLOCK.maturity

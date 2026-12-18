@@ -1,6 +1,6 @@
-name: valins-lab-v3
+name: valins-lab-v4
 x-common: &common
-  image: valins-lab:v3
+  image: valins-lab:v4
   networks: [lab]
 x-node: &node
   <<: *common

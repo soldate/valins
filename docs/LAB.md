@@ -1,6 +1,6 @@
-# Laboratório local v0.11
+# Laboratório local v0.11.1
 
-A versão 3 do laboratório usa projetos Compose separados dos anteriores. O laboratório cria novas identidades de teste e mantém intactos os volumes antigos.
+Os projetos Compose v4 usam a versão 3 das assinaturas de consenso. Os votos das versões anteriores são incompatíveis. A atualização inicia um laboratório novo e mantém os volumes antigos intactos, sem migrar chaves, saldos ou histórico. O backup da carteira recupera a chave, sem recriar o saldo em outra rede.
 
 Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo. O primeiro constrói a imagem, cria os volumes e aguarda a resposta HTTP dos quatro processos.
 
@@ -69,7 +69,7 @@ Faça os experimentos abaixo com a distribuição inicial de saldos e representa
 
 1. Execute `./lab stop n4`. Observe as alturas com `./lab status` ou `./lab logs`. Os outros três ainda representam 75% da oferta.
 2. Após duas alturas, execute `./lab start n4`. Ele lê o último estado SQLite, pede as assinaturas das alturas seguintes e verifica cada quórum localmente. Confira os hashes no log.
-3. Pare três nós com `./lab stop n2 n3 n4`. Observe o avanço do n1 e o campo `participating`, em centavos. Retome com `./lab start n2 n3 n4`. O laboratório padrão usa o mesmo candidato em todos os nós. Para testar históricos concorrentes use o simulador.
+3. Com os saldos iniciais, execute `./lab stop n3 n4`. Aguarde um ciclo completo de sete segundos e consulte `./lab status`. Os dois nós restantes representam 20.000 centavos. Confira `phase` igual a “sem quórum”, `quorum` de 20.001, `vote_weight` de 20.000 e `missing` de 1. O campo `participating` soma os votos válidos de todos os candidatos. A altura fica parada. Retome com `./lab start n3`, confira o avanço e execute `./lab start n4`.
 4. Veja CPU, memória e tráfego acumulado com `./lab stats`. Encerre com `./lab down`. Ao executar `./lab up` novamente os dados serão reutilizados. Não remova volumes individuais.
 
 ## Troca com o banco desligado

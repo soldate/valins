@@ -64,7 +64,12 @@ def test_abstentions_and_duplicates(j):
     msg = r.vote(j, b, sb, 360000)
     r.receive(msg)
     assert r.tally() == {x: 3}
-    assert r.advance(w, 420000).height == 1
+    assert r.quorum == 6
+    assert r.winner() is None
+    with pytest.raises(ValueError, match="suspended"):
+        r.advance(w, 420000)
+    r.vote(j, a, sa, 430000)
+    assert r.advance(w, 430000).height == 1
 
 
 @pytest.mark.parametrize("balance", [5, 6])
@@ -75,13 +80,14 @@ def test_partition(j, balance):
     s.opinion(j, b, sb, y, 15000)
     v = r.vote(j, a, sa, 360000)
     u = s.vote(j, b, sb, 360000)
-    # Each side finalizes a different valid block. Neither signer equivocated.
     alt = w.branch(0)
     for _ in range(6):
         alt = alt.append()
-    assert r.advance(w, 420000).anchor != s.advance(alt, 420000).anchor
+    with pytest.raises(ValueError, match="suspended"):
+        s.advance(alt, 420000)
+    assert r.winner() == (x if balance > 5 else None)
     s.receive(v)
-    assert s.winner() == y
+    assert s.winner() == r.winner()
     observer = Round(w)
     observer.register(alt.blocks[0])
     observer.receive(v)
@@ -159,3 +165,47 @@ def test_tie(j):
     r.opinion(j, a, sa, x, 15000)
     r.opinion(j, b, sb, y, 15000)
     assert r.preferred() == min(x, y)
+
+
+def test_odd_supply_and_old_signature(j):
+    w, _, _, _ = setup(5)
+    accounts = list(w.checkpoint.accounts)
+    accounts[0] = replace(accounts[0], balance=4)
+    w = Window(Checkpoint("test", tuple(accounts))).append()
+    r = Round(w)
+    assert r.quorum == 6
+    r.opinion(j, a, sa, w.tip, 15000)
+    vote = r.vote(j, a, sa, 360000)
+    assert r.winner() == w.tip
+    old = vote.payload().replace(b'"VALINS","3"', b'"VALINS","2"')
+    with pytest.raises(ValueError):
+        Round(w).receive(replace(vote, signature=sign(sa, old)))
+
+
+def test_double_signer_can_still_create_two_majorities(j):
+    c, sc = keygen()
+    cp = Checkpoint(
+        "test",
+        tuple(
+            Account(name, Identity("@" + name, owner, key), weight)
+            for name, key, weight in (("a", a, 49), ("b", b, 49), ("c", c, 2))
+        ),
+    )
+    w = Window(cp).append()
+    t2 = Transfer("test", "a", "b", 1, 1, 1)
+    alt = Window(cp).append(Signed(t2, sign(secret, t2.canonical())))
+    left, right = Round(w), Round(alt)
+    left.register(alt.blocks[0])
+    right.register(w.blocks[0])
+    with closing(Journal(":memory:")) as rogue:
+        for r, key, sk, digest, journal in (
+            (left, a, sa, w.tip, j),
+            (right, b, sb, alt.tip, rogue),
+        ):
+            r.opinion(j, key, sk, digest, 15000)
+            r.vote(j, key, sk, 360000)
+            assert r.winner() is None
+            double = r.vote(journal, c, sc, 360000)
+            assert r.winner() == digest
+    left.receive(double)
+    assert left.evidence and left.winner() is None

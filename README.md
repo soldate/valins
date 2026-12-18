@@ -43,7 +43,7 @@ O primeiro depósito transfere 10 valins fictícios de João para Maria. Quando 
 
 ## Teste um pagamento no terminal
 
-A versão 0.11 roda quatro nós locais com Docker Compose. Use apenas os saldos fictícios do laboratório.
+A versão 0.11.1 roda quatro nós locais com Docker Compose. Use apenas os saldos fictícios do laboratório.
 
 ```sh
 ./lab up
@@ -94,6 +94,6 @@ Consulte as referências sobre [criação de dinheiro](https://www.bankofengland
 
 **Prazo.** O aviso de pagamento é provisório. Seis minutos são uma meta para a confirmação. A rede pode demorar mais ou parar. No Bitcoin, a estimativa de uma hora considera seis confirmações na rede principal.
 
-**Votação.** Cada nó considera os votos válidos que recebeu. Vence quem reúne mais da metade do peso participante, medido em valins. Um nó isolado pode decidir sozinho. Se a rede se dividir, grupos diferentes podem confirmar pagamentos incompatíveis.
+**Votação.** Blocos e emissões exigem apoio de mais da metade de todos os valins já consolidados. Saldos de representantes offline continuam no total. Sem quórum, as confirmações param. Votos duplos ainda podem causar decisões incompatíveis.
 
 **Primeiros valins.** Na fundação, cada nó elegível receberá o mesmo valor por dia comprovado de operação antes do lançamento. A data e o valor ainda estão em discussão. Os testes não dão direito a moedas.

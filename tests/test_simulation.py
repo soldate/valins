@@ -24,7 +24,11 @@ def test_paired(network):
 )
 def test_split_finality(network, case):
     r = run(network, case, Timing(), 10, 0)
-    assert r.conflicts and r.confirmed == 5 and r.distinct_votes == 2
+    assert (
+        not r.conflicts
+        and r.confirmed == (2 if case.split else 0)
+        and r.distinct_votes == 2
+    )
 
 
 def test_offline(network):
@@ -32,7 +36,7 @@ def test_offline(network):
         run(network, Scenario("offline", offline=True), Timing(), 0, 0).confirmed == 4
     )
     assert (
-        run(Fixture(70), Scenario("offline", 70, True), Timing(), 0, 0).confirmed == 4
+        run(Fixture(70), Scenario("offline", 70, True), Timing(), 0, 0).confirmed == 0
     )
 
 
@@ -47,7 +51,7 @@ def test_relay_recovers_lost_messages(network):
     relay = run(*args, relay=True)
     assert direct.direct == relay.direct == 40
     assert direct.forwarded == direct.duplicates == 0
-    assert direct.confirmed == 5 and direct.distinct_votes == 2
+    assert direct.confirmed == 3 and direct.distinct_votes == 2 and not direct.conflicts
     assert relay.confirmed == 5 and relay.distinct_votes == 1
     assert not relay.conflicts and relay.duplicates > 0
     assert relay == run(Fixture(30), *args[1:], relay=True)
@@ -65,6 +69,6 @@ def test_relay_stops_after_first_copy(network, delay):
 
 def test_relay_respects_partition_and_complete_loss(network):
     split = run(network, Scenario("split", split=True), Timing(), 42, 500, relay=True)
-    assert split.forwarded > 0 and split.confirmed == 5 and split.conflicts
+    assert split.forwarded > 0 and split.confirmed == 2 and not split.conflicts
     lost = run(network, Scenario("lost", loss=100), Timing(), 42, 500, relay=True)
-    assert lost.forwarded == 0 and lost.confirmed == 5 and lost.conflicts
+    assert lost.forwarded == 0 and lost.confirmed == 0 and not lost.conflicts

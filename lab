@@ -7,7 +7,7 @@ wallet_command() {
 }
 compose_lab() {
     if [ "${VALINS_MONETARY:-0}" = 1 ]; then
-        docker compose -p valins-emissao-v3 -f compose.lab.yaml -f compose.issuance.yaml "$@"
+        docker compose -p valins-emissao-v4 -f compose.lab.yaml -f compose.issuance.yaml "$@"
     else
         docker compose -f compose.lab.yaml "$@"
     fi

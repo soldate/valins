@@ -34,7 +34,7 @@ def test_lab(tmp_path):
         msg = r.vote(journal, a.identity.node, key, CLOCK.maturity)
         session.accept(encode(msg))
         journal.close()
-        assert session.ready()
+        assert session.ready() == (name == "n3")
         if name == "n3":
             break
     end = session.commit(db)

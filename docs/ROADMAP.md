@@ -2,7 +2,7 @@
 
 ## Onde paramos
 
-A v0.11 permite [criar e restaurar carteiras individuais](LAB.md#carteira-individual), abrir contas com o primeiro depósito, consultar o extrato, pagar e trocar de representante no terminal. Os quatro nós continuam locais. Os saldos são fictícios.
+A v0.11.1 exige maioria absoluta da oferta consolidada para blocos e emissões. Sem quórum, o laboratório suspende confirmações e continua coletando votos. A v0.11 permite [criar e restaurar carteiras individuais](LAB.md#carteira-individual), abrir contas com o primeiro depósito, consultar o extrato, pagar e trocar de representante no terminal. Os quatro nós continuam locais. Os saldos são fictícios.
 
 A recuperação exige um arquivo criptografado e a senha original. Uma chave de recuperação independente continua em discussão. O encerramento libera o nome, e a nova instância tem histórico próprio. Para assumir o nome com outro titular, use a chave da nova carteira.
 

@@ -1,15 +1,15 @@
-# Consenso experimental local v0.8
+# Consenso experimental local v0.11.1
 
 Hipóteses experimentais. O patrimônio representado mede a confiança no operador em proporção direta. Mais tempo para trocar informações pode favorecer a convergência entre participantes conectados. Os interesses de clientes e representantes podem divergir e uma partição pode persistir indefinidamente.
 
 1. Qualquer nó calcula e divulga blocos. O maior representante tem preferência inicial de 6 segundos, a comparar com 3. Propostas idênticas compartilham o hash.
 2. Cada representante divulga uma única opinião inicial assinada por altura, após atraso aleatório. Todos podem retransmitir mensagens e verificar propostas. Dados inválidos são rejeitados independentemente do apoio.
 3. Após seis ciclos de 60 segundos, cada representante pode dar um único voto definitivo por altura, diferente da opinião inicial. O voto deve estar salvo antes do envio e permanecer irrevogável após reinício. Opinião e voto exigem domínios de assinatura distintos e vinculam rede, versão, altura, referência patrimonial e hash.
-4. Após um ciclo adicional de coleta, exigir `2 × peso favorável > peso participante`. Contar apenas votos definitivos válidos em candidatos validados, sobre o mesmo checkpoint. Cada chave representa uma vez a soma dos saldos consolidados de suas contas. Abstenções e opiniões não entram no denominador.
+4. Após um ciclo adicional de coleta, cada candidato precisa de votos definitivos válidos que somem pelo menos `oferta_em_centavos // 2 + 1`. O total e os pesos vêm do mesmo checkpoint anterior ao bloco, inclusive para emissões. O saldo de quem não vota ou tem seu voto excluído continua no total.
 
-Não há piso de participação. Exatamente 50% é insuficiente. Sem maioria, o nó pode aguardar mais votos. Depois do avanço, manifestações tardias não reabrem o resultado. O fim da coleta é local. Não existe uma lista global verificável de todos que votaram. Um conjunto de assinaturas não prova que nenhum voto foi omitido.
+Com 400 valins, 200 não bastam e 200,01 bastam. Sem quórum, as confirmações ficam suspensas enquanto o nó aguarda votos. Não há redução automática do limiar. Votos tardios não reabrem uma decisão consolidada.
 
-Se um grupo vê apenas 60 valins votando em A e outro vê apenas 40 votando em B, cada proposta tem 100% de apoio local. Ambos podem confirmar, inclusive sem votos duplos. Isso afeta pagamentos e emissões. A reconciliação de históricos divergentes permanece em aberto.
+Na mesma altura e referência, duas maiorias absolutas têm pelo menos um representante em comum. Sem voto duplo, uma divisão 60/40 permite avançar apenas ao lado de 60%, se ele convergir. Uma divisão 50/50 paralisa ambos. Ainda há risco se um representante com 2% votar em dois blocos e cada lado vir apenas uma dessas assinaturas, somada aos seus 49%. Ambos podem ver 51% antes de descobrir o conflito.
 
 ## Como reproduzir a experiência
 
@@ -21,6 +21,6 @@ A preferência inicial para o voto final usa o maior peso de opiniões e o menor
 
 ## Assinaturas e evidências
 
-O conteúdo assinado é um array JSON ASCII compacto de strings, na ordem VALINS, 2, OPINION ou VOTE, rede, altura decimal, hash anterior, hash do checkpoint, chave pública hexadecimal e hash do bloco. A assinatura ML-DSA-65 é externa. O diário SQLite restringe cada chave a um conteúdo por rede, altura e tipo, mesmo se mudar a referência. A assinatura só sai após a transação ser confirmada.
+O conteúdo assinado é um array JSON ASCII compacto de strings, na ordem VALINS, 3, OPINION ou VOTE, rede, altura decimal, hash anterior, hash do checkpoint, chave pública hexadecimal e hash do bloco. A assinatura ML-DSA-65 é externa. O diário SQLite restringe cada chave a um conteúdo por rede, altura e tipo, mesmo se mudar a referência. A assinatura só sai após a transação ser confirmada.
 
-`Round.evidence` guarda conflitos em memória por identificador SHA-384 independente da ordem e da aleatoriedade das assinaturas. `Evidence.export()` produz JSON com as duas mensagens e assinaturas. `Evidence.restore(texto)` verifica o par e `Round.accept_evidence(prova)` confere a participação e o contexto local. A v0.8 cobre divergências na mesma referência. Arquivamento automático e conflitos de transferências ficam pendentes.
+`Round.evidence` guarda conflitos em memória por identificador SHA-384 independente da ordem e da aleatoriedade das assinaturas. `Evidence.export()` produz JSON com as duas mensagens e assinaturas. `Evidence.restore(texto)` verifica o par e `Round.accept_evidence(prova)` confere a participação e o contexto local. A v0.11.1 cobre divergências na mesma referência. Arquivamento automático e conflitos de transferências ficam pendentes.

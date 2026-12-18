@@ -60,7 +60,7 @@ class Ballot:
         return json.dumps(
             [
                 "VALINS",
-                "2",
+                "3",
                 self.kind,
                 token(c.network),
                 str(number(c.height, 1)),
@@ -175,6 +175,7 @@ class Round:
             cp.network, window.height + 1, window.anchor, state_hash(cp)
         )
         self.timing = timing
+        self.quorum = cp.supply // 2 + 1
         self.weights = Counter()
         for a in cp.accounts:
             self.weights[a.identity.node] += a.balance
@@ -247,8 +248,7 @@ class Round:
         if self._decided is not None:
             return self._decided
         counts = self.tally()
-        total = sum(counts.values())
-        return next((d for d, weight in counts.items() if 2 * weight > total), None)
+        return next((d for d, weight in counts.items() if weight >= self.quorum), None)
 
     def preferred(self):
         # Experimental plurality policy. Conflicting opinions have no tie-breaking priority.

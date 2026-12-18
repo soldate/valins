@@ -1,4 +1,17 @@
-# Simulação local v0.8
+# Simulação local v0.11.1
+
+Execute `valins simulate --runs 3 --seed 42`. A tabela mostra três rodadas por cenário com repasse e preferência de seis segundos. Cada confirmação conta um nó que avançou até a apuração de uma altura.
+
+| Cenário | Confirmações por oportunidades | Rodadas com históricos conflitantes |
+|---|---:|---:|
+| Normal | 15/15 | 0 |
+| Partição 55/45 | 6/15 | 0 |
+| Líder de 30% ausente | 12/12 | 0 |
+| Líder de 50% ausente | 0/12 | 0 |
+
+Na divisão 55/45, apenas os dois representantes com 30% e 25% alcançaram juntos a maioria absoluta. O simulador usa atrasos sintéticos e não introduz votos duplos nesses cenários. Veja os [limites da regra](CONSENSUS.md).
+
+## Resultados históricos da v0.8 com maioria dos participantes
 
 Use `valins simulate --runs 3 --seed 42`. A apuração observa os votos recebidos até o fim do sétimo ciclo. O simulador de uma altura registra o resultado nesse instante, sem aguardar votos adicionais. Com preferência de seis segundos e repasse, as três rodadas de partição 55/45 produziram 15 confirmações locais em 15 oportunidades e **três históricos conflitantes em três rodadas**. Na ausência do líder com 50%, os quatro restantes avançaram nas três rodadas sem conflito observado.
 
