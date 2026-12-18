@@ -8,7 +8,7 @@ Uma proposta aprovada autoriza até 1% de aumento. Após 1.440 blocos, cada cont
 
 Exemplo com duas contas de 0,01 e 101,99 valins. Os créditos são zero e 1,01. A oferta de 102,00 passa a 103,01. A aprovação exige votos definitivos favoráveis de mais da metade da oferta consolidada antes do bloco.
 
-## Comportamento legado do protótipo v0.11.1
+## Comportamento legado do protótipo v0.12
 
 **O código abaixo ainda distribui o resíduo à conta de teste.** A regra por conta precisa ser implementada e testada antes de ativar a proposta. A alteração muda o hash do estado e exige uma versão compatível em todos os nós.
 
@@ -37,7 +37,7 @@ unset VALINS_MONETARY VALINS_QUOTE_URL
 
 O comando avulso prioriza `--quote-url`, depois a variável de ambiente e por fim o endereço acima. O Compose passa a variável aos quatro nós. Para variar por nó, defina a variável no serviço correspondente de uma cópia local de compose.issuance.yaml. Não coloque credenciais na URL. A resposta HTTPS deve ser um objeto JSON como `{"brl_centavos":101}` para R$ 1,01. O endereço do projeto responde `{"brl_centavos":null}` enquanto não houver preço disponível.
 
-## Regras executadas pela v0.11.1
+## Regras executadas pela v0.12
 
 1. O nó confia na fonte escolhida. Sem preço válido ou com cotação de até 100 centavos, ele prefere o bloco comum. Acima disso pode propor o bloco com emissão. O preço orienta a opinião inicial. O voto final segue a preferência coletiva, inclusive se a fonte local divergir. O preço não participa da validação posterior. Uma fonte desatualizada ou manipulada pode influenciar muitos nós.
 2. A proposta integra o hash do bloco. O voto vale pelo saldo que o nó representa. A aprovação exige `2 × peso favorável > oferta consolidada`. Aprovar na altura H agenda o crédito em H + 1.440. Outra proposta fica bloqueada até a execução. Uma queda posterior na cotação não cancela o crédito.

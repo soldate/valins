@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valins · Carteira local</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap line">
+<strong class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#103e34"/><path d="M7 9l11 19 11-19M14 9l4 7 4-7" fill="none" stroke="#b9f385" stroke-width="3.4"/></svg>Valins</strong>
+<span class="lab">Laboratório local</span>
+</div></header>
+<main class="wrap">
+<div class="line intro"><h1>Minha carteira</h1><label><span class="sr">Conta</span><select id="account" disabled><option>Conectando…</option></select></label></div>
+<p id="warning" role="alert" hidden></p>
+<p id="notice" role="status" hidden></p>
+<div class="panels">
+<section class="balance">
+<svg class="art" viewBox="0 0 240 240" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path id="wave" d="M0 0L120 224 240 0H204L120 155 36 0Z"/><use href="#wave" y="-16"/><use href="#wave" y="-32"/><use href="#wave" y="-48"/><use href="#wave" y="-64"/><use href="#wave" y="-80"/><use href="#wave" y="-96"/><use href="#wave" y="-112"/></g></svg>
+<div class="over">Saldo confirmado</div>
+<div class="amount"><strong id="balance">—</strong> <span id="unit">valins</span></div>
+<div class="buttons"><button id="pay" disabled><span aria-hidden="true">↗</span> Pagar</button><button id="receive" disabled><span aria-hidden="true">↙</span> Receber</button></div>
+</section>
+<section class="network">
+<div class="line"><h2>Rede</h2><span id="phase">Conectando…</span></div>
+<dl><div><dt>Bloco confirmado</dt><dd id="height">—</dd></div>
+<div><dt>Quórum necessário</dt><dd id="quorum">—</dd></div>
+<div><dt>Representante</dt><dd id="node">—</dd></div>
+<div><dt>Carteira</dt><dd id="wallet">—</dd></div></dl>
+</section>
+</div>
+<section class="history"><div class="line"><h2>Extrato</h2><select id="filter" aria-label="Filtrar extrato"><option value="all">Tudo</option><option value="in">Entradas</option><option value="out">Saídas</option></select></div>
+<div id="events"></div>
+</section>
+<footer>Valores fictícios · Qualquer pessoa com acesso ao painel pode movimentar as contas de demonstração.</footer>
+</main>
+<dialog id="dialog" aria-labelledby="title">
+<div class="line"><h2 id="title"></h2><button id="close" aria-label="Fechar">×</button></div>
+<form id="form">
+<label>Destinatário<input id="target" placeholder="@nome ou código Valins" autocomplete="off" required list="contacts"></label>
+<datalist id="contacts"></datalist>
+<label>Valor em valins<input id="value" inputmode="decimal" placeholder="0,00" autocomplete="off" required></label>
+<button>Revisar pagamento</button>
+</form>
+<div id="review" hidden>
+<p id="summary"></p><p id="detail"></p><p id="closing" hidden>Enviar o saldo inteiro encerra a sua conta.</p>
+<button id="confirm">Confirmar pagamento</button>
+<button id="back" class="plain">Editar</button>
+</div>
+<div id="share" hidden><p id="instruction"></p><img id="qr" alt="QR Code da conta" width="240" height="240"><textarea id="code" readonly aria-label="Código para copiar"></textarea><button id="copy">Copiar código</button></div>
+<p id="error" role="alert" hidden></p>
+</dialog>
+</body>
+</html>

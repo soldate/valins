@@ -1,4 +1,4 @@
-# Laboratório local v0.11.1
+# Laboratório local v0.12
 
 Os projetos Compose v4 usam a versão 3 das assinaturas de consenso. Os votos das versões anteriores são incompatíveis. A atualização inicia um laboratório novo e mantém os volumes antigos intactos, sem migrar chaves, saldos ou histórico. O backup da carteira recupera a chave, sem recriar o saldo em outra rede.
 
@@ -11,6 +11,18 @@ Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo.
 ```
 
 Ctrl+C encerra o acompanhamento dos logs. Os nós continuam executando. Para comparar estados, use o hash na **mesma altura**. O status consulta cada nó em sequência e pode atravessar a mudança de altura. Os saldos e pesos estão em centavos. O indicador de saúde do Docker verifica o servidor HTTP, sem garantir progresso.
+
+## Carteira no navegador
+
+Execute `./lab web` na raiz do projeto. O comando inicia os quatro nós e a interface do laboratório padrão. Abra [http://127.0.0.1:8787](http://127.0.0.1:8787) no computador do Docker. Use o endereço exato. O painel só aceita esse endereço local. A interface se adapta a telas pequenas e não fica disponível na internet nem na rede Wi-Fi.
+
+1. Selecione uma conta. Veja saldo confirmado, extrato, representante e identificador da carteira. O filtro separa entradas e saídas.
+2. Em **Receber**, copie o código ou leia o QR Code com um leitor externo. O texto identifica o titular e a instância atual. Não é um código Pix. O painel não acessa a câmera.
+3. Em outra conta, escolha **Pagar**. Cole o código ou digite o nome. Confira o identificador do destinatário antes de autorizar. Um código antigo é recusado quando alguém reutiliza o nome. Enviar o saldo inteiro encerra a conta.
+4. Nas quatro contas iniciais, confirme na tela. Para uma carteira individual, use **Preparar assinatura**, confira o comando `./lab assinar` e execute-o na raiz do projeto. Verifique nome, valor e carteira no terminal antes de assinar. Nunca digite a senha no navegador. Se o estado mudar, prepare outro pedido.
+5. Aguarde o bloco e confira a entrada no extrato. A fila aceita apenas um pedido pendente por vez. Se a rede ficar sem quórum, a tela informa quanto apoio falta e bloqueia novos pagamentos. Se perder a conexão, confira o extrato antes de repetir o pedido.
+
+Use `./lab down` para parar a interface e os nós. As carteiras individuais, os saldos e o histórico ficam nos volumes locais. A abertura de contas, o backup, a restauração e a troca de representante continuam no terminal.
 
 ## Carteira individual
 
@@ -82,7 +94,7 @@ A carteira de teste reúne as quatro chaves de titulares em um volume separado. 
 
 ## Escopo
 
-O serviço de inicialização tem acesso aos quatro volumes durante a preparação. Cria chaves locais descartáveis e uma gênese comum, confere as identidades nas inicializações seguintes e sai. Cada nó em execução monta seu próprio volume e lê a gênese pública e os pedidos assinados em volumes somente para leitura. A chave privada local fica sem criptografia no volume. Nenhuma porta é publicada. O HTTP interno sem TLS só serve para esta experiência.
+O serviço de inicialização tem acesso aos quatro volumes durante a preparação. Cria chaves locais descartáveis e uma gênese comum, confere as identidades nas inicializações seguintes e sai. Cada nó em execução monta seu próprio volume e lê a gênese pública e os pedidos assinados em volumes somente para leitura. A chave privada local fica sem criptografia no volume. Os nós não publicam portas. O comando opcional `./lab web` publica apenas o painel em `127.0.0.1:8787`. O HTTP interno sem TLS só serve para esta experiência.
 
 Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@ana`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. O candidato é conhecido e reconstruído por todos. Não há seleção entre ramos, descoberta de pares nem sincronização pública. O laboratório persiste saldos, hashes, votos de quórum e diário do assinante. O histórico cresce enquanto estiver ligado.
 

@@ -13,7 +13,7 @@ compose_lab() {
     fi
 }
 case "${1:-up}" in
-    criar|conferir|carteiras|abrir|backup|restaurar|extrato)
+    web|assinar|criar|conferir|carteiras|abrir|backup|restaurar|extrato)
         [ "${VALINS_MONETARY:-0}" != 1 ] || { echo "Use o laboratório padrão." >&2; exit 1; } ;;
 esac
 case "${1:-up}" in
@@ -35,6 +35,13 @@ case "${1:-up}" in
         [ "$#" = 2 ] || { echo "Uso: ./lab restaurar arquivo.valins" >&2; exit 1; }
         case "$2" in /*) file=$2 ;; *) file=$base/$2 ;; esac
         compose_lab run --rm --no-deps -T wallet python -m valins.lab restaurar <"$file" ;;
+    web)
+        compose_lab build init
+        compose_lab up -d --no-build --wait n1 n2 n3 n4 web
+        echo "Carteira local em http://127.0.0.1:8787" ;;
+    assinar)
+        [ "$#" = 2 ] || exit 1
+        compose_lab run --rm --no-deps wallet python -m valins.web "$2" ;;
     up) compose_lab build init && compose_lab up -d --no-build --wait ;;
     pagar)
         [ "$#" = 4 ] || { echo "Uso: ./lab pagar @joao @ana 12,50" >&2; exit 1; }
@@ -51,6 +58,6 @@ case "${1:-up}" in
     stats) set -- $(compose_lab ps -q --status running); [ "$#" -gt 0 ] && docker stats --no-stream "$@" ;;
     logs) compose_lab logs -f --tail 2 ;;
     stop|start) shift_command=$1; shift; compose_lab "$shift_command" "$@" ;;
-    down) compose_lab down -t 2 ;;
-    *) echo "Uso: ./lab [up|status|criar|carteiras|conferir|backup|restaurar|abrir|extrato|pagar @joao @ana 12,50|trocar @joao n2|stats|logs|stop n4|start n4|down]" >&2; exit 1 ;;
+    down) compose_lab --profile web down -t 2 ;;
+    *) echo "Uso: ./lab [up|web|assinar|status|criar|carteiras|conferir|backup|restaurar|abrir|extrato|pagar @joao @ana 12,50|trocar @joao n2|stats|logs|stop n4|start n4|down]" >&2; exit 1 ;;
 esac

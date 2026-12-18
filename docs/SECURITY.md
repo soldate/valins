@@ -1,5 +1,11 @@
 # Segurança e limites
 
+## Interface local da v0.12
+
+O painel opcional publica a porta 8787 em 127.0.0.1. Todos os usuários locais com acesso ao painel podem consultar extratos e gastar os saldos fictícios das quatro contas de demonstração. O serviço monta as chaves dessas contas em leitura e a fila de pedidos em escrita. Não monte `vault` nesse serviço nem o exponha por proxy ou túnel. A verificação de origem e o token de sessão não autenticam usuários locais.
+
+Para contas individuais, o navegador exibe um comando para o cliente de terminal. O pedido inclui a referência do estado consolidado e é recusado se os dados mudarem. Confira no terminal o valor, o nome e o identificador antes de assinar. O texto codificado no comando não é uma assinatura. O QR Code é público e serve para identificar o destino.
+
 ## Carteiras individuais da v0.11
 
 A carteira gera um par ML-DSA-65 no cliente local. Para proteger a chave privada em disco, usa [Argon2id](https://pynacl.readthedocs.io/en/latest/password_hashing/) com salt aleatório e parâmetros moderados do PyNaCl 1.6.2, seguido de [SecretBox](https://pynacl.readthedocs.io/en/latest/secret/) com nonce aleatório. A carteira assina o formato, a chave pública, o salt e o conteúdo criptografado. O arquivo de backup é uma cópia desse registro. Confirme a identidade da carteira por um canal confiável. A assinatura do arquivo sozinha não identifica uma pessoa.

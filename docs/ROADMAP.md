@@ -6,9 +6,11 @@ A v0.11.1 exige maioria absoluta da oferta consolidada para blocos e emissões. 
 
 A recuperação exige um arquivo criptografado e a senha original. Uma chave de recuperação independente continua em discussão. O encerramento libera o nome, e a nova instância tem histórico próprio. Para assumir o nome com outro titular, use a chave da nova carteira.
 
-## Próxima etapa — v0.12
+A [v0.12](LAB.md#carteira-no-navegador) acrescenta consulta de saldo e extrato, pagamento e recebimento por QR Code no navegador local. A interface confere o destinatário e distingue pedidos pendentes de transferências confirmadas. Carteiras individuais assinam no terminal.
 
-Desenhar a interface web de teste. Mostrar saldo, receber e assinar pagamentos, conferir a identidade do destinatário e distinguir pedido pendente de pagamento confirmado. Antes de usar chaves no navegador, definir como protegê-las se o site do representante for comprometido. Manter as chaves sob controle do titular.
+## Próxima etapa — v0.13
+
+Testar a comunicação entre nós em servidores independentes. Primeiro substituir a fila de pedidos em volume compartilhado por uma troca autenticada de mensagens assinadas. Medir atrasos, perda de conexão e recuperação de um nó sem expor a interface de testes nem as chaves dos usuários.
 
 ## Etapas propostas
 

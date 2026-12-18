@@ -3,3 +3,4 @@
 !src/valins/
 !src/valins/*.py
 !pyproject.toml
+!src/valins/ui/**

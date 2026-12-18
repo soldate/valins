@@ -30,6 +30,14 @@ No Bitcoin, as novas unidades vão para os mineradores e a taxa de transferênci
 
 [Como serão distribuídos os primeiros valins](docs/FUNDACAO.md) · [Como funciona a votação](docs/CONSENSUS.md)
 
+## Experimente a carteira no navegador
+
+Com Docker Compose instalado, execute `./lab web` e abra [a carteira local](http://127.0.0.1:8787) no mesmo computador. Os saldos são fictícios.
+
+Escolha `@ana`, clique em **Receber** e copie o código. Mude para `@joao`, clique em **Pagar**, cole o código e informe o valor. Confira o destino e aguarde o aviso de confirmação. O pagamento aparecerá no extrato das duas contas.
+
+Qualquer pessoa com acesso ao painel pode usar as quatro contas de demonstração. As carteiras individuais exigem [assinatura no terminal](docs/LAB.md#carteira-no-navegador). Encerre a rede e a interface com `./lab down`.
+
 ## Crie sua carteira de teste
 
 Com Docker Compose instalado, execute `./lab up` e depois `./lab criar`. Escolha uma senha e guarde o identificador exibido. Troque `ID` pelo identificador nos dois comandos abaixo.
@@ -43,7 +51,7 @@ O primeiro depósito transfere 10 valins fictícios de João para Maria. Quando 
 
 ## Teste um pagamento no terminal
 
-A versão 0.11.1 roda quatro nós locais com Docker Compose. Use apenas os saldos fictícios do laboratório.
+A versão 0.12 roda quatro nós locais com Docker Compose. Use apenas os saldos fictícios do laboratório.
 
 ```sh
 ./lab up

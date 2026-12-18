@@ -23,6 +23,15 @@ services:
     <<: *common
     profiles: [wallet]
     volumes: [vault:/vault, wallet:/wallet:ro, requests:/requests, genesis:/genesis:ro]
+  web:
+    image: valins-lab:v4
+    profiles: [web]
+    command: python -m valins.web
+    networks: [lab, browser]
+    ports: ["127.0.0.1:8787:8787"]
+    volumes: [wallet:/wallet:ro, requests:/requests, genesis:/genesis:ro]
+    read_only: true
+    cap_drop: [ALL]
   n1:
     <<: *node
     command: python -m valins.lab n1
@@ -40,6 +49,7 @@ services:
     command: python -m valins.lab n4
     volumes: [requests:/requests:ro, genesis:/genesis:ro, n4:/n4]
 networks:
+  browser: {}
   lab:
     internal: true
 volumes:
