@@ -21,6 +21,7 @@ TOKEN = secrets.token_hex(32)
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/blocks.js": ("blocks.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
 }
 
@@ -78,6 +79,7 @@ def snapshot(root, status):
         accounts=accounts,
         events=events,
         pending=pending[:1],
+        observer=status.get("node"),
         token=TOKEN,
         **{
             k: status[k]
@@ -164,6 +166,17 @@ class Handler(BaseHTTPRequestHandler):
                 )
             if path.path == "/api":
                 return self.send(snapshot(ROOT, lab.latest_status()))
+            if path.path == "/blocks":
+                observer = parse_qs(path.query).get("node", [""])[0]
+                if observer not in lab.NAMES:
+                    return self.send_error(400)
+                status = lab.fetch(observer, "/")
+                return self.send(
+                    {
+                        k: status[k]
+                        for k in ("node", "height", "hash", "block", "last_block")
+                    }
+                )
             if path.path == "/qr":
                 cp = lab.checked_ledger(ROOT, lab.latest_status())
                 account = cp.resolve(parse_qs(path.query)["name"][0])

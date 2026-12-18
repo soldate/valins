@@ -28,6 +28,14 @@ Execute `./lab web` na raiz do projeto. O comando inicia os quatro nós e a inte
 
 Use `./lab down` para parar a interface e os nós. As carteiras individuais, os saldos e o histórico ficam nos volumes locais. A abertura de contas, o backup, a restauração e a troca de representante continuam no terminal.
 
+### Acompanhar um bloco
+
+Na seção **Rede**, clique em **Acompanhar bloco**. Escolha a visão de N1, N2, N3 ou N4. A carteira consulta o nó selecionado enquanto o painel está aberto. Uma marca indica que aquele nó recebeu a opinião ou o voto. O traço indica ausência de registro. O líder pode opinar primeiro. O quórum depende da soma dos saldos representados pelos votos definitivos.
+
+O painel distingue discussão, votação, quórum atingido e falta de quórum. Quando a rodada avança, clique em **Ver #… confirmado** para pausar e consultar o último bloco que o nó consolidou desde que iniciou. **Voltar ao vivo** retoma o acompanhamento. Uma fase breve pode passar entre consultas. Após reiniciar, o nó precisa confirmar outro bloco para exibir esse resumo.
+
+Para acompanhar um pagamento, faça o envio e abra o painel. O laboratório agenda o pedido duas alturas à frente. Primeiro aparece o número do bloco agendado. Quando a rodada correspondente começa, o painel mostra a operação que faz parte do candidato. Os nós montam o mesmo candidato a partir da fila compartilhada. Veja [os tempos e as regras de votação](CONSENSUS.md#quanto-tempo-leva-um-bloco).
+
 ## Carteira individual
 
 No laboratório padrão, aguarde o primeiro bloco. Use `./lab criar` em um terminal interativo. Digite duas vezes uma senha de teste com pelo menos 12 caracteres. O comando gera a chave localmente e mostra o identificador da carteira. Para rever os identificadores, use `./lab carteiras`.

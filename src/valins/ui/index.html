@@ -29,6 +29,7 @@
 <div><dt>Quórum necessário</dt><dd id="quorum">—</dd></div>
 <div><dt>Representante</dt><dd id="node">—</dd></div>
 <div><dt>Carteira</dt><dd id="wallet">—</dd></div></dl>
+<button id="watch" disabled>Acompanhar bloco <span aria-hidden="true">→</span></button>
 </section>
 </div>
 <section class="history"><div class="line"><h2>Extrato</h2><select id="filter" aria-label="Filtrar extrato"><option value="all">Tudo</option><option value="in">Entradas</option><option value="out">Saídas</option></select></div>
@@ -52,5 +53,34 @@
 <div id="share" hidden><p id="instruction"></p><img id="qr" alt="QR Code da conta" width="240" height="240"><textarea id="code" readonly aria-label="Código para copiar"></textarea><button id="copy">Copiar código</button></div>
 <p id="error" role="alert" hidden></p>
 </dialog>
+<dialog id="monitor" aria-labelledby="monitorTitle">
+<div class="line"><h2 id="monitorTitle">Como o bloco avança</h2><button id="dismiss" aria-label="Fechar acompanhamento">×</button></div>
+<div class="line mode">
+<label>Visão de <select id="observer" aria-label="Nó observado"><option value="n1">N1</option><option value="n2">N2</option><option value="n3">N3</option><option value="n4">N4</option></select></label>
+<button id="freeze" disabled>Ver último confirmado</button>
+</div>
+<p id="monitorError" role="status" hidden></p>
+<div id="observations" hidden>
+<div class="stage">
+<div class="line"><strong id="blockName"></strong><span id="blockState"></span></div>
+<progress id="clock" aria-label="Tempo da rodada"></progress>
+<div class="line marks"><span id="voteTime"></span><span id="endTime"></span></div>
+<p id="explain"></p>
+</div>
+<div class="line support"><b>Votos favoráveis</b><span id="support"></span></div>
+<progress id="weight" aria-label="Peso dos votos na oferta total"></progress>
+<small id="minimum"></small>
+<table><thead><tr><th>Nó</th><th>Valins</th><th>Opinião</th><th>Voto</th></tr></thead><tbody id="participants"></tbody></table>
+<h3>Operações do bloco</h3>
+<div id="operations"></div>
+<small id="scheduled"></small>
+<small id="checkpoint"></small>
+</div>
+<details><summary>Por que esperar se todos já concordam?</summary>
+<p>O líder representa o maior saldo total e pode opinar primeiro. Todos podem montar o bloco. Uma opinião orienta os demais, mas só o voto definitivo conta para a aprovação. O prazo dá tempo para os votos circularem e para detectar conflitos.</p>
+<p>Na proposta, os outros nós podem opinar após uma espera sorteada de 6 a 15 segundos. A votação começa aos 6 minutos e a apuração ocorre aos 7. Sem maioria, o nó espera mais votos. Ao recuperar um bloco já arquivado, ele verifica os votos sem repetir toda a espera.</p>
+<p>No laboratório, as esperas iniciais são de 100 a 250 milissegundos. Cada ciclo dura 1 segundo. Os nós podem observar os mesmos votos em momentos diferentes.</p></details>
+</dialog>
+<script src="/blocks.js" defer></script>
 </body>
 </html>

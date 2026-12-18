@@ -443,6 +443,47 @@ class Session:
         return end
 
 
+def block_view(session, registry, elapsed):
+    """Local observations for the standard lab's single candidate, before commit."""
+    r = session.round
+    window = session.w
+    block = window.blocks[0]
+    accounts = {a.instance: a.identity.name for a in window.checkpoint.accounts}
+    operations = []
+    for message in block.messages:
+        op = message.transfer
+        if isinstance(op, ChangeRepresentative):
+            operations.append(
+                dict(sender=accounts[op.source], representative=registry[op.node])
+            )
+        else:
+            dest = op.destination
+            operations.append(
+                dict(
+                    sender=accounts[op.source],
+                    receiver=(
+                        dest.name if isinstance(dest, Identity) else accounts[dest]
+                    ),
+                    amount=str(op.amount),
+                )
+            )
+    return dict(
+        height=block.height,
+        digest=session.digest,
+        elapsed=elapsed,
+        maturity=r.timing.maturity,
+        tally=r.timing.tally_at,
+        leader=registry[r.leader],
+        operations=operations,
+        opinions=[registry[k] for k in r.weights if session.signed(OPINION, k)],
+        votes=[registry[k] for k in r.weights if session.signed(VOTE, k)],
+        weights={label: str(r.weights.get(key, 0)) for key, label in registry.items()},
+        support=str(r.weight(VOTE, session.digest)),
+        quorum=str(r.quorum),
+        supply=str(window.checkpoint.supply),
+    )
+
+
 def serve(name, root):
     folder = root / name
     initial = genesis(root, os.getenv("VALINS_MONETARY") == "1")
@@ -459,6 +500,7 @@ def serve(name, root):
     server.store = folder / "lab.sqlite"
     server.snapshot = ({"height": w.height}, [])
     Thread(target=server.serve_forever, daemon=True).start()
+    last_block = None
     while True:
         session = Session(requested(w, requests))
         session.resume(journal, pk)
@@ -530,10 +572,14 @@ def serve(name, root):
                     )
                 ),
             )
+            if w.checkpoint.policy is None:
+                status["block"] = block_view(session, registry, elapsed)
+                status["last_block"] = last_block
             server.checkpoint = w.checkpoint
             server.snapshot = (status, list(session.records.values()))
             if session.ready() and (elapsed >= CLOCK.tally_at or archived):
                 w = session.commit(journal.db)
+                last_block = status.get("block")
                 print(
                     f"{name} altura={w.height} hash={w.anchor} saldos={balances(w)}",
                     flush=True,

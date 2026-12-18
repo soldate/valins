@@ -2,7 +2,7 @@
 
 Hipóteses experimentais. O patrimônio representado mede a confiança no operador em proporção direta. Mais tempo para trocar informações pode favorecer a convergência entre participantes conectados. Os interesses de clientes e representantes podem divergir e uma partição pode persistir indefinidamente.
 
-1. Qualquer nó calcula e divulga blocos. O maior representante tem preferência inicial de 6 segundos, a comparar com 3. Propostas idênticas compartilham o hash.
+1. Qualquer nó calcula e divulga blocos. O representante com maior saldo consolidado pode opinar imediatamente. Os demais aguardam pelo menos 6 segundos. O simulador também testa 3 segundos como alternativa. Propostas idênticas compartilham o hash.
 2. Cada representante divulga uma única opinião inicial assinada por altura, após atraso aleatório. Todos podem retransmitir mensagens e verificar propostas. Dados inválidos são rejeitados independentemente do apoio.
 3. Após seis ciclos de 60 segundos, cada representante pode dar um único voto definitivo por altura, diferente da opinião inicial. O voto deve estar salvo antes do envio e permanecer irrevogável após reinício. Opinião e voto exigem domínios de assinatura distintos e vinculam rede, versão, altura, referência patrimonial e hash.
 4. Após um ciclo adicional de coleta, cada candidato precisa de votos definitivos válidos que somem pelo menos `oferta_em_centavos // 2 + 1`. O total e os pesos vêm do mesmo checkpoint anterior ao bloco, inclusive para emissões. O saldo de quem não vota ou tem seu voto excluído continua no total.
@@ -10,6 +10,19 @@ Hipóteses experimentais. O patrimônio representado mede a confiança no operad
 Com 400 valins, 200 não bastam e 200,01 bastam. Sem quórum, as confirmações ficam suspensas enquanto o nó aguarda votos. Não há redução automática do limiar. Votos tardios não reabrem uma decisão consolidada.
 
 Na mesma altura e referência, duas maiorias absolutas têm pelo menos um representante em comum. Sem voto duplo, uma divisão 60/40 permite avançar apenas ao lado de 60%, se ele convergir. Uma divisão 50/50 paralisa ambos. Ainda há risco se um representante com 2% votar em dois blocos e cada lado vir apenas uma dessas assinaturas, somada aos seus 49%. Ambos podem ver 51% antes de descobrir o conflito.
+
+## Quanto tempo leva um bloco?
+
+| Etapa | Parâmetros propostos | Laboratório local |
+|---|---|---|
+| O líder pode opinar | Desde o início | Desde o início |
+| Cada outro representante pode começar a opinar | Sorteio entre 6 e 15 s | Sorteio entre 100 e 250 ms |
+| Primeiro instante para assinar o voto definitivo | 6 min | 6 s |
+| Primeira apuração normal | 7 min | 7 s |
+
+O tempo conta desde o início da rodada local. A preferência do líder faz parte da discussão. Cada nó calcula o candidato e divulga sua própria opinião. Mesmo que todos concordem imediatamente, o prazo para votar continua valendo. Alcançar o quórum antes do fim da coleta não antecipa a apuração normal. Ao recuperar uma altura arquivada, o nó ainda confere as assinaturas e o quórum, mas pode avançar sem repetir a espera.
+
+Os seis ciclos não são seis votações. A janela contém seis blocos provisórios e apenas o mais antigo é consolidado por vez. O laboratório atual processa uma altura por rodada, sem rodadas simultâneas. Por isso um ciclo de um minuto não significa que o protótipo confirma um bloco por minuto. Um pagamento que aguarda inclusão também passa tempo na fila.
 
 ## Como reproduzir a experiência
 

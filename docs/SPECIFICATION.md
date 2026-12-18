@@ -17,8 +17,8 @@ O registro consolidado dos saldos é o **checkpoint**. A janela contém até sei
 | Oferta inicial | Soma dos dias elegíveis × valor diário a definir na [fundação](FUNDACAO.md) |
 | Representação interna | Centavos inteiros de 64 bits com operações verificadas |
 | Maioria absoluta | `oferta_consolidada_em_centavos // 2 + 1` centavos |
-| Intervalo entre blocos | 60 segundos, inclusive para blocos vazios |
-| Preferência de iniciativa | 6 segundos para o node de maior patrimônio representado |
+| Duração de um ciclo | 60 segundos. A rodada atual usa seis ciclos de discussão e um de coleta |
+| Preferência de opinião | O maior representante pode opinar imediatamente. Os demais aguardam de 6 a 15 segundos |
 | Maturação e limite | Seis ciclos completos e no máximo seis alturas provisórias |
 | Assinaturas | ML-DSA-65, referência FIPS 204 |
 | Hash | SHA-384 |
