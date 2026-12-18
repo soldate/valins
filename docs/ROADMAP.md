@@ -8,6 +8,10 @@ A recuperação exige um arquivo criptografado e a senha original. Uma chave de 
 
 A [v0.12](LAB.md#carteira-no-navegador) acrescenta consulta de saldo e extrato, pagamento e recebimento por QR Code no navegador local. A interface confere o destinatário e distingue pedidos pendentes de transferências confirmadas. Carteiras individuais assinam no terminal.
 
+## Experimento de consenso
+
+Começamos com [seis turnos de dez segundos](SIMULATION.md). O simulador separado abre uma altura por turno. O próximo teste é retransmitir votos e observar a recuperação dos nós que não chegaram ao quórum no prazo. A carteira ainda usa a regra anterior.
+
 ## Próxima etapa — v0.13
 
 Testar a comunicação entre nós em servidores independentes. Primeiro substituir a fila de pedidos em volume compartilhado por uma troca autenticada de mensagens assinadas. Medir atrasos, perda de conexão e recuperação de um nó sem expor a interface de testes nem as chaves dos usuários.

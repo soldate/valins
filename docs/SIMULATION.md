@@ -1,4 +1,50 @@
-# Simulação local v0.11.1
+# Eleições sobrepostas em seis turnos de dez segundos
+
+A primeira hipótese de teste é abrir uma altura a cada dez segundos. O representante anuncia uma ponta por turno. Essa escolha apoia todos os ancestrais do caminho. Para cada bloco, há cinco escolhas provisórias e uma definitiva. A carteira continua usando o [consenso anterior](CONSENSUS.md).
+
+| Tempo virtual | Primeiro bloco | Segundo bloco | Terceiro bloco |
+|---|---|---|---|
+| 0 s | 1º turno | | |
+| 10 s | 2º turno | 1º turno | |
+| 20 s | 3º turno | 2º turno | 1º turno |
+| 30 s | 4º turno | 3º turno | 2º turno |
+| 40 s | 5º turno | 4º turno | 3º turno |
+| 50 s | Voto definitivo | 5º turno | 4º turno |
+| 60 s | Apuração | Voto definitivo | 5º turno |
+| 70 s | | Apuração | Voto definitivo |
+| 80 s | | | Apuração |
+
+## Reproduzir
+
+Com o projeto instalado em modo editável, execute os comandos abaixo. Use também `--max-delay-ms 12000` para o cenário de atrasos longos.
+
+```sh
+valins turnos --runs 1000 --seed 42
+valins turnos --runs 1000 --seed 42 --turns 4 --interval-ms 15000
+valins turnos --runs 1000 --seed 42 --turns 3 --interval-ms 20000
+```
+
+## Resultados
+
+Quantidade de ensaios em que todos os cinco representantes confirmaram os três primeiros blocos dentro dos respectivos prazos. Cada célula representa 1.000 ensaios. A primeira apuração ocorre aos 60 segundos nas três configurações.
+
+| Configuração | Até 500 ms | Até 500 ms e perda de 20% | Até 12 s | Até 12 s e perda de 20% |
+|---|---:|---:|---:|---:|
+| 6 × 10 s | 1.000 | 426 | 568 | 84 |
+| 4 × 15 s | 1.000 | 407 | 1.000 | 406 |
+| 3 × 20 s | 1.000 | 358 | 1.000 | 330 |
+
+Em 6 × 10 s, com até 500 ms de atraso e perda de 20%, o primeiro bloco obteve maioria dos votos emitidos nos 1.000 ensaios. Em 232 deles, pelo menos um nó ativo não reuniu essa maioria até o prazo. O ensaio termina na primeira apuração incompleta. Um atraso local não demonstra uma parada definitiva. Em divisão permanente 55/45, só o lado de 55% confirma. Em 50/50, nenhum lado confirma.
+
+## Limites do modelo
+
+O simulador usa pesos fixos de 30, 25, 20, 15 e 10. A cada altura, os dois primeiros preferem a mesma opção para o novo bloco, o terceiro e o quarto preferem outra e o quinto prefere uma terceira. Isso já dá 55% ao candidato inicial em condições normais. Não há uma janela exclusiva para o líder. As preferências iniciais são hipóteses, não medições.
+
+Antes de propor uma ponta, cada nó percorre os ramos a partir do checkpoint, escolhendo o filho com maior apoio em cada bifurcação. Empates usam o menor identificador. Só vale a última ponta recebida de cada representante. Se faltar um descendente, o nó preenche a lacuna com sua própria proposta. Só os votos do turno final contam para a apuração daquela altura, exigindo mais da metade do peso total.
+
+A entrega é direta, com atraso uniforme e perdas independentes. Não há retransmissão, tráfego real, assinatura criptográfica, voto duplo, transações, correção de censura ou recuperação de nós atrasados. O modelo serve para comparar tempos e regras de escolha. A alternativa de 10 segundos requer testar a entrega de votos tardios e a recuperação antes de mudar o consenso em uso.
+
+## Simulação anterior de uma altura na v0.11.1
 
 Execute `valins simulate --runs 3 --seed 42`. A tabela mostra três rodadas por cenário com repasse e preferência de seis segundos. Cada confirmação conta um nó que avançou até a apuração de uma altura.
 

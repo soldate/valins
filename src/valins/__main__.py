@@ -12,15 +12,28 @@ def money(n):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["demo", "simulate", "emissao"])
+    parser.add_argument("command", choices=["demo", "simulate", "emissao", "turnos"])
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--max-delay-ms", type=int, default=500)
     parser.add_argument("--cycle-ms", type=int, default=60000)
+    parser.add_argument("--turns", type=int, default=6)
+    parser.add_argument("--interval-ms", type=int, default=10000)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--quote-url")
     source.add_argument("--teste-centavos", type=int)
     args = parser.parse_args()
+    if args.command == "turnos":
+        from .elections import report
+
+        if (
+            args.turns < 2
+            or args.runs < 1
+            or args.max_delay_ms < 0
+            or args.interval_ms <= 0
+        ):
+            parser.error("turns >= 2, runs >= 1, max-delay-ms >= 0, interval-ms > 0")
+        return report(args)
     if args.command == "emissao":
         from .issuance import experiment, quote
 
