@@ -14,7 +14,7 @@ Adotamos no laboratório padrão e no simulador [quatro turnos de quinze segundo
 
 ## Próxima etapa
 
-Testar a comunicação entre nós em servidores independentes. A v0.13.1 já troca pedidos e pontas assinadas em rede Docker, com filas SQLite independentes. Antes de publicar o transporte, autenticar as conexões entre pares e testar a propagação de blocos com várias operações. Medir atrasos, perda de conexão e recuperação de um nó sem expor a interface de testes nem as chaves dos usuários.
+Testar a comunicação entre nós em servidores independentes. A v0.13.2 já troca pedidos e pontas assinadas em rede Docker, com filas SQLite independentes e múltiplas operações por bloco. Antes de publicar o transporte, autenticar as conexões entre pares e medir a propagação de blocos cheios e reduzir o volume das assinaturas no transporte. Medir atrasos, perda de conexão e recuperação de um nó sem expor a interface de testes nem as chaves dos usuários.
 
 ## Etapas propostas
 

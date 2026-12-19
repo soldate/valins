@@ -19,6 +19,7 @@
     let detail = confirmed ? 'Já faz parte do saldo consolidado.' :
       currentBlock ? 'Aguardando a apuração definitiva.' : 'Esta altura ainda não está em votação.';
     if (b) detail += (b.turn < 4 ? ' Apoio provisório de ' + fmt(b.provisional) : ' Apoio definitivo de ' + fmt(b.support)) + ' valins. Mínimo de ' + fmt(b.quorum) + '.';
+    if (b?.size) detail += ' O bloco ocupa ' + b.size.toLocaleString('pt-BR') + ' bytes do limite de 2 MiB.';
     if (kind === 'halt') detail = 'Checkpoint parado. Aguardando mais votos para alcançar ' + fmt(b.quorum) + ' valins.';
     return {height, label, kind, operations, detail,
       caption: operations.length ? (operations.length === 1 ? '1 operação' : operations.length + ' operações') :

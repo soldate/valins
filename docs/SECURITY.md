@@ -1,6 +1,6 @@
 # Segurança e limites
 
-## Interface local da v0.13.1
+## Interface local da v0.13.2
 
 O painel opcional publica a porta 8787 em 127.0.0.1. Todos os usuários locais com acesso ao painel podem consultar extratos e gastar os saldos fictícios das quatro contas de demonstração. O serviço monta as chaves dessas contas em leitura e envia pedidos assinados por HTTP interno. Não monte `vault` nesse serviço nem o exponha por proxy ou túnel. A verificação de origem e o token de sessão não autenticam usuários locais.
 

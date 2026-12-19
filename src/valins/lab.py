@@ -87,12 +87,39 @@ def genesis(root, monetary=False):
 
 
 def fetch(host, path):
-    with closing(HTTPConnection(host, 8080, timeout=0.45)) as conn:
+    large = path.startswith(("/batch/", "/ledger/"))
+    limit = mesh.MAX_BATCH_BYTES + 4096 if large else 1024 * 1024
+    with closing(HTTPConnection(host, 8080, timeout=3 if large else 0.6)) as conn:
         conn.request("GET", path)
         response = conn.getresponse()
         if response.status != 200:
             raise ValueError("peer unavailable")
-        return json.loads(response.read(1024 * 1024))
+        raw = response.read(limit + 1)
+        if len(raw) > limit:
+            raise ValueError("oversized response")
+        return json.loads(raw)
+
+
+def fetch_requests(host, keys):
+    if not isinstance(keys, list) or len(keys) > mesh.MAX_PENDING:
+        raise ValueError("invalid pool")
+    for i in range(0, len(keys), mesh.PAGE_SIZE):
+        page = keys[i : i + mesh.PAGE_SIZE]
+        if not all(
+            isinstance(k, str) and re.fullmatch("[0-9a-f]{96}", k) for k in page
+        ):
+            raise ValueError("invalid request id")
+        rows = fetch(host, "/pool/" + ",".join(page))
+        if not isinstance(rows, list) or len(rows) > len(page):
+            raise ValueError("invalid request page")
+        for record in rows:
+            if mesh.decode_request(record).transfer.digest() not in page:
+                raise ValueError("unexpected request")
+            yield record
+
+
+def pending_requests(host):
+    return fetch_requests(host, fetch(host, "/pending"))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -113,7 +140,11 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError
                 with closing(sqlite3.connect(self.server.store)) as db:
                     digest = mesh.admit(
-                        db, self.server.checkpoint, record, self.server.registry
+                        db,
+                        self.server.checkpoint,
+                        record,
+                        self.server.registry,
+                        status["slot"] + 1,
                     )
                 result = json.dumps(dict(id=digest, height=status["slot"] + 1)).encode()
             else:
@@ -132,13 +163,33 @@ class Handler(BaseHTTPRequestHandler):
         data = status
         if self.path == "/pending" and status.get("mesh"):
             with closing(sqlite3.connect(self.server.store)) as db:
-                data = mesh.pending(db)
+                data = mesh.inventory(db)
+        elif self.path.startswith("/pool/") and status.get("mesh"):
+            keys = self.path[6:].split(",")
+            if len(keys) > mesh.PAGE_SIZE or not all(
+                re.fullmatch("[0-9a-f]{96}", k) for k in keys
+            ):
+                return self.send_error(400)
+            with closing(sqlite3.connect(self.server.store)) as db:
+                placeholders = ",".join("?" for _ in keys)
+                data = [
+                    json.loads(raw)
+                    for raw, in db.execute(
+                        f"SELECT raw FROM pool WHERE id IN ({placeholders})", keys
+                    )
+                ]
+        elif re.fullmatch("/batch/[0-9a-f]{96}", self.path) and status.get("mesh"):
+            with closing(sqlite3.connect(self.server.store)) as db:
+                try:
+                    data = mesh.load_batch(db, self.path[7:])
+                except ValueError:
+                    return self.send_error(404)
         elif re.fullmatch(r"/ledger/[0-9]{1,12}", self.path) and status.get("mesh"):
             with closing(sqlite3.connect(self.server.store)) as db:
                 data = [
                     [h, json.loads(raw)]
                     for h, raw in db.execute(
-                        "SELECT height,raw FROM confirmed WHERE height>? AND height<=? ORDER BY height LIMIT 16",
+                        "SELECT height,raw FROM confirmed WHERE height>? AND height<=? ORDER BY height LIMIT 1",
                         (int(self.path.split("/")[-1]), status["height"]),
                     )
                 ]
@@ -150,7 +201,7 @@ class Handler(BaseHTTPRequestHandler):
             data = dict(archived=False, rows=live if slot == status["slot"] else {})
             if slot == status["slot"]:
                 with closing(sqlite3.connect(self.server.store)) as db:
-                    data["pool"] = mesh.pending(db)
+                    data["pool"] = mesh.inventory(db)
             if slot < status["slot"]:
                 with closing(sqlite3.connect(self.server.store)) as db:
                     row = db.execute(
@@ -175,7 +226,7 @@ class Handler(BaseHTTPRequestHandler):
                     if row:
                         data = json.loads(row[0])
             data = {"archived": int(height) <= status["height"], "rows": data}
-        body = json.dumps(data).encode()
+        body = json.dumps(data, separators=(",", ":")).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -258,12 +309,12 @@ def checked_ledger(root, status, history=None):
                 if height <= cursor:
                     raise ValueError("invalid history")
                 cursor = height
-                msg = mesh.decode_request(record)
+                batch = [mesh.decode_request(r) for r in mesh.records(record)]
                 before = cp
-                cp = cp.propose(msg).consolidate(height)
+                cp = cp.propose(*batch).consolidate(height)
                 if history is not None:
-                    history.append((height, before, cp, msg.transfer))
-            if len(page) < 16 or page[-1][0] > status["height"]:
+                    history.extend((height, before, cp, m.transfer) for m in batch)
+            if page[-1][0] > status["height"]:
                 break
     else:
         cp = ledger_at(root, status["height"], history)
@@ -295,7 +346,7 @@ def schedule(
     at = int(time.time() * 1000)
     if status.get("mesh") and any(
         mesh.decode_request(row).transfer.source == account.instance
-        for row in fetch(status["node"], "/pending")
+        for row in pending_requests(status["node"])
     ):
         raise FileExistsError
     if value is None:
@@ -594,6 +645,7 @@ def live_status(pipe, election, name, last_seen, elapsed, previous):
                 maturity=(TURNS - 1) * INTERVAL,
                 tally=TURNS * INTERVAL,
                 operations=operations_for(w, block, labels),
+                size=block.checked_size(),
                 opinions=prior,
                 votes=signers if final else [],
                 weights={k: str(v) for k, v in weights.items()},
@@ -646,6 +698,8 @@ def run_pipeline(name, initial, journal, server, last_seen):
         server.checkpoint = pipe.window.checkpoint
         if server.pk in election.weights:
             election.publish(journal, server.pk, server.sk)
+        attempted = {peer: set() for peer in NAMES}
+        pipe.manifest(election)
         while True:
             archived_weight = 0
             for peer in NAMES:
@@ -656,14 +710,28 @@ def run_pipeline(name, initial, journal, server, last_seen):
                     rows = packet["rows"]
                     if not isinstance(rows, dict):
                         continue
-                    pipe.receive(election, rows)
-                    for record in packet.get("pool", [])[: mesh.MAX_PENDING]:
+                    pipe.receive(
+                        election, rows, download=lambda k: fetch(peer, f"/batch/{k}")
+                    )
+                    pipe.manifest(election)
+                    known = set(mesh.inventory(pipe.db))
+                    ids = packet.get("pool", [])[: mesh.MAX_PENDING]
+                    attempted[peer].intersection_update(ids)
+                    missing = [
+                        k for k in ids if k not in known and k not in attempted[peer]
+                    ][: mesh.PAGE_SIZE]
+                    for record in fetch_requests(peer, missing):
                         try:
                             mesh.admit(
-                                pipe.db, pipe.window.checkpoint, record, pipe.registry
+                                pipe.db,
+                                pipe.window.checkpoint,
+                                record,
+                                pipe.registry,
+                                election.slot + 1,
                             )
                         except (TypeError, ValueError, IndexError):
                             continue
+                    attempted[peer].update(missing)
                     last_seen[peer] = time.monotonic()
                     if packet["archived"] is True:
                         archived_weight += election.weights[pipe.keys[peer]]
@@ -679,7 +747,7 @@ def run_pipeline(name, initial, journal, server, last_seen):
             now = last_seen[name] = time.monotonic()
             elapsed = int((now - start) * 1000)
             status = live_status(pipe, election, name, last_seen, elapsed, previous)
-            server.snapshot = (status, pipe.proof(election))
+            server.snapshot = (status, pipe.manifest(election))
             if (elapsed >= INTERVAL or archived_weight >= election.quorum) and (
                 not election.final or election.support >= election.quorum
             ):

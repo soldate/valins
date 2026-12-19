@@ -4,6 +4,8 @@ from collections import Counter
 from dataclasses import replace
 import json
 
+from . import mesh
+from .ledger import Transfer, Identity
 from .block import Window, state_hash, transition
 from .consensus import Ballot, Context, Evidence
 from .mesh import admit, decode_request, encode_request, pending, prune
@@ -14,15 +16,15 @@ TIP = "TIP4"
 
 
 def path_of(w):
-    return [encode_request(b.messages[0]) if b.messages else None for b in w.blocks]
+    return [[encode_request(m) for m in b.messages] for b in w.blocks]
 
 
 def rebuild(base, path, initial, registry):
     if not isinstance(path, list) or not 1 <= len(path) <= TURNS:
         raise ValueError("invalid path")
     w = base.branch(0)
-    for record in path:
-        w = w.append(decode_request(record)) if record is not None else w.append()
+    for batch in path:
+        w = w.append(*(decode_request(r) for r in mesh.records(batch)))
         if w.blocks[-1].height == 1 and w.tip != initial.digest():
             raise ValueError("wrong first block")
         if any(a.identity.node not in registry for a in w.projected.accounts):
@@ -48,6 +50,8 @@ class Election:
         self.records = {}
         self.paths = {}
         self.evidence = {}
+        self.refs = {}
+        self.verified = {}
         self.supports = [0] * len(window.blocks)
 
     def ballot(self, pk, w):
@@ -122,15 +126,34 @@ class Pipeline:
             CREATE TABLE IF NOT EXISTS tips(slot INTEGER PRIMARY KEY, digest TEXT, proof TEXT);
             CREATE TABLE IF NOT EXISTS conflicts(slot INTEGER, voter TEXT, evidence TEXT, PRIMARY KEY(slot,voter));
             CREATE TABLE IF NOT EXISTS drafts(slot INTEGER PRIMARY KEY, path TEXT);
-            CREATE TABLE IF NOT EXISTS pool(id TEXT PRIMARY KEY, raw TEXT);
+            CREATE TABLE IF NOT EXISTS pool(id TEXT PRIMARY KEY, raw TEXT, source TEXT);
+            CREATE TABLE IF NOT EXISTS batches(id TEXT PRIMARY KEY, raw BLOB);
             CREATE TABLE IF NOT EXISTS confirmed(height INTEGER PRIMARY KEY, raw TEXT);
         """)
+        if "source" not in {r[1] for r in db.execute("PRAGMA table_info(pool)")}:
+            with db:
+                db.execute("ALTER TABLE pool ADD COLUMN source TEXT")
+                for key, raw in db.execute("SELECT id,raw FROM pool").fetchall():
+                    source = decode_request(json.loads(raw)).transfer.source
+                    db.execute("UPDATE pool SET source=? WHERE id=?", (source, key))
+        db.execute("CREATE INDEX IF NOT EXISTS pool_source ON pool(source)")
         for slot, digest, proof in db.execute("SELECT * FROM tips ORDER BY slot"):
             election = self.open(replay=True)
             self.receive(election, json.loads(proof), replay=True)
             if slot != election.slot or digest != election.window.tip:
                 raise ValueError("invalid tip history")
             self.close(election, INTERVAL, replay=True)
+            if any(
+                isinstance(batch, list)
+                for _, path in json.loads(proof).values()
+                for batch in path
+            ):
+                compact = self.manifest(election)
+                with db:
+                    db.execute(
+                        "UPDATE tips SET proof=? WHERE slot=?",
+                        (json.dumps(compact), slot),
+                    )
 
     def open(self, replay=False):
         w = self.window
@@ -147,22 +170,40 @@ class Pipeline:
         else:
             accounts = {a.instance: a for a in w.projected.accounts}
 
-            def priority(msg):
+            names = {a.identity.name for a in w.projected.accounts}
+            eligible = []
+            for msg in map(decode_request, pending(self.db)):
                 op = msg.transfer
-                a = accounts.get(op.source)
-                return (
-                    -(a.balance * (slot - a.last_activity)) if a else 0,
-                    op.digest(),
-                )
-
-            for msg in sorted(map(decode_request, pending(self.db)), key=priority):
-                try:
-                    candidate = w.append(msg)
-                    break
-                except ValueError:
+                account = accounts.get(op.source)
+                if not account or op.nonce != account.nonce + 1:
                     continue
-            else:
-                candidate = w.append()
+                if isinstance(op, Transfer):
+                    if (
+                        isinstance(op.destination, str)
+                        and op.destination not in accounts
+                    ):
+                        continue
+                    if op.amount > w.view.available(op.source):
+                        continue
+                eligible.append(msg)
+            compatible = []
+            sources = set()
+            for msg in sorted(
+                eligible,
+                key=lambda m: mesh.rank(
+                    accounts[m.transfer.source], slot, m.transfer.digest()
+                ),
+            ):
+                op = msg.transfer
+                if op.source in sources:
+                    continue
+                if isinstance(op, Transfer) and isinstance(op.destination, Identity):
+                    if op.destination.name in names:
+                        continue
+                    names.add(op.destination.name)
+                compatible.append(msg)
+                sources.add(op.source)
+            candidate, _ = w.pack(compatible)
         # Freeze the proposal before issuing the irrevocable signature.
         with self.db:
             self.db.execute(
@@ -171,13 +212,34 @@ class Pipeline:
             )
         return Election(candidate)
 
-    def receive(self, election, rows, *, replay=False):
+    def receive(self, election, rows, *, replay=False, download=None):
         if not isinstance(rows, dict) or len(rows) > len(self.keys):
             raise ValueError("invalid vote set")
         for name, row in rows.items():
             pk = self.keys[name]
-            sig, path = row
+            sig, refs = row
+            if not isinstance(refs, list) or len(refs) != len(election.proposal.blocks):
+                raise ValueError("invalid path length")
             signature = bytes.fromhex(sig)
+            if election.records.get(pk) == signature and election.refs.get(pk) == refs:
+                continue
+            # Different signers often support exactly the same ordered batches.
+            ref_key = (
+                tuple(refs)
+                if all(b is None or isinstance(b, str) for b in refs)
+                else None
+            )
+            if ref_key in election.verified and pk not in election.records:
+                election.accept(pk, signature, election.verified[ref_key])
+                continue
+            path = [
+                (
+                    mesh.load_batch(self.db, b, download)
+                    if isinstance(b, str)
+                    else mesh.records(b)
+                )
+                for b in refs
+            ]
             if election.records.get(pk) == signature and path == path_of(
                 election.paths[pk]
             ):
@@ -197,16 +259,35 @@ class Pipeline:
                         (election.slot, name, election.evidence[pk].export()),
                     )
                 continue
+            if ref_key is not None:
+                election.verified[ref_key] = w
             # A valid losing proposal may be the only copy of a payment we saw.
             if not replay and w is not election.proposal:
-                for record in path:
-                    if record is not None:
+                for batch in path:
+                    for record in batch:
                         try:
                             admit(
-                                self.db, self.window.checkpoint, record, self.registry
+                                self.db,
+                                self.window.checkpoint,
+                                record,
+                                self.registry,
+                                election.slot + 1,
                             )
                         except ValueError:
                             continue
+
+    def manifest(self, election):
+        with self.db:
+            for pk, w in election.paths.items():
+                if pk not in election.refs:
+                    election.refs[pk] = [
+                        mesh.store_batch(self.db, b) for b in path_of(w)
+                    ]
+                    election.verified[tuple(election.refs[pk])] = w
+        return {
+            self.registry[k]: [v.hex(), election.refs[k]]
+            for k, v in election.records.items()
+        }
 
     def proof(self, election):
         return {
@@ -219,18 +300,19 @@ class Pipeline:
             raise ValueError("unexpected turn")
         updated = election.finish(elapsed)
         if not replay:
+            proof = self.manifest(election)
             with self.db:
                 self.db.execute(
                     "INSERT INTO tips VALUES (?,?,?)",
                     (
                         election.slot,
                         election.window.tip,
-                        json.dumps(self.proof(election)),
+                        json.dumps(proof),
                     ),
                 )
                 if election.final:
                     record = path_of(election.window)[0]
-                    if record is not None:
+                    if record:
                         self.db.execute(
                             "INSERT INTO confirmed VALUES (?,?)",
                             (updated.height, json.dumps(record)),

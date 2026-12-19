@@ -86,7 +86,7 @@ def snapshot(root, status):
     ]
     if status.get("mesh"):
         queued = []
-        for record in lab.fetch(status["node"], "/pending"):
+        for record in lab.pending_requests(status["node"]):
             msg = lab.mesh.decode_request(record)
             try:
                 cp.propose(msg)

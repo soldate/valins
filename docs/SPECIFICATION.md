@@ -29,9 +29,9 @@ Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias,
 
 ### Estimativa para o experimento com turnos sobrepostos
 
-Em um teste local com 600 pagamentos assinados entre duas contas, 584 couberam em 2.096.108 bytes. A validação do bloco levou 0,51 s. Com um bloco cheio a cada 15 s, seriam 2.336 pagamentos semelhantes por minuto. O laboratório ainda não mede essa vazão em rede.
+No [teste local de capacidade](../tests/test_capacity.py), 600 contas com saldos diferentes assinaram um pagamento cada, usando a mesma chave de teste. Os 584 pedidos com maior prioridade ocuparam 2.093.880 bytes lógicos. Os 16 seguintes entraram no próximo bloco. O primeiro lote em JSON ocupou 4.000.401 bytes porque as assinaturas são transmitidas em hexadecimal. Cada nó baixa apenas os lotes que ainda não tem. Com quatro blocos semelhantes por minuto, o teto estimado seria de 2.336 pagamentos por minuto. A vazão sustentada em rede ainda precisa ser medida.
 
-A 10 Mb/s úteis por conexão, transmitir 2 MiB leva 1,68 s. Somando 0,5 s de latência estimada e 0,51 s de validação por etapa, três enlaces consecutivos levam cerca de 8,1 s. A estimativa não inclui concorrência, retransmissões ou votos. O simulador e o laboratório padrão usam quatro turnos de 15 s por padrão. A primeira apuração ocorre aos 60 s e as seguintes a cada 15 s se houver quórum. A rede ainda precisa ser testada com blocos cheios.
+A 10 Mb/s úteis por conexão, o JSON do primeiro lote levaria cerca de 3,2 segundos por enlace. Somando 0,5 s de latência e 1,69 s observados localmente para receber em memória, validar e registrar a proposta concorrente, três repasses sequenciais poderiam levar cerca de 16 segundos. Essa estimativa ultrapassa o turno de 15 segundos e exclui disputa pela conexão e retransmissões. O experimento mantém quatro turnos de 15 segundos. A primeira apuração ocorre aos 60 segundos e as seguintes a cada 15 segundos se houver quórum.
 
 ## Contas e pagamentos
 

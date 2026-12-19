@@ -179,3 +179,99 @@ def test_conflicting_authenticated_tips_are_recorded_once(network, tmp_path):
     assert current.support == 10000
     [(proof,)] = pipe.db.execute("SELECT evidence FROM conflicts")
     assert Evidence.restore(proof).first.node == key
+
+
+def test_spam_and_queue_replacement(network, tmp_path, monkeypatch):
+    pipe, _, vote = network
+    for _ in range(4):
+        election = pipe.open()
+        for name in lab.NAMES:
+            vote(election, name)
+        pipe.close(election, INTERVAL)
+    # n1 sent at height 1. n2 now has more funds and a longer idle period.
+    cp = pipe.window.checkpoint
+    monkeypatch.setattr(mesh, "MAX_PENDING", 2)
+
+    def admit(record):
+        return mesh.admit(pipe.db, cp, record, pipe.registry, 5)
+
+    x = payment(tmp_path, "n1", "n2", 1, 2)
+    y = payment(tmp_path, "n3", "n1", 1, 1)
+    z = payment(tmp_path, "n2", "n4", 1, 1)
+    for _ in range(100):
+        admit(x)
+    for amount in range(2, 10):
+        with pytest.raises(ValueError, match="source already"):
+            admit(payment(tmp_path, "n1", "n3", amount, 2))
+    assert mesh.pending(pipe.db) == [x]
+    admit(y)
+    admit(z)
+    with pytest.raises(ValueError, match="queue full"):
+        admit(x)
+    assert sorted(mesh.pending(pipe.db)) == sorted([y, z])
+    assert len(pipe.open().window.blocks[-1].messages) == 2
+
+
+def test_batch_priority_and_overflow(network, tmp_path, monkeypatch):
+    from valins import block
+
+    pipe, _, vote = network
+    first = pipe.open()
+    vote(first, "n1")
+    pipe.close(first, INTERVAL)
+    # Simulate a crowded block by making exactly one simple payment fit.
+    x = payment(tmp_path, "n3", "n4", 2, 1)
+    y = payment(tmp_path, "n2", "n4", 2, 1)
+    for r in (x, y):
+        mesh.admit(pipe.db, pipe.window.checkpoint, r, pipe.registry, 2)
+    size = pipe.window.append(mesh.decode_request(x)).blocks[-1].checked_size()
+    monkeypatch.setattr(block, "MAX_BLOCK_BYTES", size)
+    e = pipe.open()
+    assert e.window.blocks[-1].messages == (mesh.decode_request(y),)
+    vote(e, "n1")
+    pipe.close(e, INTERVAL)
+    assert pipe.open().window.blocks[-1].messages == (mesh.decode_request(x),)
+
+
+def test_competing_names_and_batch_download(network, tmp_path):
+    from valins.pipeline import path_of
+
+    pipe, _, vote = network
+    first = pipe.open()
+    vote(first, "n1")
+    pipe.close(first, INTERVAL)
+    for source in ("n3", "n4"):
+        dest = lab.Identity("@nova", lab.keygen()[0], pipe.keys["n1"])
+        op = lab.Transfer("lab", source, dest, 10, 1, 101)
+        msg = lab.Signed(
+            op,
+            lab.sign((tmp_path / "wallet" / source).read_bytes(), op.canonical()),
+            lab.sign((tmp_path / "n1" / "secret.key").read_bytes(), op.acceptance()),
+        )
+        mesh.admit(
+            pipe.db, pipe.window.checkpoint, mesh.encode_request(msg), pipe.registry, 2
+        )
+    mesh.admit(
+        pipe.db,
+        pipe.window.checkpoint,
+        payment(tmp_path, "n2", "n4", 10, 1),
+        pipe.registry,
+        2,
+    )
+    election = pipe.open()
+    assert len(election.window.blocks[-1].messages) == 2
+    vote(election, "n1")
+    manifest = pipe.manifest(election)
+    key = manifest["n1"][1][-1]
+    assert mesh.load_batch(pipe.db, key) == path_of(election.window)[-1]
+    with closing(Journal(":memory:")) as j:
+        peer = Pipeline(lab.genesis(tmp_path), j.db)
+        peer.close(peer.open(), INTERVAL)
+        rival = peer.open()
+        with pytest.raises(ValueError, match="wrong batch hash"):
+            peer.receive(rival, manifest, download=lambda _: [])
+        assert rival.support == 0
+        peer.receive(rival, manifest, download=lambda k: mesh.load_batch(pipe.db, k))
+        assert rival.window.tip == election.window.tip
+        assert peer.manifest(rival) == manifest
+        assert len(mesh.pending(peer.db)) == 3

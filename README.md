@@ -51,7 +51,7 @@ O primeiro depósito transfere 10 valins fictícios de João para Maria. Quando 
 
 ## Teste um pagamento no terminal
 
-A versão 0.13.1 roda quatro nós locais com Docker Compose. Cada nó mantém sua fila de pedidos e verifica as propostas assinadas dos demais. Use apenas os saldos fictícios do laboratório.
+A versão 0.13.2 roda quatro nós locais com Docker Compose. Cada nó mantém sua fila de pedidos e verifica as propostas assinadas dos demais. Use apenas os saldos fictícios do laboratório.
 
 ```sh
 ./lab up

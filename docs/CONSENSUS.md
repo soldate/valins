@@ -1,4 +1,4 @@
-# Consenso do laboratório v0.13.1
+# Consenso do laboratório v0.13.2
 
 O laboratório padrão abre uma altura a cada 15 segundos. A ponta assinada inclui os hashes dos ancestrais. Aos 0, 15 e 30 segundos, o apoio ao bloco 1 é provisório. Aos 45 segundos, a assinatura da ponta 4 é definitiva para o bloco 1 e provisória para 2, 3 e 4. Aos 60 segundos o nó apura o bloco 1. Se puder consolidá-lo, abre o bloco 5 e inicia a votação definitiva do bloco 2.
 
@@ -8,9 +8,9 @@ Cada assinatura usa o domínio `TIP4`, a rede, a altura da ponta, o hash do últ
 
 ## Quando as propostas divergem
 
-1. A carteira envia o pedido assinado a um nó. Os pares consultam as filas uns dos outros, verificam os pedidos e guardam até 16 por nó. O recibo identifica a operação e estima a primeira altura possível. Ele não comprova a confirmação.
-2. Cada nó estende o caminho escolhido no turno anterior. Tenta os pedidos por ordem decrescente de saldo projetado multiplicado pelas alturas sem saída. Desempata pelo menor hash da operação. O transporte aceita uma operação por bloco nesta etapa.
-3. Cada voto traz a ponta assinada e as operações necessárias para reconstruir até quatro blocos. O destinatário verifica assinaturas, saldos, nonces, referências e hashes. O apoio de pontas diferentes se soma nos ancestrais em comum.
+1. A carteira envia o pedido assinado a um nó. Os pares consultam as filas uns dos outros, verificam os pedidos e guardam até 1.024 por nó, com um pedido por conta de origem. O recibo identifica a operação e estima a primeira altura possível. Ele não comprova a confirmação.
+2. Cada nó estende o caminho escolhido no turno anterior. Tenta os pedidos por ordem decrescente de saldo projetado multiplicado pelas alturas sem saída. Desempata pelo menor hash da operação. Cada bloco aceita até 2 MiB lógicos. As operações que não couberem voltam a disputar espaço no próximo turno enquanto estiverem na fila e forem válidas.
+3. Cada voto traz a assinatura da ponta e as referências dos lotes necessários para reconstruir até quatro blocos. Um lote conhecido pode ser reutilizado, com verificação individual de cada voto. O destinatário verifica assinaturas, saldos, nonces, referências e hashes. O apoio de pontas diferentes se soma nos ancestrais em comum.
 4. Partindo do checkpoint, o nó escolhe o filho de maior peso, com desempate pelo menor hash de bloco. Repete a escolha dentro desse ramo. A preferência provisória pode mudar. Um bloco vazio pode ganhar, e pedidos válidos de propostas perdedoras podem entrar na fila e disputar outro bloco.
 5. Só a altura mais antiga no quarto turno exige maioria absoluta. Duas pontas válidas e incompatíveis assinadas pelo mesmo representante no mesmo contexto geram uma prova na tabela SQLite `conflicts`. O primeiro voto observado continua contando uma vez. Não há punição automática.
 
