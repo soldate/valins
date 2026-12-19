@@ -1,0 +1,47 @@
+#!/bin/sh
+set -eu
+image=valins-piloto:0.13.4
+cards=$PWD/cartoes
+base=$(dirname "$0")
+usage() {
+    echo "Uso: ./piloto identidade n1 | grupo | iniciar n1 HASH IP1 IP2 IP3 IP4 | status n1 | parar n1" >&2
+    exit 1
+}
+if [ "${1:-}" = grupo ]; then
+    docker run --rm --network none -v "$cards:/cards:ro" "$image" python -m valins.pilot group
+    exit
+fi
+case "${2:-}" in n[1234]) name=$2 ;; *) usage ;; esac
+container=valins-piloto-$name
+case "$1" in
+    identidade)
+        docker build -t "$image" "$base"
+        mkdir -p "$cards"
+        temp=$(mktemp "$cards/.card.XXXXXX")
+        trap 'rm -f "$temp"' EXIT
+        docker run --rm --network none -v "$container:/$name" "$image" python -m valins.pilot identity "$name" > "$temp"
+        chmod 644 "$temp"
+        mv "$temp" "$cards/$name.json"
+        echo "Cartão público salvo em cartoes/$name.json" ;;
+    iniciar)
+        [ "$#" -eq 7 ] || usage
+        pin=$3
+        [ "$("$0" grupo)" = "$pin" ] || { echo "Confira o hash do grupo." >&2; exit 1; }
+        shift 3
+        python3 - "$@" <<'PY'
+import ipaddress,sys
+ips=[ipaddress.IPv4Address(v) for v in sys.argv[1:]]
+ranges=[ipaddress.ip_network(s) for s in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')]
+if len(set(ips))!=4 or not all(any(ip in net for net in ranges) for ip in ips):
+    sys.exit('Informe quatro IPv4 privados diferentes, em ordem.')
+PY
+        case "$name" in n1) ip=$1;; n2) ip=$2;; n3) ip=$3;; n4) ip=$4;; esac
+        docker volume inspect "$container" >/dev/null
+        docker run -d --restart unless-stopped --name "$container" \
+            -v "$container:/$name" -v "$cards:/cards:ro" \
+            --add-host "n1:$1" --add-host "n2:$2" --add-host "n3:$3" --add-host "n4:$4" \
+            -p "$ip:443:443" "$image" python -m valins.pilot serve "$name" "$pin" ;;
+    status) docker exec "$container" python -m valins.lab status ;;
+    parar) docker stop "$container" && docker rm "$container" ;;
+    *) usage ;;
+esac

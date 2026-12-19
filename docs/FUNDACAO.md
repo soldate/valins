@@ -1,6 +1,12 @@
 # Fundação do Valins
 
-**Proposta em discussão. A contagem ainda não começou.** Não há inscrições, data de lançamento ou valor diário definido. Rodar o laboratório hoje não gera saldo, prioridade nem direito a participar. Não é preciso contratar hospedagem agora.
+**Proposta em discussão. A contagem ainda não começou.** Ainda não há inscrições nem valor diário definido. Rodar o laboratório hoje não gera saldo, prioridade nem direito a participar. Não é preciso contratar hospedagem agora.
+
+## Calendário proposto
+
+A proposta é contar os dias de operação dos nós de **1º a 28 de fevereiro de 2027** e distribuir os primeiros valins em **1º de março de 2027**, no lançamento. Usaremos o horário de Brasília (`America/Sao_Paulo`). A janela começa à meia-noite de 1º de fevereiro e termina à meia-noite de 1º de março, com até 28 dias por nó.
+
+Antes da abertura precisamos divulgar as regras e testar o cadastro e a medição independente. Durante fevereiro, a proposta é publicar resultados diários para conferência. Se houver contestações pendentes no fechamento ou faltar segurança para iniciar a rede, o lançamento poderá ser adiado. O [manual de instalação](OPERADOR.md) já permite testar a presença pública. Uma assinatura isolada não comprova um dia de participação.
 
 ## Uma regra igual para quem começa em datas diferentes
 
@@ -20,12 +26,12 @@ Suponha que dez nós participem por períodos diferentes. A tabela agrupa os nó
 
 | Nós | Dias por nó | Dias do grupo | Grupo a 10 por dia | Grupo a 100 por dia | Peso do grupo |
 |---:|---:|---:|---:|---:|---:|
-| 2 | 300 | 600 | 6.000 | 60.000 | 40% |
-| 3 | 200 | 600 | 6.000 | 60.000 | 40% |
-| 5 | 60 | 300 | 3.000 | 30.000 | 20% |
-| **10** | | **1.500** | **15.000** | **150.000** | **100%** |
+| 2 | 28 | 56 | 560 | 5.600 | 42,11% |
+| 3 | 14 | 42 | 420 | 4.200 | 31,58% |
+| 5 | 7 | 35 | 350 | 3.500 | 26,32% |
+| **10** | | **133** | **1.330** | **13.300** | **100%** |
 
-Um nó com 300 dias recebe 3.000 ou 30.000 valins e começa com 20% nos dois casos. A escolha muda a escala dos saldos e a quantidade que o mercado precisaria absorver. Ela não aumenta a descentralização nem estabelece o valor em reais. Não se pode multiplicar esses saldos por R$ 1 e tratar o resultado como retorno da hospedagem.
+Um nó com 28 dias recebe 280 ou 2.800 valins e começa com cerca de 21,05% nos dois casos. A escolha muda a escala dos saldos e a quantidade que o mercado precisaria absorver. Ela não aumenta a descentralização nem estabelece o valor em reais. Não se pode multiplicar esses saldos por R$ 1 e tratar o resultado como retorno da hospedagem.
 
 Antes de escolher o valor diário, queremos estimar quantos nós estarão ativos, por quantos dias e qual volume de pagamentos poderá existir no lançamento. O valor deve ser público antes do primeiro dia contabilizado.
 
@@ -33,7 +39,7 @@ Antes de escolher o valor diário, queremos estimar quantos nós estarão ativos
 
 A mesma pessoa pode operar vários nós. Para cada participação, propomos exigir um domínio registrável independente, IPv4 público exclusivo entre os participantes, HTTPS na porta 443, chave própria e uma versão compatível do programa. O operador deve comprovar o controle do domínio e da chave. Subdomínios e portas diferentes não criam participações adicionais.
 
-A exigência de IPv4 vale para a distribuição inicial em estudo. Domínio e endereço têm custos, mas não comprovam independência. Um operador pode administrar vários endereços na mesma máquina. A [Vultr documenta essa possibilidade](https://docs.vultr.com/products/compute/vx1-cloud-compute/networking/reserved-ips). Um operador com pouco saldo pode dominar a votação quando os demais estão ausentes. O relatório de concentração deve mostrar tanto o peso por nó quanto as dependências comuns conhecidas.
+A exigência de IPv4 vale para a distribuição inicial em estudo. Domínio e endereço têm custos, mas não comprovam independência. Um operador pode administrar vários endereços na mesma máquina. A [Vultr documenta essa possibilidade](https://docs.vultr.com/products/compute/vx1-cloud-compute/networking/reserved-ips). Se metade ou mais do peso total ficar ausente, a rede perde a maioria necessária para avançar. O relatório de concentração deve mostrar tanto o peso por nó quanto as dependências comuns conhecidas.
 
 ## Do anúncio ao lançamento
 
@@ -46,7 +52,7 @@ A exigência de IPv4 vale para a distribuição inicial em estudo. Domínio e en
 | Gênese | Lista final, cálculo em centavos, oferta total, arquivo de gênese e hash que cada operador possa recalcular antes de aderir. |
 | Operação normal | Encerrar a contagem definitivamente. Novos nós podem entrar sem criar moedas pela instalação. |
 
-Uma janela de um ano é uma hipótese. Ainda não há datas ou vantagem extra por faixa de entrada. A vantagem vem dos dias comprovados. Os testes anteriores à abertura pública não dão crédito retroativo.
+Não há bônus por faixa de entrada. A vantagem vem dos dias comprovados. Os testes anteriores à abertura pública não dão crédito retroativo.
 
 ## Como comprovar um dia
 

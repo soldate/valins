@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+app=/opt/valins-presence
+state=/var/lib/valins-presence
+config=/etc/valins-presence.conf
+case "${1:-}" in
+  instalar)
+    [ "$(id -u)" = 0 ] && [ "$#" = 3 ] || { echo 'Uso: sudo ./node instalar exemplo.com.br /var/www/html' >&2; exit 1; }
+    host=$2
+    root=$(realpath -e "$3")
+    case "$root" in *[!A-Za-z0-9_./-]*) exit 1 ;; /var/www/*) test -d "$root" ;; *) exit 1 ;; esac
+    case "$host" in *[!a-z0-9.-]*|"") exit 1 ;; esac
+    public=$root/valins-node
+    [ ! -L "$public" ] || exit 1
+    if [ -f "$config" ]; then
+      . "$config"
+      [ "$DOMAIN" = "$host" ] && [ "$PUBLIC" = "$public" ] && [ -f "$state/identity.json" ] || { echo 'Confira o domínio, a pasta e a identidade anterior.' >&2; exit 1; }
+    elif [ -e "$public" ]; then
+      echo 'A pasta pública já existe. Confira o conteúdo antes de instalar.' >&2
+      exit 1
+    fi
+    if ! id valins-node >/dev/null 2>&1; then
+      useradd --system --user-group --home-dir "$state" --shell /usr/sbin/nologin valins-node
+    fi
+    install -d -m 0755 "$app/valins"
+    umask 022
+    /usr/bin/python3 -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes --target "$app" --upgrade -r deploy/requirements.txt
+    install -m 0644 src/valins/__init__.py src/valins/crypto.py src/valins/presence.py "$app/valins/"
+    install -d -m 0700 -o valins-node -g valins-node "$state"
+    pin=$(cd "$app" && runuser -u valins-node -- /usr/bin/python3 -Bs -m valins.presence init "$state")
+    if [ -f "$config" ]; then [ "$PIN" = "$pin" ] || exit 1; fi
+    (cd "$app" && /usr/bin/python3 -Bs -c 'import sys; from valins.presence import domain; domain(sys.argv[1])' "$host")
+    install -d -m 0755 -o valins-node -g valins-node "$public"
+    printf 'DOMAIN=%s\nPIN=%s\nPUBLIC=%s\n' "$host" "$pin" "$public" > "$config"
+    install -m 0644 deploy/valins-presence.service deploy/valins-presence.timer /etc/systemd/system/
+    systemctl daemon-reload
+    systemctl start valins-presence.service
+    systemctl enable --now valins-presence.timer
+    echo "Identificador público $pin"
+    ;;
+  verificar)
+    . "$config"
+    cd "$app"
+    /usr/bin/python3 -Bs -m valins.presence check "$DOMAIN" "$PIN"
+    ;;
+  status) systemctl status valins-presence.timer --no-pager ;;
+  *) echo 'Use ./node instalar DOMÍNIO PASTA, ./node status ou ./node verificar' >&2; exit 1 ;;
+esac

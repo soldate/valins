@@ -1,6 +1,6 @@
 # Como operar um nó do Valins
 
-**Hoje você pode testar o laboratório em casa.** Ele executa quatro nós fictícios em uma máquina. Ainda não existe instalador de nó público, registro de dias nem atualizador automático. Os passos de contratação abaixo servem para planejamento. Aguarde o anúncio da [fundação](FUNDACAO.md) antes de gastar para participar.
+**Pré-lançamento.** Escolha o [laboratório local](#teste-local-disponível-hoje), a [presença pública](#publicar-a-presença-do-nó) ou o [piloto privado](#piloto-de-votação-em-quatro-servidores). A presença pública demonstra atividade da chave. Ela não vota, registra dias ou gera saldo. Aguarde as regras da [fundação](FUNDACAO.md) antes de contratar hospedagem para participar.
 
 ## Teste local disponível hoje
 
@@ -35,11 +35,74 @@ O exemplo usa a Vultr. Qualquer provedor que satisfaça os mesmos requisitos pod
 1. Registre um domínio que você possa renovar e administrar. Proteja o acesso ao registrador e ao provedor com autenticação em dois fatores.
 2. No painel da Vultr, escolha a criação de uma instância Cloud Compute. Selecione a região e uma imagem Ubuntu LTS compatível com a versão de Docker indicada. Confira o preço total e a presença de um IPv4 público estável antes de confirmar.
 3. Cadastre apenas a parte pública da sua chave SSH na instância. Guarde a chave privada na sua máquina. A [documentação de acesso SSH da Vultr](https://docs.vultr.com/products/compute/instances/cloud-compute/connection/openssh) explica como conectar. Confira a identidade do servidor pelo console do provedor na primeira conexão.
-4. Restrinja o acesso administrativo à sua origem de confiança. Mantenha o sistema atualizado. No futuro, o serviço público usará HTTPS na porta 443. Só abra portas adicionais quando o método de validação do certificado exigir. Confira também as regras de publicação de portas do Docker.
+4. Restrinja o acesso administrativo à sua origem de confiança. Mantenha o sistema atualizado. O serviço público usa HTTPS na porta 443. Só abra portas adicionais quando o método de validação do certificado exigir. Confira também as regras de publicação de portas do Docker.
 5. No painel DNS, crie o registro A do domínio apontando para o IPv4 do servidor. Confira com `dig +short A seu-dominio.com.br`. Um endereço reservado pode ter custo próprio. Consulte a [política do provedor](https://docs.vultr.com/products/network/reserved-ips/faq).
-6. Quando o instalador público estiver disponível, ele deverá configurar o certificado e sua renovação, criar a identidade do nó uma única vez, persistir o diário de votos e verificar a sincronização. As chaves que autorizam pagamentos ficam com o titular. Não compartilhe senhas, tokens ou chaves privadas no GitHub.
+6. Para testar a presença, siga o roteiro abaixo. A participação na fundação ainda dependerá de cadastro e comprovação de atividade.
 
 Antes de contar dias, o operador deverá conseguir verificar pelo painel público se o domínio, IPv4, chave e versão foram reconhecidos. A cobrança do provedor pode continuar mesmo que o nó pare. A participação não garante cobertura desses custos.
+
+## Publicar a presença do nó
+
+Este roteiro usa um servidor novo com Ubuntu 22.04 LTS x86-64, systemd e Apache. Para testar sem contratar servidor, use o laboratório acima. Se já tem um site, confirme o diretório público do domínio e a configuração HTTPS com o administrador antes de instalar. A porta 443 pode estar ocupada por outro serviço.
+
+### 1. Preparar o servidor
+
+Conecte-se por SSH. Libere TCP 80 e 443 para o Apache no firewall do provedor e da máquina, mantendo o acesso SSH restrito. Substitua o domínio do exemplo pelo seu. Confira se o registro A já aponta para o servidor e se qualquer registro AAAA existente também chega ao mesmo site.
+
+```sh
+sudo apt update
+sudo apt install -y git python3-pip apache2 certbot python3-certbot-apache
+timedatectl status
+sudo certbot --apache -d seu-dominio.com.br
+sudo certbot renew --dry-run
+```
+
+Confira a sincronização do relógio e abra o domínio por HTTPS no navegador. Resolva erros de DNS ou certificado antes de continuar.
+
+### 2. Criar a identidade
+
+No servidor novo, o site padrão usa `/var/www/html`. Se o seu domínio usa outro diretório em `/var/www/`, ajuste o último argumento. Se já clonou o projeto, entre na pasta existente.
+
+```sh
+git clone https://github.com/soldate/valins.git
+cd valins
+sudo ./node instalar seu-dominio.com.br /var/www/html
+./node status
+./node verificar
+```
+
+Guarde o identificador público mostrado pelo instalador. O serviço assina uma mensagem a cada minuto. De outra rede, abra `https://seu-dominio.com.br/valins-node/status.json` e recarregue após dois minutos. O horário deve mudar. Veja o [exemplo do Valins](https://valins.com.br/valins-node/status.json). O comando de verificação confere domínio, assinatura, identidade e horário. Ele aceita até dez minutos de atraso e um minuto de adiantamento. Esses limites servem ao diagnóstico.
+
+A chave privada fica em `/var/lib/valins-presence/identity.json`. Mantenha uma cópia de segurança criptografada e proteja a configuração em `/etc/valins-presence.conf`. Nunca envie a chave ao GitHub ou a outro operador. Se perder a identidade, pare o serviço e recupere a cópia original antes de reinstalar. Não rode duas instâncias com a mesma chave.
+
+### 3. Manter e conferir
+
+O temporizador volta após reinicialização. Para investigar falhas, use `sudo journalctl -u valins-presence.service -n 30 --no-pager`. Confira relógio, DNS, certificado, caminho público e cache do site. Desative o cache de status.json no proxy, se houver. Para suspender a publicação, use `sudo systemctl disable --now valins-presence.timer`. O arquivo anterior ficará visível até remoção e perderá a validade.
+
+Para atualizar, revise as mudanças e repita a instalação com os mesmos parâmetros. Compare o identificador com o original.
+
+```sh
+git pull --ff-only
+sudo ./node instalar seu-dominio.com.br /var/www/html
+./node verificar
+```
+
+## Piloto de votação em quatro servidores
+
+Teste opcional com saldos fictícios e identidades separadas da presença pública. Use quatro máquinas Linux com Docker Engine, Git e Python 3, na mesma rede privada ou VPN já configurada. Cada uma precisa de IPv4 privado próprio e porta TCP 443 livre nesse endereço. Restrinja o tráfego aos quatro participantes. O Apache pode ocupar a porta em todos os endereços. Prefira máquinas separadas para o piloto. Não publique a porta 8080 nem conecte contêineres de terceiros à rede de teste.
+
+1. Combinem os nomes n1 a n4. Todos devem clonar o repositório e conferir a mesma revisão com `git rev-parse HEAD`.
+2. Na raiz do projeto, cada operador executa `./piloto identidade n1`, usando seu próprio nome. Compartilhem somente os cartões públicos gerados. Cada máquina deve ter `cartoes/n1.json` até `cartoes/n4.json`. Mantenham a pasta legível pelo contêiner.
+3. Executem `./piloto grupo` e comparem o resultado completo por um canal independente. Se houver divergência, parem e confiram os cartões.
+4. Em cada máquina substituam HASH pelo resultado conferido, n1 pelo nome local e os quatro endereços pelos IPs privados na ordem n1 a n4.
+
+```sh
+./piloto iniciar n1 HASH 10.8.0.1 10.8.0.2 10.8.0.3 10.8.0.4
+./piloto status n1
+```
+
+Após alguns minutos, confiram os três vizinhos em `peers`, o avanço de `height` e o mesmo `hash` para uma mesma altura. Em caso de falha, consultem `docker logs valins-piloto-n1`. Para parar, usem `./piloto parar n1`. O volume Docker local guarda a chave e o histórico. Para retomar, repitam o comando de início com o mesmo grupo. Não apaguem nem compartilhem o volume.
+
 
 ## Atualização diária planejada
 

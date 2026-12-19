@@ -13,3 +13,5 @@ data/
 *.db
 *.db-*
 *.valins
+
+/cartoes/

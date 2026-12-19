@@ -28,7 +28,11 @@ Quando um banco cria dinheiro ao conceder crédito, seu saldo não aumenta junto
 
 No Bitcoin, as novas unidades vão para os mineradores e a taxa de transferência varia com a demanda. Queremos que você receba sua parte e possa gastá-la sem tarifa.
 
-[Como serão distribuídos os primeiros valins](docs/FUNDACAO.md) · [Como funciona a votação](docs/CONSENSUS.md)
+### Quer operar um nó?
+
+A proposta é contar os dias de operação dos nós de **1º a 28 de fevereiro de 2027** e distribuir os primeiros valins em **1º de março de 2027**, no lançamento. As inscrições ainda não abriram.
+
+[Manual de instalação](docs/OPERADOR.md) · [Como serão distribuídos os primeiros valins](docs/FUNDACAO.md) · [Como funciona a votação](docs/CONSENSUS.md)
 
 ## Experimente a carteira no navegador
 
@@ -105,4 +109,4 @@ Consulte as referências sobre [criação de dinheiro](https://www.bankofengland
 
 **Votação.** Blocos e emissões exigem apoio de mais da metade de todos os valins já consolidados. Saldos de representantes offline continuam no total. Sem quórum, as confirmações param. Votos duplos ainda podem causar decisões incompatíveis.
 
-**Primeiros valins.** Na fundação, cada nó elegível receberá o mesmo valor por dia comprovado de operação antes do lançamento. A data e o valor ainda estão em discussão. Os testes não dão direito a moedas.
+**Primeiros valins.** Na fundação, cada nó elegível receberá o mesmo valor por dia comprovado de operação antes do lançamento. O calendário é provisório. O valor diário e os critérios de comprovação ainda estão em discussão. Os testes não dão direito a moedas.

@@ -1,0 +1,21 @@
+[Unit]
+Description=Valins prelaunch signed status
+
+[Service]
+Type=oneshot
+User=valins-node
+Group=valins-node
+WorkingDirectory=/opt/valins-presence
+EnvironmentFile=/etc/valins-presence.conf
+ExecStart=/usr/bin/python3 -Bs -m valins.presence publish ${DOMAIN} ${PIN} /var/lib/valins-presence ${PUBLIC}
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectSystem=full
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
