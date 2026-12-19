@@ -1,5 +1,7 @@
 # Laboratório local v0.12
 
+**Compatibilidade.** Os nomes iniciais mudaram e o hash do estado passou a incluir a altura da última atividade. Use uma rede de teste nova, com armazenamento separado. Preserve os dados antigos para reprodução com a versão anterior. Os nomes seguem `@[a-z][a-z0-9]{3,11}`.
+
 Os projetos Compose v4 usam a versão 3 das assinaturas de consenso. Os votos das versões anteriores são incompatíveis. A atualização inicia um laboratório novo e mantém os volumes antigos intactos, sem migrar chaves, saldos ou histórico. O backup da carteira recupera a chave, sem recriar o saldo em outra rede.
 
 Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo. O primeiro constrói a imagem, cria os volumes e aguarda a resposta HTTP dos quatro processos.
@@ -62,7 +64,7 @@ Aguarde a altura indicada depois de cada operação. O extrato mostra apenas ope
 
 ```sh
 ./lab extrato @maria
-./lab pagar @maria @ana 1,50
+./lab pagar @maria @anap 1,50
 # Após a confirmação
 ./lab trocar @maria n3
 # Após a confirmação
@@ -84,14 +86,14 @@ O volume `vault` guarda as carteiras individuais e só é montado pelo serviço 
 
 ## Pagamentos pelo terminal
 
-No laboratório padrão, depois do primeiro bloco, escolha duas contas ativas. As contas iniciais são `@joao`, `@ana`, `@bia` e `@leo`. Use valores em valins com até duas casas decimais. Tanto `12,50` quanto `12.50` enviam 1.250 centavos.
+No laboratório padrão, depois do primeiro bloco, escolha duas contas ativas. As contas iniciais são `@joao`, `@anap`, `@bianca` e `@leon`. Use valores em valins com até duas casas decimais. Tanto `12,50` quanto `12.50` enviam 1.250 centavos.
 
 ```sh
-./lab pagar @joao @ana 12,50
+./lab pagar @joao @anap 12,50
 ./lab status
 ```
 
-O comando assina e agenda o pedido duas alturas à frente. Aguarde `height` atingir a altura indicada e confira `balances`, em centavos, nos quatro nós. Em um laboratório novo, João passa de 9.900 para 8.650 e Ana de 10.100 para 11.350. Para desfazer o efeito nos saldos, execute `./lab pagar @ana @joao 12,50` e aguarde a confirmação.
+O comando assina e agenda o pedido duas alturas à frente. Aguarde `height` atingir a altura indicada e confira `balances`, em centavos, nos quatro nós. Em um laboratório novo, João passa de 9.900 para 8.650 e Ana de 10.100 para 11.350. Para desfazer o efeito nos saldos, execute `./lab pagar @anap @joao 12,50` e aguarde a confirmação.
 
 **Enviar todo o saldo encerra a conta.** O nome fica livre e exige nova abertura. Confirme o identificador da carteira no extrato antes de enviar para um nome reutilizado. O comando rejeita saldo insuficiente, destino igual à origem e contas inativas. A fila aceita um único pedido pendente entre aberturas, pagamentos e trocas. O experimento opcional de emissão não aceita pagamentos pelo terminal.
 
@@ -116,6 +118,6 @@ A carteira de teste reúne as quatro chaves de titulares em um volume separado. 
 
 O serviço de inicialização tem acesso aos quatro volumes durante a preparação. Cria chaves locais descartáveis e uma gênese comum, confere as identidades nas inicializações seguintes e sai. Cada nó em execução monta seu próprio volume e lê a gênese pública e os pedidos assinados em volumes somente para leitura. A chave privada local fica sem criptografia no volume. Os nós não publicam portas. O comando opcional `./lab web` publica apenas o painel em `127.0.0.1:8787`. O HTTP interno sem TLS só serve para esta experiência.
 
-Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@ana`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. O candidato é conhecido e reconstruído por todos. Não há seleção entre ramos, descoberta de pares nem sincronização pública. O laboratório persiste saldos, hashes, votos de quórum e diário do assinante. O histórico cresce enquanto estiver ligado.
+Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@anap`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. O candidato é conhecido e reconstruído por todos. Não há seleção entre ramos, descoberta de pares nem sincronização pública. O laboratório persiste saldos, hashes, votos de quórum e diário do assinante. O histórico cresce enquanto estiver ligado.
 
 Cada altura tem seis ciclos de um segundo e um ciclo para coletar votos. O nó assina depois dos seis segundos e pode apurar após o sétimo. Para recuperar alturas já arquivadas pelos pares, verifica as assinaturas apresentadas sem repetir o prazo local. O laboratório confia na indicação de arquivamento do par e não comprova que recebeu a votação completa. A consulta HTTP periódica pode repetir dados.

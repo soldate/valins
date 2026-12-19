@@ -71,7 +71,7 @@ def main():
     cp = Checkpoint(
         "demo",
         (
-            Account("a", Identity("@ana", ana, node), 10000),
+            Account("a", Identity("@anap", ana, node), 10000),
             Account("b", Identity("@bruno", bruno, peer), 5000),
         ),
     )

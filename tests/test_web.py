@@ -32,7 +32,9 @@ def network(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(lab, "latest_status", lambda: status)
     monkeypatch.setattr(web, "ROOT", tmp_path)
-    payment = dict(source="@joao", target="@ana", ledger=status["ledger"], value="1,25")
+    payment = dict(
+        source="@joao", target="@anap", ledger=status["ledger"], value="1,25"
+    )
     return tmp_path, status, payment, cp
 
 
@@ -40,7 +42,7 @@ def test_web_payment(network):
     root, status, data, cp = network
     info = web.snapshot(root, status)
     assert info["accounts"]["@joao"]["balance"] == "9900"
-    assert info["events"][0]["receiver"] == "@ana"
+    assert info["events"][0]["receiver"] == "@anap"
     assert web.submit(root, data) == {"height": 3}
     assert web.snapshot(root, status)["pending"] == [3]
     with pytest.raises(FileExistsError):
@@ -49,13 +51,13 @@ def test_web_payment(network):
     status.update(height=3, ledger=state_hash(end))
     info = web.snapshot(root, status)
     assert info["pending"] == []
-    assert info["accounts"]["@ana"]["balance"] == "10225"
+    assert info["accounts"]["@anap"]["balance"] == "10225"
     with pytest.raises(ValueError, match="mudaram"):
         web.submit(root, data)
 
 
 def test_qr_tracks_owner_and_instance(network):
-    account = network[-1].resolve("@ana")
+    account = network[-1].resolve("@anap")
     assert b"<svg" in web.qr(account)
     assert web.request_code(account) != web.request_code(
         replace(account, instance="new")
@@ -122,7 +124,7 @@ def test_scheduled_transfer_moves_to_history(network):
     assert (op["height"], op["sender"], op["receiver"], op["amount"]) == (
         3,
         "@joao",
-        "@ana",
+        "@anap",
         "125",
     )
     assert op not in info["events"]

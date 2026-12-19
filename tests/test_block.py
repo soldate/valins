@@ -10,8 +10,8 @@ b, sb = keygen()
 cp = Checkpoint(
     "local",
     (
-        Account("a", Identity("@a", a, node), 100),
-        Account("b", Identity("@b", b, node), 10),
+        Account("a", Identity("@aaaa", a, node), 100),
+        Account("b", Identity("@bbbb", b, node), 10),
     ),
 )
 root = Window(cp)
@@ -125,4 +125,36 @@ def test_size_limit_for_local_and_received_blocks(monkeypatch):
 def test_oversized_batch_rejected_before_signature_checks():
     msg = pay()
     with pytest.raises(ValueError, match="block too large"):
-        root.append(*([msg] * 100))
+        root.append(*([msg] * 1300))
+
+
+def test_pack_priority_and_nonce_overflow(monkeypatch):
+    from valins import block
+
+    assert block.MAX_BLOCK_BYTES == 4194304
+    x, y, z = pay(1), pay(1, reverse=True, time=0), pay(1, nonce=2, time=6)
+    start = Window(cp, 10, root.tip)
+    size = start.append(x).blocks[0].checked_size()
+    monkeypatch.setattr(block, "MAX_BLOCK_BYTES", size)
+    first, rest = start.pack([z, y, x])
+    assert first.blocks[0].messages == (x,)
+    assert rest == (y, z)
+    assert first.projected.resolve("@aaaa").last_activity == 11
+    assert first.projected.resolve("@bbbb").last_activity == 0
+    assert first.branch(0).projected == cp
+    # A has 99 x 1, B has 11 x 12 after waiting.
+    second, rest = first.pack([z, y])
+    assert second.blocks[-1].messages == (y,)
+    assert rest == (z,)
+
+
+def test_pack_only_first_operation_spends_priority(monkeypatch):
+    from valins import block
+
+    x, y, z = pay(1), pay(1, reverse=True), pay(1, nonce=2, time=6)
+    monkeypatch.setattr(
+        block, "MAX_BLOCK_BYTES", root.append(x, y).blocks[0].checked_size()
+    )
+    chosen, rest = root.pack([x, z, y])
+    assert chosen.tip == root.append(y, x).tip
+    assert rest == (z,)

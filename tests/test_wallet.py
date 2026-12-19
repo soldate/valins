@@ -78,8 +78,8 @@ def test_individual_account(tmp_path, blob, monkeypatch, capsys):
         submit("@joao", "@maria", "10", ("n3", key))
     submit("@maria", "n3")
     assert nodes[cp.resolve("@maria").identity.node] == "n3"
-    submit("@ana", "@maria", "2")
-    submit("@maria", "@ana", "12")
+    submit("@anap", "@maria", "2")
+    submit("@maria", "@anap", "12")
     with pytest.raises(ValueError):
         cp.resolve("@maria")
     new = wallet.store(tmp_path / "vault", wallet.create("a different test password"))
@@ -91,7 +91,7 @@ def test_individual_account(tmp_path, blob, monkeypatch, capsys):
         cp.propose(Signed(op, sign(wallet.unlock(blob, PASSWORD), op.canonical())))
     lab.statement(tmp_path, "@maria", status())
     result = capsys.readouterr().out
-    assert "100 centavos" in result and "@ana" not in result
+    assert "100 centavos" in result and "@anap" not in result
 
 
 def test_cli_vault(tmp_path, blob, monkeypatch, capsys):

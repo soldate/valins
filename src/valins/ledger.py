@@ -28,9 +28,10 @@ class Identity:
     node: bytes
 
     def __post_init__(self):
-        if type(self.name) is not str or not self.name.startswith("@"):
+        if type(self.name) is not str or not re.fullmatch(
+            r"@[a-z][a-z0-9]{3,11}", self.name
+        ):
             raise ValueError("invalid name")
-        token(self.name[1:])
         check_public(self.owner)
         check_public(self.node)
         if self.owner == self.node:
@@ -43,11 +44,13 @@ class Account:
     identity: Identity
     balance: int
     nonce: int = 0
+    last_activity: int = 0
 
     def __post_init__(self):
         token(self.instance)
         number(self.balance, 1)
         number(self.nonce)
+        number(self.last_activity)
 
 
 @dataclass(frozen=True)
@@ -191,10 +194,10 @@ class View:
             and destination_id(m.transfer) == instance
         )
 
-    def consolidate(self):
+    def consolidate(self, height=None):
         # Never trust an externally constructed view.
         checked = validate(self.checkpoint, self.messages)
-        return _apply(checked)
+        return _apply(checked, height)
 
 
 def destination_id(t: Transfer):
@@ -239,14 +242,17 @@ def validate(cp: Checkpoint, messages: tuple[Signed, ...]) -> View:
     return View(cp, tuple(messages))
 
 
-def _apply(view: View):
+def _apply(view: View, height):
     cp = view.checkpoint
+    activity = {a.instance: a.last_activity for a in cp.accounts}
     identities = {a.instance: a.identity for a in cp.accounts}
     nonces = {a.instance: a.nonce for a in cp.accounts}
     balances = {a.instance: a.balance for a in cp.accounts}
     for m in view.messages:
         t = m.transfer
         nonces[t.source] = t.nonce
+        if height is not None:
+            activity[t.source] = height
         if isinstance(t, ChangeRepresentative):
             identities[t.source] = replace(identities[t.source], node=t.node)
             continue
@@ -255,12 +261,13 @@ def _apply(view: View):
             identities[dest] = t.destination
             nonces[dest] = 0
             balances[dest] = 0
+            activity[dest] = height or 0
         balances[t.source] -= t.amount
         balances[dest] = number(balances[dest] + t.amount)
     result = Checkpoint(
         cp.network,
         tuple(
-            Account(i, identities[i], balances[i], nonces[i])
+            Account(i, identities[i], balances[i], nonces[i], activity[i])
             for i in sorted(balances)
             if balances[i]
         ),

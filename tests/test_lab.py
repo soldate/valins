@@ -67,7 +67,7 @@ def test_block_view_is_a_snapshot_before_commit(tmp_path):
     registry = {a.identity.node: a.instance for a in w.checkpoint.accounts}
     start = block_view(s, registry, 0)
     assert start["height"] == 1 and start["maturity"] == 6000 and start["tally"] == 7000
-    assert start["operations"] == [dict(sender="@joao", receiver="@ana", amount="100")]
+    assert start["operations"] == [dict(sender="@joao", receiver="@anap", amount="100")]
     assert start["leader"] == registry[s.round.leader]
     assert not start["votes"] and not start["opinions"]
     for pk, name in registry.items():

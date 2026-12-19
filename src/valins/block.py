@@ -8,7 +8,7 @@ import re
 from .ledger import Account, Checkpoint, Signed, View, number
 
 LIMIT = 6
-MAX_BLOCK_BYTES = 256 * 1024
+MAX_BLOCK_BYTES = 4 * 1024 * 1024
 ISSUE_DELAY = 1440
 
 
@@ -26,6 +26,7 @@ def state_hash(cp: Checkpoint):
             a.identity.node.hex(),
             str(a.balance),
             str(a.nonce),
+            str(a.last_activity),
         ]
         for a in sorted(cp.accounts, key=lambda a: a.instance)
     ]
@@ -51,7 +52,7 @@ def transition(cp, messages, height, issue):
     """Apply transfers first. A proposal only changes the projected schedule."""
     if type(issue) is not bool:
         raise ValueError("invalid emission flag")
-    result = cp.propose(*messages).consolidate()
+    result = cp.propose(*messages).consolidate(height)
     policy = result.policy
     if issue:
         if not policy or policy.due or result.supply < 100:
@@ -76,12 +77,18 @@ def transition(cp, messages, height, issue):
         accounts.append(replace(a, balance=a.balance + bonus))
     if residual:
         instance = _hash("RESIDUE", state_hash(result), str(height))
-        accounts.append(Account(instance, policy.developer, residual))
+        accounts.append(
+            Account(instance, policy.developer, residual, last_activity=height)
+        )
     return replace(
         result,
         accounts=tuple(sorted(accounts, key=lambda a: a.instance)),
         policy=replace(policy, due=0),
     )
+
+
+def _message_size(msg):
+    return 12 + len(msg.transfer.canonical()) + len(msg.signature) + len(msg.acceptance)
 
 
 def _order(message):
@@ -113,12 +120,7 @@ class Block:
         if size > MAX_BLOCK_BYTES:
             raise ValueError("block too large")
         for msg in self.messages:
-            size += (
-                12
-                + len(msg.transfer.canonical())
-                + len(msg.signature)
-                + len(msg.acceptance)
-            )
+            size += _message_size(msg)
             if size > MAX_BLOCK_BYTES:
                 raise ValueError("block too large")
         return size
@@ -180,6 +182,36 @@ class Window:
     @property
     def tip(self):
         return self.blocks[-1].digest() if self.blocks else self.anchor
+
+    def pack(self, messages, issue=False):
+        """Select from a compatible, prevalidated queue. Return window and overflow."""
+        height = self.height + len(self.blocks) + 1
+        header = Block(self.projected.network, height, self.tip, (), "0" * 96, issue)
+        space = MAX_BLOCK_BYTES - header.checked_size()
+        accounts = {a.instance: a for a in self.projected.accounts}
+
+        def priority(msg):
+            op = msg.transfer
+            account = accounts[op.source]
+            offset = op.nonce - account.nonce - 1
+            # Only the first operation can spend accumulated priority.
+            score = (
+                account.balance * (height - account.last_activity) if offset == 0 else 0
+            )
+            return -score, offset, op.digest()
+
+        selected, deferred = [], []
+        blocked = set()
+        for msg in sorted(messages, key=priority):
+            source = msg.transfer.source
+            size = _message_size(msg)
+            if source in blocked or size > space:
+                blocked.add(source)
+                deferred.append(msg)
+            else:
+                selected.append(msg)
+                space -= size
+        return self.append(*selected, issue=issue), tuple(deferred)
 
     def append(self, *messages: Signed, issue=False):
         if len(self.blocks) == LIMIT:

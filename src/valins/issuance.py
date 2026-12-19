@@ -44,7 +44,7 @@ def propose(window, price):
 def experiment(price):
     keys = [keygen() for _ in range(3)]
     accounts = tuple(
-        Account(str(i), Identity(f"@c{i}", keygen()[0], pk), balance)
+        Account(str(i), Identity(f"@acc{i}", keygen()[0], pk), balance)
         for i, ((pk, _), balance) in enumerate(zip(keys, (1, 10199, 100)))
     )
     cp = Checkpoint("issue-lab", accounts, Policy(accounts[-1].identity))

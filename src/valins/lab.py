@@ -28,7 +28,7 @@ from .ledger import (
 )
 
 NAMES = ("n1", "n2", "n3", "n4")
-HANDLES = ("@joao", "@ana", "@bia", "@leo")
+HANDLES = ("@joao", "@anap", "@bianca", "@leon")
 CLOCK = Timing(1000, 100, 150)
 PAY = Transfer("lab", "n1", "n2", 100, 1, 1)
 
@@ -201,7 +201,7 @@ def ledger_at(root, height, history=None):
             events.append((int(path.name), decode(path)))
     for h, msg in sorted(events, key=lambda e: e[0]):
         before = cp
-        cp = before.propose(msg).consolidate()
+        cp = before.propose(msg).consolidate(h)
         if history is not None:
             history.append((h, before, cp, msg.transfer))
     return cp
@@ -320,7 +320,7 @@ def requested(w, folder):
     path = folder / str(w.height + 1)
     if not path.exists():
         return w
-    candidate = w.branch(0).append(decode(path))
+    candidate, _ = w.branch(0).pack([decode(path)])
     for _ in range(LIMIT - 1):
         candidate = candidate.append()
     return candidate

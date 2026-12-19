@@ -18,7 +18,7 @@ owner, secret = keygen()
 old, old_secret = keygen()
 new, new_secret = keygen()
 joao = Account("id", Identity("@joao", owner, old), 500)
-ana = Account("other", Identity("@ana", keygen()[0], new), 200)
+ana = Account("other", Identity("@anap", keygen()[0], new), 200)
 cp = Checkpoint("test", (joao, ana))
 change = ChangeRepresentative("test", "id", new, 1, 100)
 
@@ -27,7 +27,24 @@ def signed(op, key=secret):
     return Signed(op, sign(key, op.canonical()))
 
 
-@pytest.mark.parametrize("name", ["joao", "joao@bank", "@", "@@john", "@Joao", "@a b"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "joao",
+        "joao@bank",
+        "@",
+        "@@john",
+        "@Joao",
+        "@a b",
+        "@ana",
+        "@1abc",
+        "@ab_c",
+        "@ab.c",
+        "@ab-c",
+        "@ação",
+        "@abcdefghijklm",
+    ],
+)
 def test_name(name):
     with pytest.raises(ValueError):
         replace(joao.identity, name=name)
@@ -75,7 +92,7 @@ def test_change_and_payment():
         pending = pending.append()
     end = pending.advance_local(pending.blocks[0].digest())
     assert end.checkpoint.resolve("@joao") == replace(
-        joao, identity=replace(joao.identity, node=new), nonce=1
+        joao, identity=replace(joao.identity, node=new), nonce=1, last_activity=1
     )
     assert Round(end).weights == {new: 700}
     with pytest.raises(ValueError):
@@ -84,9 +101,12 @@ def test_change_and_payment():
     with pytest.raises(ValueError):
         end.append(signed(pay, new_secret))
     assert end.append(signed(pay)).projected.resolve("@joao").balance == 400
-    assert (
-        Window(cp).append(signed(pay), msg).projected
-        == end.append(signed(pay)).projected
+    together = Window(cp).append(signed(pay), msg).projected
+    later = end.append(signed(pay)).projected
+    assert later.resolve("@joao").last_activity == 7
+    assert together.resolve("@joao").last_activity == 1
+    assert together.accounts == tuple(
+        replace(a, last_activity=1) if a.instance == "id" else a for a in later.accounts
     )
     with pytest.raises(ValueError):
         cp.propose(msg, signed(replace(pay, nonce=1)))
@@ -112,7 +132,7 @@ def test_lab_change_when_inactive(tmp_path):
     w = requested(w, tmp_path / "requests")
     assert (
         w.projected.resolve("@joao").identity.node
-        == w.checkpoint.resolve("@ana").identity.node
+        == w.checkpoint.resolve("@anap").identity.node
     )
     assert not activity(w.projected, registry, last, 15)["alerts"]
 
@@ -121,7 +141,7 @@ def test_lab_change_when_inactive(tmp_path):
 def test_invalid_payment(tmp_path, value):
     _, status = payment_setup(tmp_path)
     with pytest.raises(ValueError):
-        schedule(tmp_path, "@joao", "@ana", status, value)
+        schedule(tmp_path, "@joao", "@anap", status, value)
     assert not list((tmp_path / "requests").iterdir())
 
 
@@ -148,14 +168,19 @@ def test_wallet_payment(tmp_path, value, amount):
     for dest in ("@joao", "@unknown"):
         with pytest.raises(ValueError):
             schedule(tmp_path, "@joao", dest, status, value)
-    assert schedule(tmp_path, "@joao", "@bia", status, value) == 3
+    assert schedule(tmp_path, "@joao", "@bianca", status, value) == 3
     with pytest.raises(FileExistsError):
         schedule(tmp_path, "@joao", "n3", status)
     w = w.advance_local(w.blocks[0].digest()).append()
     w = requested(w, tmp_path / "requests")
     cp = w.advance_local(w.blocks[0].digest()).checkpoint
     assert cp.supply == 40000
-    assert cp.resolve("@bia").balance == 10000 + amount
+    assert cp.resolve("@bianca").balance == 10000 + amount
     assert {a.identity.name: a.balance for a in cp.accounts}.get(
         "@joao", 0
     ) == 9900 - amount
+
+
+@pytest.mark.parametrize("name", ["@a123", "@abcdefghijkl"])
+def test_valid_name_boundaries(name):
+    assert replace(joao.identity, name=name).name == name

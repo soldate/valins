@@ -20,7 +20,7 @@ O registro consolidado dos saldos é o **checkpoint**. A janela contém até sei
 | Duração de um ciclo | 60 segundos. A rodada atual usa seis ciclos de discussão e um de coleta |
 | Preferência de opinião | O maior representante pode opinar imediatamente. Os demais aguardam de 6 a 15 segundos |
 | Maturação e limite | Seis ciclos completos e no máximo seis alturas provisórias |
-| [Tamanho lógico máximo do bloco](PROTOCOL.md) | 256 KiB, incluindo assinaturas das operações |
+| [Tamanho lógico máximo do bloco](PROTOCOL.md) | 4 MiB, incluindo assinaturas das operações |
 | Assinaturas | ML-DSA-65, referência FIPS 204 |
 | Hash | SHA-384 |
 | Transporte público | Domínio registrado, HTTPS com TLS 1.3 e WSS quando aplicável |
@@ -29,15 +29,13 @@ Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias,
 
 ### Estimativa para o experimento com turnos sobrepostos
 
-Um bloco de teste com 72 pagamentos entre duas contas ocupou 258.567 bytes. Em 30 validações locais sobre o checkpoint, a mediana foi 64 ms. Operações maiores reduzem a capacidade.
+Em um teste local com 1.200 pagamentos assinados entre duas contas, 1.168 couberam em 4.192.253 bytes. A validação do bloco levou 1,14 s. Com um bloco cheio a cada 15 s, seriam 4.672 pagamentos semelhantes por minuto. O laboratório ainda não mede essa vazão em rede.
 
-A [tabela da Azure](https://learn.microsoft.com/en-us/azure/networking/azure-network-latency) indica 295 ms de ida e volta entre Brazil South e Australia East. Para estimar a propagação, reservamos 500 ms só de ida, 210 ms para transmitir 256 KiB a 10 Mb/s úteis por conexão já aberta e 200 ms de processamento. Em três enlaces consecutivos com validação antes do reenvio, são 2,73 s. Com 2,5 Mb/s por conexão, são 4,62 s.
-
-Propomos testar seis turnos de 15 s. A estimativa cobre um bloco em um caminho, sem garantir entrega a todos os nodes nem incluir disputa entre propostas, retransmissões ou coleta de votos.
+A 10 Mb/s úteis por conexão, transmitir 4 MiB leva 3,36 s. Somando 0,5 s de latência estimada e 1,14 s de validação por etapa, três enlaces consecutivos levam cerca de 15 s. A estimativa não inclui concorrência, retransmissões ou votos. Seis turnos de 15 s continuam experimentais e precisam ser testados com blocos cheios.
 
 ## Contas e pagamentos
 
-O titular assina `TRANSFER` e `CHANGE_REPRESENTATIVE`. A conta tem nome global como `@joao`, identificador exclusivo da instância, chave pública do proprietário, chave pública do representante, saldo consolidado e nonce compartilhado pelas duas operações.
+O titular assina `TRANSFER` e `CHANGE_REPRESENTATIVE`. A conta tem nome global como `@joao` (4 a 12 letras minúsculas ASCII ou dígitos, começando por letra, sem contar o @), identificador exclusivo da instância, chave pública do proprietário, chave pública do representante, saldo consolidado e nonce compartilhado pelas duas operações.
 
 - **Criação.** Uma transferência positiva para um novo nome inclui os dados da nova conta, sua chave pública e o aceite do node de destino. A mensagem deve distinguir criação de crédito para uma conta existente. Uma transferência comum nunca recria automaticamente uma conta removida.
 - **Troca de banco.** Só o titular pode mudar o representante. A troca preserva a instância, o nome, a chave do titular e o saldo. O novo peso vale a partir do checkpoint que consolidar a mudança. A falta de contato gera apenas um aviso local.
@@ -66,7 +64,7 @@ Use serialização canônica versionada e separação de domínio entre transfer
 ## Decisões em aberto antes da consolidação pública
 
 - Definir distribuição gênese, vínculo entre domínio e chave do node, recuperação após expiração de domínio, normalização de nomes e criação simultânea do mesmo nome.
-- Fixar fronteiras temporais, tolerância de relógio, seleção de nonces conflitantes, seleção de operações quando o bloco lotar e prova compartilhada de omissão. A limpeza automática deve produzir o mesmo estado mesmo com filas locais diferentes.
+- Fixar fronteiras temporais, tolerância de relógio, seleção de nonces conflitantes, limites de admissão na fila e prova compartilhada de omissão. A limpeza automática deve produzir o mesmo estado mesmo com filas locais diferentes.
 - Definir qual checkpoint fixa os pesos por altura, o desempate do líder, o tratamento de votos tardios e a reconstrução dos descendentes após troca de caminho.
 - Resolver checkpoints incompatíveis, critérios de suspensão e retomada, retenção de evidências e recuperação sem árbitro. Registrar explicitamente qualquer garantia que o modelo não consiga oferecer.
 

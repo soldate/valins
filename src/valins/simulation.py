@@ -39,7 +39,7 @@ class Fixture:
         owner, secret = keygen()
         weights = [leader_weight, 25, 20, 15, 10]
         accounts = tuple(
-            Account(str(i), Identity(f"@u{i}", owner, key), weight)
+            Account(str(i), Identity(f"@usr{i}", owner, key), weight)
             for i, ((key, _), weight) in enumerate(zip(self.keys, weights))
         )
         self.root = Window(Checkpoint("sim", accounts))

@@ -12,7 +12,7 @@ SHA-384 esperado em hexadecimal
 291e5a41128eabdec554fe30cfa408d1775250b118e48730d66304939e4f90b440c30445907d054b10725db6d3985152
 ```
 
-Na criação, substituir o destino por `["CREATE",nome,chaveDoTitular,chaveDoNo]`, com chaves públicas em hexadecimal minúsculo. O nó assina os bytes ASCII de `VALINS/1/ACCEPT/` concatenados à mensagem canônica. O hash da mensagem, sem assinaturas, identifica a nova instância. Rede e instâncias usam de 1 a 128 caracteres de `[a-z0-9._-]`. O nome global começa com `@` seguido por 1 a 128 desses caracteres. Resolva o nome na instância vigente antes de assinar.
+Na criação, substituir o destino por `["CREATE",nome,chaveDoTitular,chaveDoNo]`, com chaves públicas em hexadecimal minúsculo. O nó assina os bytes ASCII de `VALINS/1/ACCEPT/` concatenados à mensagem canônica. O hash da mensagem, sem assinaturas, identifica a nova instância. Rede e instâncias usam de 1 a 128 caracteres de `[a-z0-9._-]`. O nome global segue `@[a-z][a-z0-9]{3,11}`, com 4 a 12 caracteres além do @. Resolva o nome na instância vigente antes de assinar.
 
 Para trocar o representante, o titular assina o JSON compacto ASCII `["VALINS","1","CHANGE_REPRESENTATIVE",rede,instancia,chaveDoNovoNo,nonce,horarioMs]`. Os campos são strings, com chave pública em hexadecimal minúsculo e números decimais. A operação consome o próximo nonce da conta sem reservar saldo. Dispensa assinatura de ambos os nós.
 
@@ -22,13 +22,17 @@ O chamador fornece uma proposta já ordenada. Cada nonce avança exatamente uma 
 
 Cada hash é SHA-384 hexadecimal minúsculo sobre um array JSON compacto ASCII com prefixo `["VALINS","1",tipo,...]`. A versão do formato é independente da versão do programa.
 
-- `STATE` recebe rede e lista de contas ordenada por instância. Cada linha contém instância, nome, chave do titular, chave do nó, saldo e nonce, todos como strings nos formatos acima.
+- `STATE` recebe rede e lista de contas ordenada por instância. Cada linha contém instância, nome, chave do titular, chave do nó, saldo, nonce e altura da última atividade, todos como strings nos formatos acima.
 - `GENESIS` recebe o hash do estado inicial. É a referência anterior ao bloco 1.
 - `BLOCK` recebe rede, altura decimal como string, hash anterior, lista de hashes de transferências e hash do estado projetado após o bloco. A ordem crescente usa horário e depois hash de transferência. As assinaturas são verificadas separadamente para que reassinar não altere a identidade do bloco.
 
-O limite lógico por bloco é **256 KiB (262.144 bytes)**. Contamos 4 bytes mais o tamanho do cabeçalho JSON compacto em ASCII `["VALINS","1","BLOCK",rede,altura_em_texto,anterior,resultado,emissao_booleana]`. Cada operação soma os bytes da mensagem canônica, da assinatura e do aceite, mais 4 bytes de comprimento por campo, mesmo vazio. Votos e sobrecarga do transporte ficam fora dessa conta.
+O limite lógico por bloco é **4 MiB (4.194.304 bytes)**. Contamos 4 bytes mais o tamanho do cabeçalho JSON compacto em ASCII `["VALINS","1","BLOCK",rede,altura_em_texto,anterior,resultado,emissao_booleana]`. Cada operação soma os bytes da mensagem canônica, da assinatura e do aceite, mais 4 bytes de comprimento por campo, mesmo vazio. Votos e sobrecarga do transporte ficam fora dessa conta.
 
-A janela valida cada altura sobre o estado projetado e também valida todas as reservas sobre o último checkpoint. Assim, uma entrada provisória não financia outra saída. Por simplicidade, uma conta removida na projeção não recebe novos créditos e um nome liberado aguarda consolidação para ser reutilizado. Um conflito de nonce ou ordem rejeita o lote inteiro. A seleção de transações da fila ainda está em aberto.
+A janela valida cada altura sobre o estado projetado e também valida todas as reservas sobre o último checkpoint. Assim, uma entrada provisória não financia outra saída. Por simplicidade, uma conta removida na projeção não recebe novos créditos e um nome liberado aguarda consolidação para ser reutilizado. Um conflito de nonce ou ordem rejeita o lote inteiro.
+
+`Window.pack` recebe uma fila de operações já validadas e compatíveis entre si. A prioridade da primeira operação de cada origem é o saldo projetado em centavos multiplicado pelas alturas decorridas desde a abertura ou a última operação enviada, inclusive troca de representante. Contas da gênese começam na altura zero. Receber um crédito comum não reinicia a contagem. Operações adicionais da mesma origem no bloco têm prioridade zero. A seleção usa pontuação decrescente, depois distância ao próximo nonce e hash crescentes. Se uma operação não couber, ela e as seguintes daquela origem ficam para depois. Toda a capacidade é compartilhada.
+
+Essa política orienta quem propõe o bloco. Outros nodes não conhecem a fila inteira e verificam apenas as regras de validade e a ordem canônica do lote escolhido. A fila devolvida precisa ser revalidada antes de nova seleção. O laboratório ainda agenda um pedido por altura. A política não limita o tráfego recebido nem o custo de verificar pedidos inválidos.
 
 `Window.branch(keep, *suffix)` mantém as primeiras alturas indicadas e verifica o restante desde o checkpoint. Descendentes do caminho descartado precisam ser reconstruídos. `advance_local` exige seis blocos e o hash do mais antigo, consolida só esse bloco e recalcula as reservas dos outros cinco. O chamador fornece um checkpoint e uma âncora confiáveis na retomada. A janela não comprova passagem de tempo, quórum ou legitimidade dessa âncora.
 
