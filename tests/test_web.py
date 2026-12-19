@@ -137,8 +137,8 @@ def test_scheduled_transfer_moves_to_history(network):
 def test_election_timeline():
     frames = web.election_timeline()
     assert frames[0]["blocks"] == [dict(height=1, turn=1, support=55)]
-    assert frames[5]["checkpoint"] == 0
-    assert frames[5]["blocks"][0] == dict(height=1, turn=6, support=100)
-    assert frames[6]["checkpoint"] == 1 and frames[6]["time"] == 90000
-    assert [block["turn"] for block in frames[6]["blocks"]] == [6, 5, 4, 3, 2, 1]
+    assert frames[3]["checkpoint"] == 0
+    assert frames[3]["blocks"][0] == dict(height=1, turn=4, support=100)
+    assert frames[4]["checkpoint"] == 1 and frames[4]["time"] == 60000
+    assert [block["turn"] for block in frames[4]["blocks"]] == [4, 3, 2, 1]
     assert frames[-1]["checkpoint"] == 7

@@ -31,7 +31,7 @@ Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias,
 
 Em um teste local com 600 pagamentos assinados entre duas contas, 584 couberam em 2.096.108 bytes. A validação do bloco levou 0,51 s. Com um bloco cheio a cada 15 s, seriam 2.336 pagamentos semelhantes por minuto. O laboratório ainda não mede essa vazão em rede.
 
-A 10 Mb/s úteis por conexão, transmitir 2 MiB leva 1,68 s. Somando 0,5 s de latência estimada e 0,51 s de validação por etapa, três enlaces consecutivos levam cerca de 8,1 s. A estimativa não inclui concorrência, retransmissões ou votos. O simulador usa seis turnos de 15 s por padrão. A primeira apuração ocorre aos 90 s e as seguintes a cada 15 s se houver quórum. A rede ainda precisa ser testada com blocos cheios.
+A 10 Mb/s úteis por conexão, transmitir 2 MiB leva 1,68 s. Somando 0,5 s de latência estimada e 0,51 s de validação por etapa, três enlaces consecutivos levam cerca de 8,1 s. A estimativa não inclui concorrência, retransmissões ou votos. O simulador usa quatro turnos de 15 s por padrão. A primeira apuração ocorre aos 60 s e as seguintes a cada 15 s se houver quórum. A rede ainda precisa ser testada com blocos cheios.
 
 ## Contas e pagamentos
 

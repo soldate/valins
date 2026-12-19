@@ -108,7 +108,7 @@ progress::-webkit-progress-value{background:#41804a}
 .trackInfo{margin:20px 0 12px;font-size:14px}
 #viewLabel{color:#556e65}
 #track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
-#track.example{grid-template-columns:repeat(7,minmax(0,1fr))}
+#track.example{grid-template-columns:repeat(5,minmax(0,1fr))}
 .tile{position:relative;border:1px solid #cfded3;display:grid;gap:4px;padding:13px 4px;border-radius:13px;font-size:14px;min-width:0;background:#eff4ee}
 .tile+.tile:before{content:"";position:absolute;top:50%;left:-15px;width:14px;border-top:2px solid #b2c8b6}
 .tile strong{font-size:18px;font-variant-numeric:tabular-nums}

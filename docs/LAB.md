@@ -36,7 +36,7 @@ Na tela principal, escolha **Ao vivo** para ver o último checkpoint, os blocos 
 
 Um pagamento **agendado** ainda está na fila. Durante a **discussão** e a **votação**, o bloco é provisório. **Com quórum** significa que o nó já observou votos suficientes. **Sem quórum** indica que o prazo passou e faltam votos. O saldo muda quando o bloco aparece como **confirmado**. Fases breves podem passar entre consultas.
 
-Escolha **Simular 6 × 15 s** para visualizar os turnos sobrepostos do [simulador](SIMULATION.md). Clique no bloco #1 e acompanhe os turnos. Aos 75 segundos virtuais ele está no sexto turno. Aos 90 segundos entra no checkpoint e o bloco #2 passa ao turno definitivo. Use o controle de tempo para pausar ou rever uma etapa. O exemplo mostra o apoio ao ramo preferido com cinco representantes simulados, sem perda de mensagens. O laboratório ao vivo mantém a rodada de sete segundos por altura. Abrir a simulação não altera a conta nem interrompe os nós.
+Escolha **Simular 4 × 15 s** para visualizar os turnos sobrepostos do [simulador](SIMULATION.md). Clique no bloco #1 e acompanhe os turnos. Aos 45 segundos virtuais ele está no quarto turno. Aos 60 segundos entra no checkpoint e o bloco #2 passa ao turno definitivo. Use o controle de tempo para pausar ou rever uma etapa. O exemplo mostra o apoio ao ramo preferido com cinco representantes simulados, sem perda de mensagens. O laboratório ao vivo mantém a rodada de sete segundos por altura. Abrir a simulação não altera a conta nem interrompe os nós.
 
 ### Acompanhar um bloco
 

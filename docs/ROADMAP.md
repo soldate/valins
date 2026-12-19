@@ -10,7 +10,7 @@ A [v0.12](LAB.md#carteira-no-navegador) acrescenta consulta de saldo e extrato, 
 
 ## Experimento de consenso
 
-Adotamos no simulador [seis turnos de quinze segundos](SIMULATION.md). O simulador separado abre uma altura por turno. O simulador já compara repasse, recuperação de votos atrasados e [turnos fixos de 10 e 15 segundos](SIMULATION.md#comparação-com-turnos-fixos-de-10-e-15-segundos). A preferência é escolher a duração e o número de turnos antes de iniciar a votação, sem prorrogar eleições disputadas. A [divisão 50/50](SIMULATION.md#o-que-a-reconexão-resolve) pode travar o consenso mesmo após a reconexão. Antes de mudar a carteira, avaliar a disputa entre propostas com transações omitidas, o comportamento de representantes desonestos e o custo do repasse com mais nós. A carteira ainda usa a regra anterior.
+Adotamos no simulador [quatro turnos de quinze segundos](SIMULATION.md). O simulador separado abre uma altura por turno. O simulador já compara repasse, recuperação de votos atrasados e [turnos fixos de 10 e 15 segundos](SIMULATION.md#comparação-com-turnos-fixos-de-10-e-15-segundos). A preferência é escolher a duração e o número de turnos antes de iniciar a votação, sem prorrogar eleições disputadas. A [divisão 50/50](SIMULATION.md#o-que-a-reconexão-resolve) pode travar o consenso mesmo após a reconexão. Antes de mudar a carteira, avaliar a disputa entre propostas com transações omitidas, o comportamento de representantes desonestos e o custo do repasse com mais nós. A carteira ainda usa a regra anterior.
 
 ## Próxima etapa — v0.13
 

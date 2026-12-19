@@ -143,7 +143,7 @@ class Network:
 def run(
     case,
     seed,
-    turns=6,
+    turns=4,
     interval=15000,
     delay=500,
     blocks=3,
