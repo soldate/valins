@@ -19,6 +19,10 @@ def main():
     parser.add_argument("--cycle-ms", type=int, default=60000)
     parser.add_argument("--turns", type=int, default=6)
     parser.add_argument("--interval-ms", type=int, default=10000)
+    forwarding = parser.add_mutually_exclusive_group()
+    forwarding.add_argument("--relay", action="store_true")
+    forwarding.add_argument("--relay-final", action="store_true")
+    parser.add_argument("--recovery-turns", type=int, default=0)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--quote-url")
     source.add_argument("--teste-centavos", type=int)
@@ -27,12 +31,15 @@ def main():
         from .elections import report
 
         if (
-            args.turns < 2
+            args.recovery_turns < 0
+            or args.turns < 2
             or args.runs < 1
             or args.max_delay_ms < 0
             or args.interval_ms <= 0
         ):
-            parser.error("turns >= 2, runs >= 1, max-delay-ms >= 0, interval-ms > 0")
+            parser.error(
+                "recovery-turns >= 0, turns >= 2, runs >= 1, max-delay-ms >= 0, interval-ms > 0"
+            )
         return report(args)
     if args.command == "emissao":
         from .issuance import experiment, quote

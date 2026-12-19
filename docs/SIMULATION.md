@@ -24,7 +24,7 @@ valins turnos --runs 1000 --seed 42 --turns 4 --interval-ms 15000
 valins turnos --runs 1000 --seed 42 --turns 3 --interval-ms 20000
 ```
 
-## Resultados
+## Resultados sem repasse nem recuperação
 
 Quantidade de ensaios em que todos os cinco representantes confirmaram os três primeiros blocos dentro dos respectivos prazos. Cada célula representa 1.000 ensaios. A primeira apuração ocorre aos 60 segundos nas três configurações.
 
@@ -36,13 +36,51 @@ Quantidade de ensaios em que todos os cinco representantes confirmaram os três 
 
 Em 6 × 10 s, com até 500 ms de atraso e perda de 20%, o primeiro bloco obteve maioria dos votos emitidos nos 1.000 ensaios. Em 232 deles, pelo menos um nó ativo não reuniu essa maioria até o prazo. O ensaio termina na primeira apuração incompleta. Um atraso local não demonstra uma parada definitiva. Em divisão permanente 55/45, só o lado de 55% confirma. Em 50/50, nenhum lado confirma.
 
+## Repasse e recuperação de votos
+
+Os testes abaixo usam cinco representantes, seis turnos de dez segundos e a mesma maioria absoluta. Os nós fazem a primeira apuração aos 60 segundos virtuais e as duas seguintes aos 70 e 80 segundos. Com quatro turnos extras, o limite do ensaio é 120 segundos. A carteira local continua com o consenso anterior.
+
+```sh
+valins turnos --runs 1000 --seed 42 --recovery-turns 4
+valins turnos --runs 1000 --seed 42 --recovery-turns 4 --relay
+valins turnos --runs 1000 --seed 42 --recovery-turns 4 --relay-final
+```
+
+Para testar atrasos longos, acrescente `--max-delay-ms 12000`. Sem `--recovery-turns`, o ensaio termina na primeira apuração em que algum nó ativo ficou para trás. Com um valor positivo, um nó atrasado pede votos aos pares assim que perde um prazo, inclusive antes do fim dos três blocos. Os turnos extras limitam a observação e não alteram a validade dos votos.
+
+- **Envio direto.** Cada representante envia a própria ponta aos demais.
+- **Repasse.** Quem recebe a primeira cópia diretamente do autor também a envia aos outros pares. Uma cópia encaminhada não gera nova retransmissão. Cada origem conta uma única vez por turno.
+- **Repasse definitivo.** A mesma regra vale a partir do sexto turno. O ganho de tráfego está no aquecimento. Depois, toda ponta contém um voto definitivo.
+- **Recuperação.** O nó sem quórum mantém seu voto original e pede as mensagens ausentes daquele turno. Cada par responde com o que conhecia quando a consulta foi iniciada. Pedidos e respostas também podem atrasar ou se perder. O nó confere cada altura em ordem e pode aplicar vários quóruns já formados na mesma apuração. Os outros nós continuam sem esperar o atrasado.
+
+### Resultados com perda independente de 20% das mensagens
+
+Cada linha reúne 1.000 ensaios. “No prazo” exige os três blocos confirmados por todos os ativos em cada prazo original. A coluna seguinte inclui os que recuperaram o atraso. A média de envios conta tentativas de entrega, incluindo as perdidas, os repasses e os pedidos de recuperação. Não mede bytes ou capacidade real de rede.
+
+| Atraso máximo | Repasse | No prazo | Até 120 s | Envios médios |
+|---|---|---:|---:|---:|
+| 500 ms | Nenhum | 426 | 1.000 | 168,6 |
+| 500 ms | Todos os turnos | 996 | 1.000 | 444,7 |
+| 500 ms | Só definitivos | 996 | 1.000 | 266,9 |
+| 12 s | Nenhum | 84 | 999 | 190,9 |
+| 12 s | Todos os turnos | 612 | 1.000 | 445,9 |
+| 12 s | Só definitivos | 619 | 1.000 | 267,3 |
+
+A pequena diferença entre 612 e 619 não demonstra superioridade. As cópias percorrem links com atrasos e perdas sorteados. Os fluxos de sorteio de envio direto, repasse e recuperação são separados. Quando um nó fica atrasado, a sequência de envios pode mudar.
+
+### O que a reconexão resolve
+
+Em uma divisão 55/45 até a primeira apuração, com atraso de até 500 ms e sem perdas adicionais, dois nós consolidaram o primeiro bloco aos 60 segundos. Aos 70, os outros três recuperaram o primeiro bloco e já tinham votos suficientes para o segundo. Todos fecharam o terceiro aos 80. O ensaio registra atraso no primeiro prazo, embora termine com todos sincronizados.
+
+Em uma divisão 50/50 mantida até o voto definitivo, os dois lados assinaram caminhos diferentes. Mesmo após a reconexão, nenhum reuniu maioria em qualquer dos 1.000 ensaios. Reenviar uma assinatura não muda seu conteúdo. O simulador não autoriza votar de novo nem reduz o quórum.
+
 ## Limites do modelo
 
 O simulador usa pesos fixos de 30, 25, 20, 15 e 10. A cada altura, os dois primeiros preferem a mesma opção para o novo bloco, o terceiro e o quarto preferem outra e o quinto prefere uma terceira. Isso já dá 55% ao candidato inicial em condições normais. Não há uma janela exclusiva para o líder. As preferências iniciais são hipóteses, não medições.
 
 Antes de propor uma ponta, cada nó percorre os ramos a partir do checkpoint, escolhendo o filho com maior apoio em cada bifurcação. Empates usam o menor identificador. Só vale a última ponta recebida de cada representante. Se faltar um descendente, o nó preenche a lacuna com sua própria proposta. Só os votos do turno final contam para a apuração daquela altura, exigindo mais da metade do peso total.
 
-A entrega é direta, com atraso uniforme e perdas independentes. Não há retransmissão, tráfego real, assinatura criptográfica, voto duplo, transações, correção de censura ou recuperação de nós atrasados. O modelo serve para comparar tempos e regras de escolha. A alternativa de 10 segundos requer testar a entrega de votos tardios e a recuperação antes de mudar o consenso em uso.
+Os links têm atraso uniforme e perdas independentes. Não há tráfego real, congestionamento causado pelos próprios repasses, assinatura criptográfica, votos duplos, transações nem correção de censura. O tempo avança por turnos. Recuperar votos de um nó conectado não simula restaurar um servidor que perdeu o disco. Estes resultados não estimam o tempo de funcionamento de uma rede pública.
 
 ## Simulação anterior de uma altura na v0.11.1
 

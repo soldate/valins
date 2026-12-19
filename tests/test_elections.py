@@ -38,3 +38,81 @@ def test_reproducible_late_votes(turns):
         result = run(case, seed, turns, 60000 // turns, 18000)
         assert result.deadlines[0][0] == 60000
         assert result == run(case, seed, turns, 60000 // turns, 18000)
+
+
+@pytest.mark.parametrize("relay", [False, True])
+def test_minority_recovers_without_forcing_majority_to_wait(relay):
+    case = Case("split", split_turns=6)
+    result = run(case, 42, extra=4, relay=relay)
+    assert result.deadlines == ((60000, 2), (70000, 5), (80000, 5))
+    assert result.confirmed_at[:2] == ((60000, 70000, 80000),) * 2
+    assert result.confirmed_at[2:] == ((70000, 70000, 80000),) * 3
+    assert result.repairs > 0
+    assert result.completed(3) and not result.on_time(3)
+
+
+def test_recovery_cannot_create_a_majority_or_bypass_partition():
+    tied = run(
+        Case("tie", weights=(25, 25, 20, 15, 15), split_turns=6),
+        42,
+        extra=4,
+        relay=True,
+    )
+    assert not tied.first_majority and not any(tied.confirmed_at)
+    split = run(Case("permanent", split_turns=12), 42, extra=4, relay=True)
+    assert split.first_majority and split.confirmed_at[2:] == ((), (), ())
+    lost = run(Case("lost", loss=100), 42, extra=4, relay=True)
+    assert lost.first_majority and not any(lost.confirmed_at)
+    assert lost.forwarded == 0 and lost.repairs > 0
+
+
+def test_relay_cost_and_deduplication():
+    base = run(Case("normal"), 42, extra=4)
+    relay = run(Case("normal"), 42, extra=4, relay=True)
+    assert base.on_time(3) and relay.on_time(3)
+    assert base.direct == relay.direct == 160
+    assert base.repairs == relay.repairs == base.forwarded == 0
+    assert 0 < relay.forwarded <= 3 * relay.direct
+    loss = Case("loss", loss=20)
+    assert run(loss, 42, extra=4, relay=True).on_time(3)
+    reduced = run(loss, 42, extra=4)
+    assert not reduced.on_time(3) and reduced.completed(3)
+    assert reduced == run(loss, 42, extra=4)
+
+
+def test_old_votes_do_not_replace_a_newer_tip_or_count_twice():
+    from valins.elections import Network
+
+    net = Network(Case("base"), 42, 10000, 0, True)
+    net.publish(0, 0, (0, 0))
+    net.publish(1, 0, (0,))
+    net.deliver(2)
+    assert net.latest(3, 1) == {0: (0,)}
+    assert net.latest(3, 2) == {0: (0, 0)}
+    assert net.winner(3, (), 1, 51) is None
+    net.publish(3, 1, (0, 1))
+    net.deliver(4)
+    assert net.winner(3, (), 1, 51) is None
+    assert net.winner(3, (), 2, 51) == (0,)
+    assert net.winner(3, (1,), 2, 51) is None
+
+
+def test_recovery_limits_and_deadlines():
+    with pytest.raises(ValueError):
+        run(Case("bad"), 42, extra=-1)
+    for seed in range(15):
+        case = Case("late", loss=20)
+        r = run(case, seed, relay=True, extra=4, delay=15000)
+        for row in r.confirmed_at:
+            assert list(row) == sorted(row)
+            assert all((6 + i) * 10000 <= t <= 120000 for i, t in enumerate(row))
+
+
+def test_final_relay_only_saves_traffic_during_warmup():
+    baseline = run(Case("normal"), 42, blocks=30, delay=0)
+    all_votes = run(Case("normal"), 42, blocks=30, delay=0, relay=True)
+    finals = run(Case("normal"), 42, blocks=30, delay=0, relay_final=True)
+    assert baseline.deadlines == all_votes.deadlines == finals.deadlines
+    # With zero latency the same duplicate suppression occurs on every turn.
+    assert 0 < finals.forwarded < all_votes.forwarded
+    assert all_votes.forwarded * 30 == finals.forwarded * 35

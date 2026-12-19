@@ -75,6 +75,7 @@ docker compose run --rm --build demo
 ## Simular com atrasos sintéticos
 
 ```sh
+docker compose run --rm --build demo valins turnos --runs 100 --seed 42 --relay --recovery-turns 4
 docker compose run --rm --build demo valins simulate --runs 12 --seed 42
 ```
 
