@@ -5,7 +5,7 @@ from dataclasses import replace
 import json
 
 from . import mesh
-from .ledger import Transfer, Identity
+from .ledger import Transfer, Identity, RegisterName
 from .block import Window, state_hash, transition
 from .consensus import Ballot, Context, Evidence
 from .mesh import admit, decode_request, encode_request, pending, prune
@@ -171,11 +171,17 @@ class Pipeline:
             accounts = {a.instance: a for a in w.projected.accounts}
 
             names = {a.identity.name for a in w.projected.accounts}
+            owners = {a.identity.owner for a in w.projected.accounts}
+            supply = w.projected.supply
             eligible = []
             for msg in map(decode_request, pending(self.db)):
                 op = msg.transfer
                 account = accounts.get(op.source)
                 if not account or op.nonce != account.nonce + 1:
+                    continue
+                if isinstance(op, RegisterName) and (
+                    account.identity.name or op.amount > w.view.available(op.source)
+                ):
                     continue
                 if isinstance(op, Transfer):
                     if (
@@ -198,9 +204,14 @@ class Pipeline:
                 if op.source in sources:
                     continue
                 if isinstance(op, Transfer) and isinstance(op.destination, Identity):
-                    if op.destination.name in names:
+                    if op.destination.owner in owners:
                         continue
-                    names.add(op.destination.name)
+                    owners.add(op.destination.owner)
+                if isinstance(op, RegisterName):
+                    if op.name in names or supply <= op.amount:
+                        continue
+                    supply -= op.amount
+                    names.add(op.name)
                 compatible.append(msg)
                 sources.add(op.source)
             candidate, _ = w.pack(compatible)

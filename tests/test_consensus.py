@@ -9,6 +9,7 @@ from valins.ledger import Account, Identity, Checkpoint, Signed, Transfer
 a, sa = keygen()
 b, sb = keygen()
 owner, secret = keygen()
+second_owner, third = keygen()[0], keygen()[0]
 t = Transfer("test", "x", "y", 1, 1, 0)
 payment = Signed(t, sign(secret, t.canonical()))
 
@@ -18,8 +19,8 @@ def setup(balance=5):
         "test",
         (
             Account("x", Identity("@xxxx", owner, a), 3),
-            Account("z", Identity("@zzzz", owner, a), balance - 3),
-            Account("y", Identity("@yyyy", owner, b), 10 - balance),
+            Account("z", Identity("@zzzz", second_owner, a), balance - 3),
+            Account("y", Identity("@yyyy", third, b), 10 - balance),
         ),
     )
     w = Window(cp).append(payment)
@@ -187,7 +188,11 @@ def test_double_signer_can_still_create_two_majorities(j):
     cp = Checkpoint(
         "test",
         tuple(
-            Account(name, Identity("@usr" + name, owner, key), weight)
+            Account(
+                name,
+                Identity("@usr" + name, owner if name == "a" else keygen()[0], key),
+                weight,
+            )
             for name, key, weight in (("a", a, 49), ("b", b, 49), ("c", c, 2))
         ),
     )

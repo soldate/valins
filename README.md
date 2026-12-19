@@ -40,7 +40,7 @@ Com Docker Compose instalado, execute `./lab web` e abra [a carteira local](http
 
 Escolha `@anap`, clique em **Receber** e copie o código. Mude para `@joao`, clique em **Pagar**, cole o código e informe o valor. Confira o destino e aguarde o aviso de confirmação. Em **Caminho dos blocos**, acompanhe o pagamento até o checkpoint ou veja a [simulação de quatro turnos](docs/LAB.md#caminho-dos-blocos). Em **Rede → Acompanhar bloco**, confira os votos de cada nó. O pagamento aparecerá no extrato das duas contas.
 
-Qualquer pessoa com acesso ao painel pode usar as quatro contas de demonstração. As carteiras individuais exigem [assinatura no terminal](docs/LAB.md#carteira-no-navegador). Encerre a rede e a interface com `./lab down`.
+Qualquer pessoa com acesso ao painel pode usar as quatro contas de demonstração. Em **Criar ou abrir carteira pessoal**, escolha uma senha e guarde o arquivo baixado. Escolha seu representante e compartilhe o código de recebimento. O primeiro depósito cria a conta sem nome. Se quiser, clique em **Comprar nome** para registrar seu próprio apelido por 1 valim. [Veja o passo a passo](docs/LAB.md#carteira-no-navegador). Encerre a rede e a interface com `./lab down`.
 
 ## Crie sua carteira de teste
 
@@ -48,14 +48,18 @@ Com Docker Compose instalado, execute `./lab up` e depois `./lab criar`. Escolha
 
 ```sh
 ./lab backup ID "$HOME/maria.valins"
-./lab abrir @joao @maria 10 n2 ID
+./lab receber ID n2
+# Copie o código completo que começa por valins1: e substitua CODIGO
+./lab pagar @joao CODIGO 10
+# Após o depósito, substitua ENDERECO pelo endereço público que começa por v
+./lab nome ENDERECO @maria
 ```
 
-O primeiro depósito transfere 10 valins fictícios de João para Maria. Quando a rede confirmar a abertura, consulte `./lab extrato @maria`. Guarde o arquivo e a senha separadamente. Veja [como restaurar a carteira](docs/LAB.md#carteira-individual).
+O depósito abre a conta sem nome. O registro opcional queima 1 valim e deixa 9 na conta. Quando a rede confirmar a compra, consulte `./lab extrato @maria`. Guarde o arquivo e a senha separadamente. Veja [como restaurar a carteira](docs/LAB.md#carteira-individual).
 
 ## Teste um pagamento no terminal
 
-A versão 0.13.3 roda quatro nós locais com Docker Compose. Os nós [se conectam diretamente por WSS](docs/PEERS.md), trocam avisos e baixam lotes binários por HTTPS. Cada nó verifica as assinaturas dos demais. Use apenas os saldos fictícios do laboratório.
+A versão 0.14.0 roda quatro nós locais com Docker Compose. Os nós [se conectam diretamente por WSS](docs/PEERS.md), trocam avisos e baixam lotes binários por HTTPS. Cada nó verifica as assinaturas dos demais. Use apenas os saldos fictícios do laboratório.
 
 ```sh
 ./lab up
@@ -66,7 +70,7 @@ A versão 0.13.3 roda quatro nós locais com Docker Compose. Os nós [se conecta
 ./lab status
 ```
 
-O envio assina o pedido. Aguarde a confirmação antes de enviar outro pela mesma conta. A altura indicada é uma estimativa. Os saldos aparecem em centavos. Pagar todo o saldo encerra a conta. Para trocar de representante use `./lab trocar @joao n2`. Encerre com `./lab down` para preservar o histórico.
+O envio assina o pedido. Aguarde a confirmação antes de enviar outro pela mesma conta. A altura indicada é uma estimativa. Os saldos aparecem em centavos. Ao zerar, a conta permanece por cerca de um dia sem nome ou um ano com nome. Para trocar de representante use `./lab trocar @joao n2`. Encerre com `./lab down` para preservar o histórico.
 
 Veja o [manual do laboratório](docs/LAB.md), a [proposta completa](README-SISTEMA.md), a [especificação](docs/SPECIFICATION.md) e o [guia do operador](docs/OPERADOR.md).
 

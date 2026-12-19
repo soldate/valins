@@ -17,6 +17,8 @@ def _binary_fields(row):
         return (6,)
     if row[0] == "CREATE" and len(row) == 10:
         return (3, 4, 8, 9)
+    if row[0] == "REGISTER_NAME" and len(row) == 6:
+        return (5,)
     if len(row) == 5:
         return (1, 4)
     raise ValueError("invalid operation")

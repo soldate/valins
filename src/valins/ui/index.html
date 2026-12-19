@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valins · Carteira local</title>
 <link rel="stylesheet" href="/style.css">
+<script src="/personal.js" defer></script>
 <script src="/app.js" defer></script>
 <script src="/chain.js" defer></script>
 </head>
@@ -15,6 +16,27 @@
 </div></header>
 <main class="wrap">
 <div class="line intro"><h1>Minha carteira</h1><label><span class="sr">Conta</span><select id="account" disabled><option>Conectando…</option></select></label></div>
+<details class="personal">
+<summary>Criar ou abrir carteira pessoal</summary>
+<p>Crie sua chave grátis neste navegador. Guarde o arquivo criptografado e a senha separadamente. Sem eles, você perde o acesso ao saldo de teste.</p>
+<form id="unlock">
+<label>Arquivo do navegador para reabrir (deixe vazio para criar)<input type="file" id="backupFile" accept=".valins"></label>
+<label>Senha de pelo menos 12 caracteres<input required minlength="12" type="password" id="password" autocomplete="new-password"></label>
+<label id="repeatLabel">Repita a senha<input type="password" id="repeat" autocomplete="new-password"></label>
+<button id="openWallet">Criar e baixar carteira</button>
+</form>
+<div id="opened" hidden>
+<p id="address"></p>
+<label>Representante <select id="bank"></select></label>
+<button id="firstCode">Copiar código de recebimento</button>
+<button id="changeBank" hidden>Trocar representante</button>
+<button id="lockWallet" class="plain">Bloquear</button>
+<p>Envie o código completo a quem vai pagar. A primeira confirmação cria a conta. Para trocar de representante depois, selecione sua conta e confirme a troca.</p>
+</div>
+<p id="walletError" role="alert"></p>
+</details>
+<p id="expiry" hidden></p>
+<button id="register" hidden>Comprar nome · 1 valim</button>
 <p id="warning" role="alert" hidden></p>
 <p id="notice" role="status" hidden></p>
 <div class="panels">
@@ -61,8 +83,13 @@
 <label>Valor em valins<input id="value" inputmode="decimal" placeholder="0,00" autocomplete="off" required></label>
 <button>Revisar pagamento</button>
 </form>
+<form id="naming" hidden>
+<label>Seu nome na rede<input id="alias" placeholder="@maria" required maxlength="13" autocomplete="off"></label>
+<p>Use 4 a 12 letras minúsculas ou números, começando por letra. Cada conta pode ter um único nome.</p>
+<button>Revisar compra</button>
+</form>
 <div id="review" hidden>
-<p id="summary"></p><p id="detail"></p><p id="closing" hidden>Enviar o saldo inteiro encerra a sua conta.</p>
+<p id="summary"></p><p id="detail"></p><p id="closing" hidden>Com saldo zero, a conta expira após cerca de um dia sem nome ou um ano com nome. Um novo crédito interrompe o prazo.</p>
 <button id="confirm">Confirmar pagamento</button>
 <button id="back" class="plain">Editar</button>
 </div>

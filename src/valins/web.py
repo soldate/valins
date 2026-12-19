@@ -13,13 +13,14 @@ import qrcode
 from qrcode.image.svg import SvgPathImage
 
 from . import elections, lab, wallet
-from .ledger import ChangeRepresentative, Identity
+from .ledger import ChangeRepresentative, Identity, RegisterName
 
 ROOT = Path("/")
 HOST = "127.0.0.1:8787"
 TOKEN = secrets.token_hex(32)
 ASSETS = {
     "/": ("index.html", "text/html"),
+    "/personal.js": ("personal.js", "text/javascript"),
     "/app.js": ("app.js", "text/javascript"),
     "/chain.js": ("chain.js", "text/javascript"),
     "/blocks.js": ("blocks.js", "text/javascript"),
@@ -32,7 +33,7 @@ def identity(a):
 
 
 def request_code(account):
-    return f"valins:{account.identity.name}:{identity(account)}"
+    return f"valins:{account.identity.handle}:{identity(account)}"
 
 
 def qr(account):
@@ -42,18 +43,20 @@ def qr(account):
 
 
 def event_view(height, cp, op):
-    names = {a.instance: a.identity.name for a in cp.accounts}
+    names = {a.instance: a.identity.handle for a in cp.accounts}
     event = dict(
         id=op.digest(), height=height, source=op.source, sender=names[op.source]
     )
-    if isinstance(op, ChangeRepresentative):
+    if isinstance(op, RegisterName):
+        event.update(registration=op.name, amount=str(op.amount))
+    elif isinstance(op, ChangeRepresentative):
         event["change"] = True
     else:
         dest = op.destination
         creating = isinstance(dest, Identity)
         event.update(
             destination=op.digest() if creating else dest,
-            receiver=dest.name if creating else names[dest],
+            receiver=dest.handle if creating else names[dest],
             amount=str(op.amount),
         )
     return event
@@ -71,14 +74,17 @@ def snapshot(root, status):
     cp = lab.checked_ledger(root, status, history)
     accounts = {}
     for a in cp.accounts:
-        accounts[a.identity.name] = dict(
+        accounts[a.identity.handle] = dict(
             id=identity(a),
             instance=a.instance,
+            address=a.identity.address,
+            nonce=str(a.nonce),
+            expires=a.expires,
             wallet=wallet.fingerprint(a.identity.owner)[:12],
             code=request_code(a),
             balance=str(a.balance),
-            node=status["representatives"][a.identity.name],
-            alert=status["alerts"].get(a.identity.name),
+            node=status["representatives"][a.identity.handle],
+            alert=status["alerts"].get(a.identity.handle),
             demo=a.instance in lab.NAMES,
         )
     events = [
@@ -113,6 +119,10 @@ def snapshot(root, status):
         block=status.get("block"),
         last_block=status.get("last_block"),
         accounts=accounts,
+        nodes={
+            a.instance: a.identity.node.hex()
+            for a in lab.genesis(root).checkpoint.accounts
+        },
         events=events,
         pending=pending,
         candidates=status.get("candidates", 1),
@@ -137,39 +147,73 @@ def snapshot(root, status):
 
 def submit(root, data, *, terminal=False):
     status = lab.latest_status()
-    if (
-        not isinstance(data, dict)
-        or set(data) != {"source", "target", "ledger", "value"}
-        or not all(type(x) == str for x in data.values())
-    ):
+    if not isinstance(data, dict):
+        raise ValueError("Pedido inválido.")
+    register = data.get("action") == "register"
+    change = data.get("action") == "change"
+    required = {
+        "source",
+        "target",
+        "ledger",
+        "action" if register or change else "value",
+    }
+    signed = "signature" in data
+    if signed:
+        required.update(("at", "signature"))
+    if set(data) != required or not all(type(x) == str for x in data.values()):
         raise ValueError("Pedido inválido.")
     if not status["ledger"] or data["ledger"] != status["ledger"]:
-        raise ValueError("Os dados da conta mudaram. Confira o pagamento novamente.")
+        raise ValueError("Os dados da conta mudaram. Confira novamente.")
     if status["warning"] or not status["height"]:
         raise ValueError("Aguarde a rede voltar a confirmar blocos.")
     cp = lab.checked_ledger(root, status)
     payer = cp.resolve(data["source"])
-    dest = cp.resolve(data["target"])
-    amount = lab.cents(data["value"])
-    if payer == dest or amount > payer.balance:
-        raise ValueError("Destino inválido ou saldo insuficiente.")
-    if payer.instance not in lab.NAMES and not terminal:
+    target = data["target"]
+    if change:
+        if (
+            target not in lab.NAMES
+            or status["representatives"][payer.identity.handle] == target
+        ):
+            raise ValueError("Escolha outro representante.")
+        description = f"Mudar representante para {target}"
+        amount = 0
+    elif register:
+        RegisterName(cp.network, payer.instance, target, payer.nonce + 1, 0).canonical()
+        if payer.identity.name or any(a.identity.name == target for a in cp.accounts):
+            raise ValueError("Nome em uso ou conta já nomeada.")
+        amount = RegisterName.amount
+        description = f"Registrar {target} e queimar 1 valim"
+    else:
+        dest = (
+            wallet.read_code(target)[0]
+            if target.startswith("valins1:")
+            else cp.resolve(target).identity
+        )
+        amount = lab.cents(data["value"])
+        if payer.identity.owner == dest.owner:
+            raise ValueError("Destino inválido.")
+        description = f"{amount//100},{amount%100:02d} valins → {dest.handle} | carteira {dest.address}"
+    if amount > payer.balance:
+        raise ValueError("Saldo insuficiente.")
+    if payer.instance not in lab.NAMES and not terminal and not signed:
         token = base64.urlsafe_b64encode(json.dumps(data).encode()).decode()
         return {"command": "./lab assinar " + token}
     if terminal:
-        print(
-            f"{payer.identity.name} → {dest.identity.name} | {amount//100},{amount%100:02d} valins | carteira {wallet.fingerprint(dest.identity.owner)[:12]}"
-        )
-        if amount == payer.balance:
-            print("Este pagamento encerra sua conta.")
+        print(payer.identity.handle, description)
+        if amount and amount == payer.balance:
+            print("O saldo ficará zerado e o prazo de remoção começará.")
         if input("Assinar? [s/N] ").lower() != "s":
             raise ValueError("Cancelado.")
     height = lab.schedule(
         root,
         data["source"],
-        data["target"],
+        target,
         status,
-        data["value"],
+        data.get("value"),
+        register=register,
+        authorization=(
+            (int(data["at"]), bytes.fromhex(data["signature"])) if signed else None
+        ),
         refresh=lab.latest_status,
         receipt_requested=True,
     )
@@ -239,7 +283,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 2048:
+            if not 0 < size <= 22000:
                 raise ValueError("Tamanho inválido.")
             self.send(submit(ROOT, json.loads(self.rfile.read(size))))
         except FileExistsError:

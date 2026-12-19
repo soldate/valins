@@ -13,14 +13,14 @@ compose_lab() {
     fi
 }
 case "${1:-up}" in
-    web|assinar|criar|conferir|carteiras|abrir|backup|restaurar|extrato)
+    web|assinar|criar|conferir|carteiras|receber|nome|backup|restaurar|extrato)
         [ "${VALINS_MONETARY:-0}" != 1 ] || { echo "Use o laboratório padrão." >&2; exit 1; } ;;
 esac
 case "${1:-up}" in
-    criar|conferir|carteiras|abrir|extrato)
+    criar|conferir|carteiras|receber|nome|extrato)
         case "$1:$#" in
-            criar:1|carteiras:1|conferir:2|abrir:6|extrato:2) wallet_command "$@" ;;
-            *) echo "Uso: ./lab criar | carteiras | conferir ID | abrir @joao @maria 10 n2 ID | extrato @maria" >&2; exit 1 ;;
+            criar:1|carteiras:1|conferir:2|receber:3|nome:3|extrato:2) wallet_command "$@" ;;
+            *) echo "Uso: ./lab criar | carteiras | conferir ID | receber ID n2 | nome ENDEREÇO @maria | extrato @maria" >&2; exit 1 ;;
         esac ;;
     backup)
         [ "$#" = 3 ] || { echo "Uso: ./lab backup ID arquivo.valins" >&2; exit 1; }
@@ -59,5 +59,5 @@ case "${1:-up}" in
     logs) compose_lab logs -f --tail 2 ;;
     stop|start) shift_command=$1; shift; compose_lab "$shift_command" "$@" ;;
     down) compose_lab --profile web down -t 2 ;;
-    *) echo "Uso: ./lab [up|web|assinar|status|criar|carteiras|conferir|backup|restaurar|abrir|extrato|pagar @joao @anap 12,50|trocar @joao n2|stats|logs|stop n4|start n4|down]" >&2; exit 1 ;;
+    *) echo "Uso: ./lab [up|web|assinar|status|criar|carteiras|conferir|backup|restaurar|receber|nome|extrato|pagar @joao @anap 12,50|trocar @joao n2|stats|logs|stop n4|start n4|down]" >&2; exit 1 ;;
 esac

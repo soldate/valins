@@ -12,17 +12,19 @@ SHA-384 esperado em hexadecimal
 291e5a41128eabdec554fe30cfa408d1775250b118e48730d66304939e4f90b440c30445907d054b10725db6d3985152
 ```
 
-Na criação, substituir o destino por `["CREATE",nome,chaveDoTitular,chaveDoNo]`, com chaves públicas em hexadecimal minúsculo. O nó assina os bytes ASCII de `VALINS/1/ACCEPT/` concatenados à mensagem canônica. O hash da mensagem, sem assinaturas, identifica a nova instância. Rede e instâncias usam de 1 a 128 caracteres de `[a-z0-9._-]`. O nome global segue `@[a-z][a-z0-9]{3,11}`, com 4 a 12 caracteres além do @. Resolva o nome na instância vigente antes de assinar.
+Na criação, substituir o destino por `["CREATE","",chaveDoTitular,chaveDoNo]`, com chaves públicas em hexadecimal minúsculo. O titular de destino assina `["VALINS","1","RECEIVE",rede,chaveDoTitular,chaveDoNo]`. O código `valins1:` carrega em Base64 URL a concatenação binária das duas chaves públicas ML-DSA-65 e dessa assinatura. O nó assina os bytes ASCII de `VALINS/1/ACCEPT/` concatenados à mensagem canônica. O campo de aceite concatena a assinatura de recebimento e a do nó, nessa ordem. O hash da mensagem, sem assinaturas, identifica a nova instância. Rede e instâncias usam de 1 a 128 caracteres de `[a-z0-9._-]`. O nome global segue `@[a-z][a-z0-9]{3,11}`, com 4 a 12 caracteres além do @. Resolva o nome na instância vigente antes de assinar.
+
+O endereço estável é `v` seguido de SHA-256 hexadecimal da chave pública. Para adquirir um nome, o titular assina `["VALINS","1","REGISTER_NAME",rede,instancia,nome,"100",nonce,horarioMs]`. A operação reserva 100 centavos do saldo consolidado e reduz a oferta na confirmação. Preserva-se a condição de oferta positiva necessária à votação.
 
 Para trocar o representante, o titular assina o JSON compacto ASCII `["VALINS","1","CHANGE_REPRESENTATIVE",rede,instancia,chaveDoNovoNo,nonce,horarioMs]`. Os campos são strings, com chave pública em hexadecimal minúsculo e números decimais. A operação consome o próximo nonce da conta sem reservar saldo. Dispensa assinatura de ambos os nós.
 
-O chamador fornece uma proposta já ordenada. Cada nonce avança exatamente uma unidade por origem. Somente contas do checkpoint inicial podem enviar ou receber créditos comuns. Uma criação recebe apenas a transferência de abertura nesse lote. Ao consolidar o lote inteiro, remover saldos zerados. Descartar uma proposta significa reconstruir a visão a partir do mesmo checkpoint com as mensagens remanescentes válidas. Na janela provisória, aplicam-se também as regras abaixo.
+O chamador fornece uma proposta já ordenada. Cada nonce avança exatamente uma unidade por origem. Somente contas do checkpoint inicial podem enviar ou receber créditos comuns. Uma criação recebe apenas a transferência de abertura nesse lote. Ao fechar uma altura, registrar o início do saldo zero e remover a conta somente no fim do prazo de 5.760 alturas, ou 2.102.400 se nomeada. O cálculo usa o saldo após as operações da altura. Descartar uma proposta significa reconstruir a visão a partir do mesmo checkpoint com as mensagens remanescentes válidas. Na janela provisória, aplicam-se também as regras abaixo.
 
 ## Blocos locais da v0.2
 
 Cada hash é SHA-384 hexadecimal minúsculo sobre um array JSON compacto ASCII com prefixo `["VALINS","1",tipo,...]`. A versão do formato é independente da versão do programa.
 
-- `STATE` recebe rede e lista de contas ordenada por instância. Cada linha contém instância, nome, chave do titular, chave do nó, saldo, nonce e altura da última atividade, todos como strings nos formatos acima.
+- `STATE` recebe rede e lista de contas ordenada por instância. Cada linha contém instância, nome, chave do titular, chave do nó, saldo, nonce e altura da última atividade, todos como strings nos formatos acima. Para contas zeradas, acrescentar a altura inicial do saldo zero como última string.
 - `GENESIS` recebe o hash do estado inicial. É a referência anterior ao bloco 1.
 - `BLOCK` recebe rede, altura decimal como string, hash anterior, lista de hashes de transferências e hash do estado projetado após o bloco. A ordem crescente usa horário e depois hash de transferência. As assinaturas são verificadas separadamente para que reassinar não altere a identidade do bloco.
 

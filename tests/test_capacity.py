@@ -10,10 +10,10 @@ from valins.pipeline import INTERVAL, Pipeline
 
 def test_full_signed_block_and_overflow():
     node, secret = lab.keygen()
-    owner, key = lab.keygen()
+    keys = [lab.keygen() for _ in range(601)]
     # Different balances make the expected cut independent of tie-breaking.
     accounts = tuple(
-        lab.Account(f"{i:096x}", lab.Identity(f"@user{i}", owner, node), 10000 + i)
+        lab.Account(f"{i:096x}", lab.Identity(f"@user{i}", keys[i][0], node), 10000 + i)
         for i in range(601)
     )
     cp = lab.Checkpoint("lab", accounts)
@@ -30,7 +30,7 @@ def test_full_signed_block_and_overflow():
             op = lab.Transfer(
                 "lab", a.instance, accounts[0].instance, 1, 1, 1800000000000 + i
             )
-            signed = lab.Signed(op, lab.sign(key, op.canonical()))
+            signed = lab.Signed(op, lab.sign(keys[i][1], op.canonical()))
             mesh.admit(local.db, cp, mesh.encode_request(signed), local.registry, 2)
         election = local.open()
         election.publish(journal, node, secret)

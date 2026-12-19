@@ -143,3 +143,12 @@ progress::-webkit-progress-value{background:#41804a}
 #inspection{padding:12px;font-size:14px}#unpin{font-size:12px;padding:5px}
 #player{padding:10px}.trackInfo{font-size:13px}
 }
+.personal{background:#e7f1e3;padding:16px 20px;margin:16px 0;border-radius:16px}
+.personal summary{cursor:pointer;font-weight:650}
+.personal p,.personal label{display:block;margin:12px 0}
+.personal [hidden]{display:none}
+.personal input{display:block;width:min(100%,450px);margin-top:4px}
+.personal button,#register{margin:4px 0 12px}
+#address,.entry strong,#movement,#operations{overflow-wrap:anywhere}
+#expiry,.changed,#walletError{color:#90341d;font-weight:650}
+.intro label{min-width:0}

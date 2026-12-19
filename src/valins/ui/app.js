@@ -25,7 +25,7 @@ function history() {
     row.innerHTML = '<span class="icon" aria-hidden="true"></span><div><strong></strong><small></small></div><b></b>';
     row.querySelector('span').textContent = e.change ? '⇄' : incoming ? '↙' : '↗';
     row.querySelector('strong').textContent = e.change ? 'Troca de representante' :
-      incoming ? 'Recebido de ' + e.sender : 'Enviado para ' + e.receiver;
+      e.registration ? 'Registro de ' + e.registration : incoming ? 'Recebido de ' + e.sender : 'Enviado para ' + e.receiver;
     const link = document.createElement('button');
     link.className = 'blockLink';
     link.textContent = 'Bloco ' + e.height + ' · Confirmado ↗';
@@ -54,12 +54,21 @@ function render() {
   message('warning', online ? [stalled,a.alert].filter(Boolean).join(' ') : 'Sem conexão com os nós. Os dados exibidos podem estar desatualizados.');
   $('pay').disabled = $('confirm').disabled = !online || sending || !!state.warning || state.queued.some(e => e.source === a.instance) || !state.height;
   $('receive').disabled = !online;
+  $('register').hidden = current.startsWith('@');
+  $('changeBank').hidden = !personal.owns(a);
+  $('changeBank').disabled = $('pay').disabled;
+  $('register').disabled = $('pay').disabled || BigInt(a.balance)<100n;
+  message('expiry',a.expires ? 'Saldo zero. Receba antes do bloco ' + a.expires + ' para manter a conta.' : '');
+  if (a.balance==='0') $('pay').disabled=true;
   const found = submitted && state.events.find(e => e.id === submitted.id);
   const waiting = state.queued.find(e => e.source === a.instance);
-  if (found && found.source === a.instance && !waiting) {
-    message('notice', 'Pagamento confirmado no bloco ' + found.height + '.');
+  if(submitted && submitted.from===a.instance && !found && !waiting && submitted.height && state.height>=submitted.height){
+    submitted=null;
+    message('notice','Operação ausente do bloco previsto. Confira o extrato antes de tentar novamente.');
+  } else if (found && found.source === a.instance && !waiting) {
+    message('notice', 'Operação confirmada no bloco ' + found.height + '.');
   } else if (waiting) {
-    message('notice', 'Pagamento pendente. Bloco previsto #' + waiting.height + '. A altura pode mudar.');
+    message('notice', 'Operação pendente. Bloco previsto #' + waiting.height + '. A altura pode mudar.');
   } else if (submitted?.from === a.instance) {
     message('notice', 'Pedido enviado. Aguarde a propagação e confira o extrato antes de repetir.');
     $('pay').disabled = true;
@@ -77,8 +86,10 @@ async function refresh() {
     const next = await res.json();
     const names = Object.keys(next.accounts).sort();
     if (!state || names.join() !== Object.keys(state.accounts).sort().join()) {
-      $('account').replaceChildren(...names.map(name => new Option(name,name)));
-      $('account').value = names.includes(current) ? current : names.includes('@joao') ? '@joao' : names[0];
+      const previous = account()?.instance;
+      const same = names.find(n => next.accounts[n].instance === previous);
+      $('account').replaceChildren(...names.map(name => new Option(label(name),name)));
+      $('account').value = same || (names.includes('@joao') ? '@joao' : names[0]);
     }
     if (state && accountChanged(next)) $('dialog').close();
     state = next;
@@ -98,7 +109,7 @@ function accountChanged(next) {
   return state.accounts[current]?.id !== next.accounts[current]?.id;
 }
 function panel(id, title) {
-  for (const name of ['form','review','share']) $(name).hidden = name !== id;
+  for (const name of ['form','review','share','naming']) $(name).hidden = name !== id;
   $('title').textContent = title;
   message('error','');
   if (!$('dialog').open) $('dialog').showModal();
@@ -108,46 +119,56 @@ $('filter').onchange = history;
 $('close').onclick = () => $('dialog').close();
 $('pay').onclick = () => {
   $('form').reset();
-  $('contacts').replaceChildren(...Object.keys(state.accounts).filter(n => n !== current).map(n => new Option(n,n)));
-  panel('form','Pagar com ' + current);
+  $('contacts').replaceChildren(...Object.keys(state.accounts).filter(n => n !== current).map(n => new Option(label(n),n)));
+  panel('form','Pagar com ' + label(current));
   $('target').focus();
 };
-$('back').onclick = () => panel('form','Pagar com ' + current);
+$('back').onclick = () => review.action==='change' ? $('dialog').close() : review.action ? panel('naming','Comprar nome') : panel('form','Pagar com ' + label(current));
 $('form').onsubmit = e => {
   e.preventDefault();
   const raw = $('target').value.trim();
-  const target = raw.startsWith('valins:') ? raw.split(':')[1] : raw;
-  const dest = state.accounts[target];
-  if (!target.startsWith('@') || !dest || target === current) return message('error','Escolha outra conta ativa.');
-  if (raw !== target && dest.code !== raw) return message('error','O código não corresponde à conta atual. Peça um novo código.');
+  let dest;
+  try { dest = personal.destination(raw,state); }
+  catch { return message('error','Confira o código completo, nome ou endereço do destinatário.'); }
+  const target = dest.target;
+  if (dest.address===account().address) return message('error','Escolha outra conta.');
+  let previous;
+  try { if(target.startsWith('@')) previous=localStorage.getItem('valins:contact:'+target); }
+  catch { /* The address remains visible if storage is disabled. */ }
+  const changed = previous && previous !== dest.address;
   const value = $('value').value.trim();
   if (!/^[0-9]{1,17}([,.][0-9]{1,2})?$/.test(value)) return message('error','Informe um valor como 12,50.');
   const [whole, fraction=''] = value.split(/[,.]/);
   const amount = BigInt(whole)*100n + BigInt(fraction.padEnd(2,'0'));
   if (!amount || amount > BigInt(account().balance)) return message('error','Valor zero ou saldo insuficiente.');
   review = {source:current,target,value,ledger:state.ledger};
-  $('summary').textContent = fmt(amount) + (amount === 100n ? ' valim' : ' valins') + ' para ' + target;
-  $('detail').textContent = 'De ' + current + ' · Sem tarifa. Confira a carteira de destino ' + dest.wallet + '.';
+  $('summary').textContent = fmt(amount) + (amount === 100n ? ' valim' : ' valins') + ' para ' + (dest.create ? 'nova conta' : label(target));
+  $('detail').textContent = (changed ? 'ATENÇÃO! O titular desse nome mudou. Confira antes de pagar. ' : '') + 'Confira o endereço de destino ' + dest.address;
+  $('detail').classList.toggle('changed',!!changed);
   $('closing').hidden = String(amount) !== account().balance;
-  $('confirm').textContent = account().demo ? 'Confirmar pagamento' : 'Preparar assinatura';
+  $('confirm').textContent = account().demo || personal.owns(account()) ? 'Confirmar pagamento' : 'Preparar assinatura';
   panel('review','Confira os dados');
 };
 $('confirm').onclick = async () => {
   if (sending) return;
   if (review.ledger !== state.ledger) return message('error','Os saldos ou as contas mudaram. Revise novamente.');
-  const from = account().instance, to = state.accounts[review.target].instance;
-  const [whole, fraction=''] = review.value.split(/[,.]/);
+  const from = account().instance;
+  const [whole, fraction=''] = (review.value || "1").split(/[,.]/);
   const amount = String(BigInt(whole)*100n + BigInt(fraction.padEnd(2,'0')));
+  const request = personal.owns(account()) ? personal.authorize(review,account(),amount,state) : review;
+  const contact = !review.action && state.accounts[review.target];
   sending = true;
   $('confirm').disabled = $('back').disabled = true;
   try {
-    const res = await fetch('/pay',{method:'POST',headers:{'Content-Type':'application/json','X-Valins':state.token},body:JSON.stringify(review)});
+    const res = await fetch('/pay',{method:'POST',headers:{'Content-Type':'application/json','X-Valins':state.token},body:JSON.stringify(request)});
     const result = await res.json();
     if (!res.ok) return message('error',result.error);
     if (result.command) {
       share('Assine no terminal','Na pasta do projeto, execute o comando abaixo. Confira o destino e o valor antes de digitar a senha no terminal.',result.command);
     } else {
-      submitted = {id:result.id,from};
+      try { if (contact && review.target.startsWith('@')) localStorage.setItem('valins:contact:'+review.target,contact.address); }
+      catch { /* A storage error cannot undo submission. */ }
+      submitted = {id:result.id,height:result.height,from};
       state.pending = [result.height];
       $('dialog').close();
     }
@@ -159,17 +180,82 @@ $('confirm').onclick = async () => {
     render();
   }
 };
-function share(title,instruction,code,qr=false) {
+function share(title,instruction,code,qr=false,copyLabel='Copiar comando') {
   $('instruction').textContent = instruction;
   $('code').value = code;
   $('qr').hidden = !qr;
   if (qr) $('qr').src = '/qr?name=' + encodeURIComponent(current) + '&code=' + encodeURIComponent(code);
-  $('copy').textContent = qr ? 'Copiar código' : 'Copiar comando';
+  $('copy').textContent = qr ? 'Copiar código' : copyLabel;
   panel('share', title);
 }
-$('receive').onclick = () => share('Receber em ' + current,'Compartilhe o QR Code ou cole o código no campo de destinatário da carteira Valins.',account().code,true);
+$('receive').onclick = () => share('Receber em ' + label(current),'Compartilhe o QR Code ou cole o código no campo de destinatário da carteira Valins.',account().code,true);
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText($('code').value); $('copy').textContent = 'Copiado'; }
   catch { $('code').select(); message('error','Selecione e copie o texto acima.'); }
 };
+function label(name) { return name.startsWith('@') ? name : name.slice(0,9)+'…'+name.slice(-6); }
+$('changeBank').onclick=()=>{
+  const target=$('bank').value;
+  if(target===account().node) return message('walletError','Escolha outro representante.');
+  message('walletError','');
+  review={source:current,target,action:'change',ledger:state.ledger};
+  $('summary').textContent='Mudar o representante de '+label(current)+' para '+target;
+  $('detail').classList.remove('changed');
+  $('detail').textContent='O novo representante votará com o peso do seu saldo após a confirmação.';
+  $('closing').hidden=true;
+  $('confirm').textContent='Confirmar troca';
+  panel('review','Trocar representante');
+};
+$('register').onclick = () => panel('naming','Comprar nome');
+$('naming').onsubmit = e => {
+  e.preventDefault();
+  const target = $('alias').value.trim();
+  if(!/^@[a-z][a-z0-9]{3,11}$/.test(target) || state.accounts[target]) return message('error','Nome inválido ou ocupado.');
+  review={source:current,target,action:'register',ledger:state.ledger};
+  $('summary').textContent='Registrar '+target+' por 1 valim';
+  $('detail').classList.remove('changed');
+  $('detail').textContent='O registro é único. Ao confirmar o bloco, 1 valim sai de circulação. Se o registro falhar, o saldo não muda.';
+  $('closing').hidden=account().balance!=='100';
+  $('confirm').textContent=personal.owns(account()) ? 'Comprar e queimar 1 valim' : 'Preparar assinatura';
+  panel('review','Confira seu nome');
+};
+$('backupFile').onchange = () => {
+  const restore=!!$('backupFile').files.length;
+  $('repeatLabel').hidden=restore;
+  $('openWallet').textContent=restore ? 'Abrir carteira' : 'Criar e baixar carteira';
+};
+$('unlock').onsubmit = async e => {
+  e.preventDefault();
+  const password=$('password').value,file=$('backupFile').files[0];
+  if (!file && password!==$('repeat').value) return message('walletError','As senhas são diferentes.');
+  if (!state || !online) return message('walletError','Aguarde a conexão com o laboratório.');
+  $('openWallet').disabled=true;
+  try {
+    const {address,backup}=await personal.open(password,file);
+    if(backup){
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(backup);
+      link.download='carteira-'+address.slice(1,13)+'.valins';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    }
+    $('address').textContent='Endereço · '+address;
+    $('bank').replaceChildren(...Object.keys(state.nodes).map(n=>new Option(n,n)));
+    $('opened').hidden=false;
+    $('unlock').hidden=true;
+    const found=Object.keys(state.accounts).find(n=>personal.owns(state.accounts[n]));
+    if(found) { $('account').value=found; $('bank').value=state.accounts[found].node; render(); }
+    message('walletError','');
+  } catch(err){message('walletError',err.message);}
+  finally { $('password').value=$('repeat').value=''; $('openWallet').disabled=false; }
+};
+$('lockWallet').onclick=()=>{
+  personal.lock();
+  $('opened').hidden=true;
+  $('unlock').hidden=false;
+  $('address').textContent='';
+  $('unlock').reset();
+  $('backupFile').onchange();
+};
+$('firstCode').onclick=()=>share('Primeiro recebimento','Copie o código completo. Ele inclui sua chave pública e a escolha assinada do representante.',personal.receive(state.nodes[$('bank').value]),false,'Copiar código');
 refresh();

@@ -2,7 +2,7 @@
 
 Queremos preservar a experiência de pagar com dinheiro estatal pelo Pix e mudar duas coisas na moeda que usamos para pagar. A primeira é **quem se beneficia da criação de dinheiro novo**. A segunda é quanto poder se concentra nas mãos de quem opera o sistema.
 
-Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.13 e os testes da primeira entrega. O [laboratório local](docs/LAB.md) permite criar carteiras e abrir contas pelo terminal, consultar o extrato e preparar pagamentos pelo navegador. O nó público é uma etapa futura.
+Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.14 e os testes da primeira entrega. O [laboratório local](docs/LAB.md) permite criar carteiras e abrir contas pelo terminal, consultar o extrato e preparar pagamentos pelo navegador. O nó público é uma etapa futura.
 
 ## Como nascem os primeiros valins?
 
@@ -34,7 +34,9 @@ O [laboratório v0.12](docs/EMISSAO.md) ainda executa a regra anterior de crédi
 
 ## Como seria pagar
 
-Cada conta, como `@joao`, escolhe um representante para votar com o peso do seu saldo. Se o banco sair do ar, só o titular pode assinar a troca. Ele mantém o nome e o dinheiro, mesmo que o banco antigo nunca volte. A troca precisa ser confirmada pela rede. Não há substituição automática. A chave do nó, sozinha, não permite gastar o dinheiro de João. Qualquer pessoa poderá operar um nó público, e o peso do seu voto dependerá dos saldos consolidados que representar. Um operador pode, portanto, concentrar a maioria mesmo numa rede aberta.
+A carteira é gratuita. O primeiro pagamento para a chave pública abre uma conta sem nome. Só o titular pode registrar um nome livre como `@joao`, queimando 1 valim.
+
+Cada titular escolhe um representante para votar com o peso do seu saldo. Se o banco sair do ar, só o titular pode assinar a troca. Ele mantém o nome e o dinheiro, mesmo que o banco antigo nunca volte. A troca precisa ser confirmada pela rede. Não há substituição automática. A chave do nó, sozinha, não permite gastar o dinheiro de João. Qualquer pessoa poderá operar um nó público, e o peso do seu voto dependerá dos saldos consolidados que representar. Um operador pode, portanto, concentrar a maioria mesmo numa rede aberta.
 
 A carteira deve distinguir o envio de um pagamento da liberação do dinheiro para quem recebe. Se Ana tem 100 valins e envia 20 a Bruno, a carteira reserva 20 e mostra 80 disponíveis. Bruno vê 20 em trânsito. Ele só pode gastá-los quando a transferência entrar no **checkpoint**, o registro consolidado dos saldos.
 

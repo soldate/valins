@@ -42,7 +42,7 @@
     const operations = block.operations || [];
     const descriptions = operations.map(op => op.change || op.representative ?
       op.sender + ' · Troca de representante' :
-      op.sender + ' → ' + op.receiver + ' · ' + fmt(op.amount) + (op.amount === '100' ? ' valim' : ' valins'));
+      op.registration ? 'Registro de ' + op.registration + ' · −1 valim' : op.sender + ' → ' + op.receiver + ' · ' + fmt(op.amount) + (op.amount === '100' ? ' valim' : ' valins'));
     text('movement', descriptions.join('\n') || (simulation ? '' :
       block.kind === 'future' ? 'Nenhuma operação recebida até agora.' : 'Sem operações neste bloco.'));
   }

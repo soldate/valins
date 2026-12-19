@@ -4,12 +4,12 @@ import json
 from hashlib import sha384
 import re
 
-from .ledger import ChangeRepresentative, Identity, Signed, Transfer
+from .ledger import ChangeRepresentative, Identity, RegisterName, Signed, Transfer
 
 MAX_PENDING = 1024
 PAGE_SIZE = 32
 MAX_BATCH_BYTES = 5 * 1024 * 1024
-MAX_RECORD = 24000
+MAX_RECORD = 30000
 
 
 def opening(record):
@@ -22,6 +22,15 @@ def opening(record):
 
 def encode_request(msg):
     op = msg.transfer
+    if isinstance(op, RegisterName):
+        return [
+            "REGISTER_NAME",
+            op.source,
+            op.name,
+            op.nonce,
+            op.timestamp_ms,
+            msg.signature.hex(),
+        ]
     if isinstance(op, ChangeRepresentative):
         return [
             op.source,
@@ -55,7 +64,10 @@ def decode_request(record):
     if record[0] == "CREATE":
         op, sig = opening(record[:-1])
         return Signed(op, sig, bytes.fromhex(record[-1]))
-    if record[0] == "TRANSFER":
+    if record[0] == "REGISTER_NAME":
+        _, source, name, nonce, at, sig = record
+        op = RegisterName("lab", source, name, nonce, at)
+    elif record[0] == "TRANSFER":
         _, source, destination, amount, nonce, at, sig = record
         op = Transfer("lab", source, destination, amount, nonce, at)
     else:

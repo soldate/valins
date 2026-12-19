@@ -1,0 +1,1 @@
+{"private":true,"type":"module","dependencies":{"@noble/post-quantum":"0.8.0","esbuild":"0.25.12"},"scripts":{"build":"esbuild personal.js --bundle --minify --outfile=../src/valins/ui/personal.js"}}

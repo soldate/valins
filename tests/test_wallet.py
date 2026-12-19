@@ -1,7 +1,7 @@
 import pytest
 from valins import lab, wallet
 from valins.crypto import sign
-from valins.ledger import Signed, Transfer
+from valins.ledger import DAY, Signed, Transfer
 
 PASSWORD = "example password for test only"
 
@@ -43,10 +43,10 @@ def test_individual_account(tmp_path, blob, monkeypatch, capsys):
     def status():
         return dict(
             height=h,
-            balances={a.identity.name: a.balance for a in cp.accounts},
-            nonces={a.identity.name: a.nonce for a in cp.accounts},
+            balances={a.identity.handle: a.balance for a in cp.accounts},
+            nonces={a.identity.handle: a.nonce for a in cp.accounts},
             representatives={
-                a.identity.name: nodes[a.identity.node] for a in cp.accounts
+                a.identity.handle: nodes[a.identity.node] for a in cp.accounts
             },
         )
 
@@ -68,30 +68,38 @@ def test_individual_account(tmp_path, blob, monkeypatch, capsys):
             tmp_path, args[0], args[1], status(), *args[2:], refresh=status
         )
         cp = lab.ledger_at(tmp_path, h)
-        assert cp.supply == 40000
 
-    submit("@joao", "@maria", "10", ("n2", key))
+    code = wallet.receive_code(
+        blob, PASSWORD, initial.checkpoint.accounts[1].identity.node
+    )
+    address = "v" + key
+    submit("@joao", code, "10")
+    assert cp.resolve(address).balance == 1000
+    assert cp.resolve(address).identity.owner == wallet.public(blob)
+    assert cp.supply == 40000
+    submit(address, "@maria", None, True)
     old = cp.resolve("@maria")
-    assert old.balance == 1000
-    assert old.identity.owner == wallet.public(blob)
+    assert cp.supply == 39900 and old.balance == 900
+    assert old == cp.resolve(address)
     with pytest.raises(ValueError):
-        submit("@joao", "@maria", "10", ("n3", key))
+        submit(address, "@outra", None, True)
     submit("@maria", "n3")
+    submit("@anap", code, "2")
     assert nodes[cp.resolve("@maria").identity.node] == "n3"
-    submit("@anap", "@maria", "2")
-    submit("@maria", "@anap", "12")
-    with pytest.raises(ValueError):
-        cp.resolve("@maria")
-    new = wallet.store(tmp_path / "vault", wallet.create("a different test password"))
-    submit("@joao", "@maria", "1", ("n3", new))
-    account = cp.resolve("@maria")
-    assert old.instance != account.instance
-    op = Transfer("lab", account.instance, "n2", 1, 1, 1000)
-    with pytest.raises(ValueError):
-        cp.propose(Signed(op, sign(wallet.unlock(blob, PASSWORD), op.canonical())))
+    submit("@maria", "@anap", "11")
+    assert cp.resolve("@maria").zero_since == h
     lab.statement(tmp_path, "@maria", status())
     result = capsys.readouterr().out
-    assert "100 centavos" in result and "@anap" not in result
+    assert "registro @maria" in result and "1100 centavos" in result
+    h += 365 * DAY
+    cp = lab.ledger_at(tmp_path, h)
+    with pytest.raises(ValueError):
+        cp.resolve("@maria")
+    submit("@joao", code, "1")
+    assert cp.resolve(address).instance != old.instance
+    op = Transfer("lab", old.instance, "n2", 1, 1, 1000)
+    with pytest.raises(ValueError):
+        cp.propose(Signed(op, sign(wallet.unlock(blob, PASSWORD), op.canonical())))
 
 
 def test_cli_vault(tmp_path, blob, monkeypatch, capsys):

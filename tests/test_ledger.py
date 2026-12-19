@@ -93,6 +93,10 @@ def test_reuse():
     drained = cp.propose(
         signed(Transfer("local", "b", "a", 10, 1, 101), other)
     ).consolidate()
+    from valins.ledger import DAY, expire
+
+    assert drained.resolve("@bruno").expires == DAY * 365
+    drained = expire(drained, DAY * 365)
     assert len(drained.accounts) == 1
     create = replace(t, destination=bruno)
     with pytest.raises(ValueError):
@@ -100,6 +104,14 @@ def test_reuse():
     msg = replace(signed(create), acceptance=sign(bank, create.acceptance()))
     with pytest.raises(ValueError):
         cp.propose(msg)
+    with pytest.raises(ValueError):
+        drained.propose(msg)
+    dest = replace(bruno, name="")
+    create = replace(t, destination=dest)
+    msg = replace(
+        signed(create),
+        acceptance=sign(other, dest.consent("local")) + sign(bank, create.acceptance()),
+    )
     new = drained.propose(msg).consolidate()
     assert new.propose().available(create.digest()) == 20
     assert new.supply == cp.supply

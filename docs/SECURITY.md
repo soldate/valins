@@ -1,10 +1,14 @@
 # Segurança e limites
 
-## Interface local da v0.13.3
+## Interface local da v0.14.0
 
 O painel opcional publica a porta 8787 em 127.0.0.1. Todos os usuários locais com acesso ao painel podem consultar extratos e gastar os saldos fictícios das quatro contas de demonstração. O serviço monta as chaves dessas contas em leitura e envia pedidos assinados por HTTP interno. Não monte `vault` nesse serviço nem o exponha por proxy ou túnel. A verificação de origem e o token de sessão não autenticam usuários locais.
 
-Para contas individuais, o navegador exibe um comando para o cliente de terminal. O pedido inclui a referência do estado consolidado e é recusado se os dados mudarem. Confira no terminal o valor, o nome e o identificador antes de assinar. O texto codificado no comando não é uma assinatura. O QR Code é público e serve para identificar o destino.
+A carteira do navegador usa ML-DSA-65 de `@noble/post-quantum` empacotado localmente. O backup guarda a semente aleatória de 32 bytes com AES-GCM, IV de 12 bytes e uma chave de 256 bits derivada da senha por PBKDF2-SHA256 com 600 mil iterações e salt aleatório de 16 bytes. O arquivo é próprio do navegador. O painel abre e assina na memória da página. Bloqueie a carteira antes de sair. O navegador pode reter dados na memória. O alerta de troca de titular usa o último endereço associado a cada nome após envio pelo navegador, guardado no armazenamento local quando disponível.
+
+Quem controla o JavaScript servido ao usuário pode comprometer a carteira. Mantenha o laboratório local e use apenas chaves de teste. Para executar a verificação opcional em um ambiente com Playwright e Chromium, use `python browser/check.py` na raiz. Para reconstruir o arquivo distribuído com o projeto, entre na pasta `browser`, execute `npm ci` e depois `npm run build`. O Docker usa a cópia empacotada em `src/valins/ui/personal.js`.
+
+Para contas individuais do terminal, o navegador exibe um comando para o cliente de terminal. O pedido inclui a referência do estado consolidado e é recusado se os dados mudarem. Confira no terminal o valor, o nome e o identificador antes de assinar. O texto codificado no comando não é uma assinatura. O QR Code é público e serve para identificar o destino.
 
 ## Carteiras individuais da v0.11
 

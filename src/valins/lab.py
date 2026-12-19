@@ -22,6 +22,8 @@ from .issuance import quote
 from .ledger import (
     ChangeRepresentative,
     Policy,
+    RegisterName,
+    expire,
     Account,
     Identity,
     Checkpoint,
@@ -179,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(404)
         try:
             size = int(self.headers["Content-Length"])
-            if not 0 < size <= 24000:
+            if not 0 < size <= mesh.MAX_RECORD:
                 raise ValueError
             record = json.loads(self.rfile.read(size))
             if self.path == "/submit":
@@ -258,7 +260,12 @@ def cents(value):
 
 
 def accept_opening(cp, pk, sk, record):
-    op, sig = opening(record)
+    op, sig = opening(record[:-1])
+    verify(
+        op.destination.owner,
+        op.destination.consent(cp.network),
+        bytes.fromhex(record[-1]),
+    )
     if op.destination.node != pk:
         raise ValueError("Representante incorreto.")
     payer = next((a for a in cp.accounts if a.instance == op.source), None)
@@ -266,7 +273,7 @@ def accept_opening(cp, pk, sk, record):
         not payer
         or op.nonce != payer.nonce + 1
         or op.amount > payer.balance
-        or any(a.identity.name == op.destination.name for a in cp.accounts)
+        or any(a.identity.owner == op.destination.owner for a in cp.accounts)
     ):
         raise ValueError("Pedido incompatível com o saldo ou nome.")
     verify(payer.identity.owner, op.canonical(), sig)
@@ -293,11 +300,11 @@ def ledger_at(root, height, history=None):
         if path.name.isdecimal() and int(path.name) <= height:
             events.append((int(path.name), decode(path)))
     for h, msg in sorted(events, key=lambda e: e[0]):
-        before = cp
+        before = expire(cp, h - 1)
         cp = before.propose(msg).consolidate(h)
         if history is not None:
             history.append((h, before, cp, msg.transfer))
-    return cp
+    return expire(cp, height)
 
 
 def checked_ledger(root, status, history=None):
@@ -315,14 +322,15 @@ def checked_ledger(root, status, history=None):
                     raise ValueError("invalid history")
                 cursor = height
                 batch = [mesh.decode_request(r) for r in mesh.records(record)]
-                before = cp
-                cp = cp.propose(*batch).consolidate(height)
+                before = expire(cp, height - 1)
+                cp = before.propose(*batch).consolidate(height)
                 if history is not None:
                     history.extend((height, before, cp, m.transfer) for m in batch)
             if page[-1][0] > status["height"]:
                 break
     else:
         cp = ledger_at(root, status["height"], history)
+    cp = expire(cp, status["height"])
     if status.get("ledger") and status["ledger"] != state_hash(cp):
         raise ValueError("Histórico local divergente do nó. Interrompendo a operação.")
     return cp
@@ -334,14 +342,16 @@ def schedule(
     peer,
     status,
     value=None,
-    opening_info=None,
+    register=False,
     refresh=None,
     *,
     receipt_requested=False,
+    authorization=None,
 ):
     initial = genesis(root).checkpoint
     cp = checked_ledger(root, status)
     account = cp.resolve(handle)
+    handle = account.identity.handle
     if status["height"] < 1:
         raise ValueError("Aguarde o primeiro bloco.")
     if handle not in status["nonces"]:
@@ -354,54 +364,63 @@ def schedule(
         for row in pending_requests(status["node"])
     ):
         raise FileExistsError
-    if value is None:
+    consent = b""
+    if authorization is not None:
+        at, signature = authorization
+    if register:
+        if value is not None:
+            raise ValueError("Registro não é transferência.")
+        op = RegisterName(cp.network, account.instance, peer, nonce, at)
+    elif value is None:
         if peer not in NAMES or status["representatives"][handle] == peer:
             raise ValueError("Escolha outro representante válido.")
         node = initial.accounts[NAMES.index(peer)].identity.node
         op = ChangeRepresentative(cp.network, account.instance, node, nonce, at)
-        fields = [op.source, node.hex(), nonce, at]
     else:
-        if not opening_info and (peer == handle or peer not in status["balances"]):
-            raise ValueError("Escolha outra conta ativa como destino.")
         amount = cents(value)
-        if amount > status["balances"][handle]:
+        if amount > account.balance:
             raise ValueError("Saldo insuficiente.")
-        if opening_info:
-            host, key_id = opening_info
-            if host not in NAMES or peer in status["balances"]:
-                raise ValueError("Nome em uso ou representante inválido.")
-            owner = wallet.public(wallet.find(root / "vault", key_id))
-            node = initial.accounts[NAMES.index(host)].identity.node
-            destination = Identity(peer, owner, node)
-            fields = [
-                "CREATE",
-                account.instance,
-                peer,
-                owner.hex(),
-                node.hex(),
-                amount,
-                nonce,
-                at,
-            ]
+        if peer.startswith("valins1:"):
+            identity, proof = wallet.read_code(peer)
+            existing = next(
+                (a for a in cp.accounts if a.identity.owner == identity.owner), None
+            )
+            if existing:
+                destination = existing.instance
+            else:
+                host = next(
+                    (
+                        a.instance
+                        for a in initial.accounts
+                        if a.identity.node == identity.node
+                    ),
+                    None,
+                )
+                if not host:
+                    raise ValueError("Representante de outra rede.")
+                destination, consent = identity, proof
         else:
             destination = cp.resolve(peer).instance
-            fields = ["TRANSFER", account.instance, destination, amount, nonce, at]
+        if destination == account.instance:
+            raise ValueError("Escolha outra conta.")
         op = Transfer(cp.network, account.instance, destination, amount, nonce, at)
-    if value and amount == status["balances"][handle]:
-        print("Atenção! Enviar todo o saldo encerra a conta.", file=sys.stderr)
-    if account.instance in NAMES:
-        sk = (root / "wallet" / account.instance).read_bytes()
-    else:
-        blob = wallet.find(root / "vault", wallet.fingerprint(account.identity.owner))
-        sk = wallet.unlock(blob, wallet.prompt())
-    signature = sign(sk, op.canonical())
+    if authorization is None:
+        if account.instance in NAMES:
+            sk = (root / "wallet" / account.instance).read_bytes()
+        else:
+            blob = wallet.find(
+                root / "vault", wallet.fingerprint(account.identity.owner)
+            )
+            sk = wallet.unlock(blob, wallet.prompt())
+        signature = sign(sk, op.canonical())
     verify(account.identity.owner, op.canonical(), signature)
-    fields.append(signature.hex())
     acceptance = b""
-    if opening_info:
-        acceptance = request_acceptance(host, fields)
-        fields.append(acceptance.hex())
-    cp.propose(Signed(op, signature, acceptance))
+    if consent:
+        request = mesh.encode_request(Signed(op, signature, consent))
+        acceptance = consent + request_acceptance(host, request)
+    msg = Signed(op, signature, acceptance)
+    cp.propose(msg)
+    fields = mesh.encode_request(msg)
     if status.get("mesh"):
         current = refresh() if refresh else status
         if current["ledger"] != status["ledger"] or current["warning"]:
@@ -465,7 +484,7 @@ def requested(w, folder):
 
 
 def activity(cp, registry, last_seen, now, timeout=2 * CLOCK.tally_at / 1000):
-    reps = {a.identity.name: registry[a.identity.node] for a in cp.accounts}
+    reps = {a.identity.handle: registry[a.identity.node] for a in cp.accounts}
     alerts = {
         name: f"Sem contato com {peer}. Confira a conexão ou escolha outro representante."
         for name, peer in reps.items()
@@ -474,7 +493,7 @@ def activity(cp, registry, last_seen, now, timeout=2 * CLOCK.tally_at / 1000):
     return dict(
         representatives=reps,
         alerts=alerts,
-        nonces={a.identity.name: a.nonce for a in cp.accounts},
+        nonces={a.identity.handle: a.nonce for a in cp.accounts},
     )
 
 
@@ -605,11 +624,19 @@ def block_view(session, registry, elapsed):
 
 
 def operations_for(window, block, registry):
-    accounts = {a.instance: a.identity.name for a in window.checkpoint.accounts}
+    accounts = {a.instance: a.identity.handle for a in window.checkpoint.accounts}
     operations = []
     for message in block.messages:
         op = message.transfer
-        if isinstance(op, ChangeRepresentative):
+        if isinstance(op, RegisterName):
+            operations.append(
+                dict(
+                    sender=accounts[op.source],
+                    registration=op.name,
+                    amount=str(op.amount),
+                )
+            )
+        elif isinstance(op, ChangeRepresentative):
             operations.append(
                 dict(sender=accounts[op.source], representative=registry[op.node])
             )
@@ -619,7 +646,7 @@ def operations_for(window, block, registry):
                 dict(
                     sender=accounts[op.source],
                     receiver=(
-                        dest.name if isinstance(dest, Identity) else accounts[dest]
+                        dest.handle if isinstance(dest, Identity) else accounts[dest]
                     ),
                     amount=str(op.amount),
                 )
@@ -666,7 +693,7 @@ def live_status(pipe, election, name, last_seen, elapsed, previous):
         height=w.height,
         hash=w.anchor,
         ledger=state_hash(cp),
-        balances={a.identity.name: a.balance for a in cp.accounts},
+        balances={a.identity.handle: a.balance for a in cp.accounts},
         weights=weights,
         participating=(
             sum(election.weights[k] for k in election.records) if election.final else 0
@@ -856,7 +883,7 @@ def serve(name, root):
                 height=w.height,
                 hash=w.anchor,
                 ledger=state_hash(w.checkpoint) if not w.checkpoint.policy else None,
-                balances={a.identity.name: a.balance for a in w.checkpoint.accounts},
+                balances={a.identity.handle: a.balance for a in w.checkpoint.accounts},
                 weights={peer: r.weights.get(key, 0) for key, peer in registry.items()},
                 participating=sum(r.tally().values()),
                 vote_weight=support,
@@ -930,6 +957,10 @@ def statement(root, handle, status):
         wallet.fingerprint(account.identity.owner)[:12],
     )
     for h, before, after, op in history:
+        if isinstance(op, RegisterName):
+            if op.source == account.instance:
+                print(h, "registro", op.name, "−100 centavos")
+            continue
         if isinstance(op, ChangeRepresentative):
             if op.source == account.instance:
                 print(h, "troca de representante")
@@ -937,10 +968,10 @@ def statement(root, handle, status):
         dest = op.digest() if isinstance(op.destination, Identity) else op.destination
         if account.instance in (op.source, dest):
             sender = next(
-                a.identity.name for a in before.accounts if a.instance == op.source
+                a.identity.handle for a in before.accounts if a.instance == op.source
             )
             receiver = next(
-                a.identity.name for a in after.accounts if a.instance == dest
+                a.identity.handle for a in after.accounts if a.instance == dest
             )
             print(h, sender, "→", receiver, op.amount, "centavos")
 
@@ -952,6 +983,15 @@ def run_wallet(root, command, args):
         if password != wallet.prompt("Repita a senha: "):
             raise ValueError("Senhas diferentes.")
         print("Carteira", wallet.store(vault, wallet.create(password))[:12])
+    elif command == "receber":
+        if args[1] not in NAMES:
+            raise ValueError("Escolha n1, n2, n3 ou n4.")
+        node = genesis(root).checkpoint.accounts[NAMES.index(args[1])].identity.node
+        blob = wallet.find(vault, args[0])
+        print(
+            "Endereço", "v" + wallet.fingerprint(wallet.public(blob)), file=sys.stderr
+        )
+        print(wallet.receive_code(blob, wallet.prompt(), node))
     elif command == "carteiras":
         for path in sorted(vault.iterdir()):
             if re.fullmatch("[0-9a-f]{64}", path.name):
@@ -974,8 +1014,8 @@ def run_wallet(root, command, args):
             args[0],
             args[1],
             latest_status(),
-            args[2] if command != "trocar" else None,
-            args[3:] if command == "abrir" else None,
+            args[2] if command == "pagar" else None,
+            command == "nome",
             latest_status,
         )
         print(
@@ -996,7 +1036,8 @@ if __name__ == "__main__":
         "criar",
         "conferir",
         "carteiras",
-        "abrir",
+        "receber",
+        "nome",
         "backup",
         "restaurar",
         "extrato",

@@ -1,6 +1,6 @@
-# Laboratório local v0.13.3
+# Laboratório local v0.14.0
 
-**Compatibilidade.** A v0.13.3 mantém os volumes do laboratório padrão v6 e as assinaturas TIP4. Na primeira inicialização, o serviço de preparação gera os certificados TLS locais. Preserve os volumes de cada nó e da gênese. O experimento de emissão continua separado no projeto v4.
+**Compatibilidade.** A v0.14.0 usa novos volumes v7. As regras antigas de abertura e remoção são incompatíveis com a nova rede. Os volumes v6 ficam preservados, sem migração automática. Se a porta 8787 estiver ocupada pela v6, pare o painel anterior com `docker compose -p valins-lab-v6 -f compose.lab.yaml --profile web stop`. Na primeira inicialização, o serviço de preparação gera os certificados TLS locais. Preserve os volumes de cada nó e da gênese. O experimento de emissão continua separado no projeto v4.
 
 Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo. O primeiro constrói a imagem, cria os volumes e aguarda a resposta HTTP dos quatro processos.
 
@@ -20,13 +20,24 @@ Abra a pasta do projeto no VS Code com o Docker em execução. Em **Executar e D
 
 Execute `./lab web` na raiz do projeto. O comando inicia os quatro nós e a interface do laboratório padrão. Abra [http://127.0.0.1:8787](http://127.0.0.1:8787) no computador do Docker. Use o endereço exato. O painel só aceita esse endereço local. A interface se adapta a telas pequenas e não fica disponível na internet nem na rede Wi-Fi.
 
+### Abrir sua conta gratuita
+
+1. Expanda **Criar ou abrir carteira pessoal**. Deixe o arquivo vazio, escolha uma senha de teste e baixe sua carteira criptografada. Para conferir o backup, clique em **Bloquear** e reabra o arquivo com a senha. A chave privada é gerada e usada no navegador. Use apenas uma cópia local de confiança do laboratório.
+2. Escolha um representante de n1 a n4 e copie o código de recebimento. O código longo contém a chave pública e sua autorização assinada. Ainda não há conta na rede. Para o primeiro recebimento, compartilhe o texto completo. Ele é grande demais para um QR Code único.
+3. Selecione `@joao`, clique em **Pagar** e envie 10 valins ao código. Confira o endereço. Aguarde a confirmação e selecione a nova conta pelo endereço abreviado. O saldo deve ser 10,00.
+4. Clique em **Comprar nome**, informe um nome disponível como `@maria` e confirme. A carteira aberta assina localmente. Se o registro for confirmado, 1 valim sai de circulação e o saldo fica em 9,00. Um pedido recusado não custa nada. O endereço original continua válido.
+5. Se quiser mudar o voto delegado, selecione sua conta, escolha outro representante e clique em **Trocar representante**.
+6. Clique em **Bloquear** ao terminar. Para assinar novamente, reabra o arquivo no navegador. Os arquivos do navegador e do terminal usam formatos distintos e devem ser reabertos na interface de origem.
+
+### Pagar uma conta ativa
+
 1. Selecione uma conta. Veja saldo confirmado, extrato, representante e identificador da carteira. O filtro separa entradas e saídas.
 2. Em **Receber**, copie o código ou leia o QR Code com um leitor externo. O texto identifica o titular e a instância atual. Não é um código Pix. O painel não acessa a câmera.
-3. Em outra conta, escolha **Pagar**. Cole o código ou digite o nome. Confira o identificador do destinatário antes de autorizar. Um código antigo é recusado quando alguém reutiliza o nome. Enviar o saldo inteiro encerra a conta.
-4. Nas quatro contas iniciais, confirme na tela. Para uma carteira individual, use **Preparar assinatura**, confira o comando `./lab assinar` e execute-o na raiz do projeto. Verifique nome, valor e carteira no terminal antes de assinar. Nunca digite a senha no navegador. Se o estado mudar, prepare outro pedido.
+3. Em outra conta, escolha **Pagar**. Cole o código ou digite o nome. Confira o identificador do destinatário antes de autorizar. Um código antigo é recusado quando alguém reutiliza o nome. O painel também sinaliza mudança de titular comparando o endereço com o de um envio anterior pelo mesmo navegador.
+4. Nas quatro contas iniciais, confirme na tela. Para uma carteira criada no terminal, use **Preparar assinatura**, confira o comando `./lab assinar` e execute-o na raiz do projeto. Verifique nome, valor e carteira no terminal antes de assinar. Nunca digite a senha do terminal no navegador. Se o estado mudar, prepare outro pedido.
 5. Aguarde o bloco e confira a entrada no extrato. Contas diferentes podem ter pagamentos pendentes ao mesmo tempo. A carteira acompanha cada pedido pelo identificador da operação assinada. Se a rede ficar sem quórum, a tela informa quanto apoio falta e bloqueia novos pagamentos. Se perder a conexão, confira o extrato antes de repetir o pedido.
 
-Use `./lab down` para parar a interface e os nós. As carteiras individuais, os saldos e o histórico ficam nos volumes locais. A abertura de contas, o backup, a restauração e a troca de representante continuam no terminal.
+Use `./lab down` para parar a interface e os nós. As carteiras individuais, os saldos e o histórico ficam nos volumes locais. O navegador usa o arquivo baixado, sem guardar a chave privada nos volumes do servidor.
 
 ### Caminho dos blocos
 
@@ -52,11 +63,15 @@ No laboratório padrão, aguarde o primeiro bloco. Use `./lab criar` em um termi
 
 ```sh
 ./lab backup ID "$HOME/maria.valins"
-./lab abrir @joao @maria 10 n2 ID
+./lab receber ID n2
+# Copie o código completo que começa por valins1: e substitua CODIGO
+./lab pagar @joao CODIGO 10
+# Após o depósito, substitua ENDERECO pelo endereço público que começa por v
+./lab nome ENDERECO @maria
 ./lab status
 ```
 
-A carteira e a conta têm funções diferentes. Criar a carteira gera uma chave e não reserva o nome. A abertura transfere 10 valins de `@joao` para a chave indicada, cria `@maria` e escolhe `n2` como representante. Confira o identificador antes de assinar. O representante precisa estar disponível para aceitar a abertura. Os quatro titulares iniciais usam chaves de demonstração sem senha.
+A carteira e a conta têm funções diferentes. Criar a carteira gera uma chave e não reserva o nome. Maria assina a escolha de `n2` ao emitir seu código. João usa esse código para transferir 10 valins. Quando a conta aparecer no checkpoint, Maria pode registrar `@maria` por 1 valim. Confira o identificador antes de assinar. O representante precisa estar disponível para aceitar a abertura. Os quatro titulares iniciais usam chaves de demonstração sem senha.
 
 Aguarde a altura indicada depois de cada operação. O extrato mostra apenas operações confirmadas da instância atual, em centavos. É uma consulta pública no laboratório. A senha é solicitada para assinar com uma carteira individual.
 
@@ -69,7 +84,7 @@ Aguarde a altura indicada depois de cada operação. O extrato mostra apenas ope
 ./lab extrato @maria
 ```
 
-Nesse exemplo, Maria fica com 850 centavos. Para voltar aos saldos iniciais, envie os 8,50 restantes a João e, depois da confirmação, devolva 1,50 de Ana a João.
+Nesse exemplo, Maria fica com 750 centavos. A oferta total caiu em 100 centavos com o registro.
 
 ### Restaurar o acesso
 
@@ -93,7 +108,7 @@ No laboratório padrão, depois do primeiro bloco, escolha duas contas ativas. A
 
 O comando assina o pedido e o envia ao representante da origem. A altura informada é uma estimativa. Confira a operação com `./lab extrato @joao` e confira `balances`, em centavos, nos quatro nós. Em um laboratório novo, João passa de 9.900 para 8.650 e Ana de 10.100 para 11.350. Para desfazer o efeito nos saldos, execute `./lab pagar @anap @joao 12,50` e aguarde a confirmação.
 
-**Enviar todo o saldo encerra a conta.** O nome fica livre e exige nova abertura. Confirme o identificador da carteira no extrato antes de enviar para um nome reutilizado. O comando rejeita saldo insuficiente, destino igual à origem e contas inativas. A carteira verifica se há outro pedido pendente da mesma origem na fila consultada. Essa observação local pode estar atrasada. O experimento opcional de emissão não aceita pagamentos pelo terminal.
+**O saldo zero inicia um prazo.** A remoção ocorre após 5.760 alturas sem nome ou 2.102.400 com nome. Um novo depósito interrompe o prazo. Após a remoção, o nome fica livre e a chave pode receber novamente pelo código de abertura. Confirme o identificador da carteira no extrato antes de enviar para um nome reutilizado. O comando rejeita saldo insuficiente, destino igual à origem e contas inativas. A carteira verifica se há outro pedido pendente da mesma origem na fila consultada. Essa observação local pode estar atrasada. O experimento opcional de emissão não aceita pagamentos pelo terminal.
 
 Faça os experimentos abaixo com a distribuição inicial de saldos e representantes.
 

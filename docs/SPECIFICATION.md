@@ -1,4 +1,4 @@
-# Valins v0.13 — especificação experimental
+# Valins v0.14 — especificação experimental
 
 O registro consolidado dos saldos é o **checkpoint**. O laboratório padrão mantém até quatro blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
 
@@ -35,11 +35,12 @@ A 10 Mb/s úteis por conexão, enviar o corpo binário desse lote levaria cerca 
 
 ## Contas e pagamentos
 
-O titular assina `TRANSFER` e `CHANGE_REPRESENTATIVE`. A conta tem nome global como `@joao` (4 a 12 letras minúsculas ASCII ou dígitos, começando por letra, sem contar o @), identificador exclusivo da instância, chave pública do proprietário, chave pública do representante, saldo consolidado e nonce compartilhado pelas duas operações.
+O titular assina `TRANSFER`, `REGISTER_NAME` e `CHANGE_REPRESENTATIVE`. A conta tem nome global opcional como `@joao` (4 a 12 letras minúsculas ASCII ou dígitos, começando por letra, sem contar o @), identificador exclusivo da instância, chave pública do proprietário, chave pública do representante, saldo consolidado e nonce compartilhado pelas três operações.
 
-- **Criação.** Uma transferência positiva para um novo nome inclui os dados da nova conta, sua chave pública e o aceite do node de destino. A mensagem deve distinguir criação de crédito para uma conta existente. Uma transferência comum nunca recria automaticamente uma conta removida.
+- **Criação.** A chave é gratuita. O primeiro crédito positivo abre uma única conta por chave pública, sem nome. O destinatário assina a escolha do representante e o nó assina o aceite. O pagador não atribui nome. Pagamentos seguintes usam a instância vigente.
+- **Registro.** O titular de uma conta sem nome pode adquirir um nome livre por 100 centavos. A confirmação destrói esse valor e preserva a instância. Na disputa pelo mesmo nome, só o registro confirmado consome saldo e nonce. Uma conta nomeada não pode registrar outro nome.
 - **Troca de banco.** Só o titular pode mudar o representante. A troca preserva a instância, o nome, a chave do titular e o saldo. O novo peso vale a partir do checkpoint que consolidar a mudança. A falta de contato gera apenas um aviso local.
-- **Remoção.** Ao avançar o checkpoint, remova automaticamente as contas zeradas sem operações pendentes que impeçam a remoção. O nome fica livre. A nova instância recebe outro identificador, mesmo com nome e chave iguais. A regra precisa usar dados comuns verificáveis, pois as filas locais podem divergir.
+- **Remoção.** A altura do primeiro saldo final zero inicia um prazo de 5.760 alturas para contas sem nome e 365 vezes esse prazo para contas nomeadas. Um crédito que deixe saldo positivo, inclusive na altura de expiração, cancela a remoção. A troca de representante não reinicia o prazo. O nome fica livre. A nova instância recebe outro identificador, mesmo com nome e chave iguais. A regra precisa usar dados comuns verificáveis, pois as filas locais podem divergir.
 - **Disponibilidade.** Subtraia do saldo consolidado as saídas válidas reservadas na visão corrente, sem duplicar reservas. Exiba os recebimentos em trânsito separadamente. Com 1.000 valins consolidados, 200 enviados e 350 recebidos provisoriamente, há 800 disponíveis e 1.150 previstos após a consolidação.
 
 Cada transferência assina rede, versão, tipo, instância de origem, destino e dados de criação quando aplicáveis, valor em centavos, horário UTC em milissegundos e nonce. O horário declarado serve à ordenação e não comprova recebimento.

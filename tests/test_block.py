@@ -97,10 +97,10 @@ def test_slide():
     assert nxt.append().blocks[-1].height == 7
 
 
-def test_removed_destination():
+def test_empty_destination_can_receive():
     w = root.append(pay(100))
-    with pytest.raises(ValueError):
-        w.append(pay(1, reverse=True))
+    assert w.projected.resolve("@aaaa").zero_since == 1
+    assert w.append(pay(1, reverse=True)).projected.resolve("@aaaa").zero_since is None
 
 
 def test_size_limit_for_local_and_received_blocks(monkeypatch):

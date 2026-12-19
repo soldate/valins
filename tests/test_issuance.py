@@ -17,7 +17,7 @@ dev = Identity("@dev1", keygen()[0], node)
 
 
 def account(i, n):
-    return Account(i, Identity(f"@usr{i}", owner, node), n)
+    return Account(i, Identity(f"@usr{i}", owner if i == "b" else keygen()[0], node), n)
 
 
 cp = Checkpoint(

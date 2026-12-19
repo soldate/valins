@@ -45,7 +45,7 @@
     $('participants').replaceChildren(...rows);
     const ops = b.operations.map(op => op.representative ?
       op.sender + ' escolheu ' + op.representative.toUpperCase() + ' como representante' :
-      op.sender + ' → ' + op.receiver + ' · ' + fmt(op.amount) + (op.amount === '100' ? ' valim' : ' valins'));
+      op.registration ? 'Registro de ' + op.registration + ' · −1 valim' : op.sender + ' → ' + op.receiver + ' · ' + fmt(op.amount) + (op.amount === '100' ? ' valim' : ' valins'));
     text('operations', ops.join('\n') || 'Bloco vazio');
     const upcoming = state?.pending[0];
     message('scheduled', !confirmed && upcoming > b.height ? 'Há um pedido agendado para o bloco #' + upcoming + '.' : '');

@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-image=valins-piloto:0.13.4
+image=valins-piloto:0.14.0
 cards=$PWD/cartoes
 base=$(dirname "$0")
 usage() {

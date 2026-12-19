@@ -103,3 +103,26 @@ def find(folder, prefix):
     if fingerprint(public(blob)) != paths[0].name:
         raise ValueError("A carteira não corresponde ao identificador.")
     return blob
+
+
+def receive_code(blob, password, node):
+    from base64 import urlsafe_b64encode
+    from .ledger import Identity
+
+    identity = Identity("", public(blob), node)
+    proof = sign(unlock(blob, password), identity.consent("lab"))
+    return "valins1:" + urlsafe_b64encode(identity.owner + node + proof).decode()
+
+
+def read_code(code):
+    from base64 import b64decode
+    from .ledger import Identity
+
+    if not code.startswith("valins1:") or len(code) > 10000:
+        raise ValueError("Código de recebimento inválido.")
+    raw = b64decode(code[8:], altchars=b"-_", validate=True)
+    n = algorithm.PUBLIC_KEY_SIZE
+    identity = Identity("", raw[:n], raw[n : 2 * n])
+    proof = raw[2 * n :]
+    verify(identity.owner, identity.consent("lab"), proof)
+    return identity, proof

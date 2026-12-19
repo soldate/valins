@@ -233,20 +233,22 @@ def test_batch_priority_and_overflow(network, tmp_path, monkeypatch):
     assert pipe.open().window.blocks[-1].messages == (mesh.decode_request(x),)
 
 
-def test_competing_names_and_batch_download(network, tmp_path):
+def test_competing_openings_and_batch_download(network, tmp_path):
     from valins.pipeline import path_of
 
     pipe, _, vote = network
     first = pipe.open()
     vote(first, "n1")
     pipe.close(first, INTERVAL)
+    owner, secret = lab.keygen()
     for source in ("n3", "n4"):
-        dest = lab.Identity("@nova", lab.keygen()[0], pipe.keys["n1"])
+        dest = lab.Identity("", owner, pipe.keys["n1"])
         op = lab.Transfer("lab", source, dest, 10, 1, 101)
         msg = lab.Signed(
             op,
             lab.sign((tmp_path / "wallet" / source).read_bytes(), op.canonical()),
-            lab.sign((tmp_path / "n1" / "secret.key").read_bytes(), op.acceptance()),
+            lab.sign(secret, dest.consent("lab"))
+            + lab.sign((tmp_path / "n1" / "secret.key").read_bytes(), op.acceptance()),
         )
         mesh.admit(
             pipe.db, pipe.window.checkpoint, mesh.encode_request(msg), pipe.registry, 2

@@ -27,6 +27,7 @@ def state_hash(cp: Checkpoint):
             str(a.balance),
             str(a.nonce),
             str(a.last_activity),
+            *([str(a.zero_since)] if a.zero_since is not None else []),
         ]
         for a in sorted(cp.accounts, key=lambda a: a.instance)
     ]
@@ -74,7 +75,11 @@ def transition(cp, messages, height, issue):
         ):
             bonus += residual
             residual = 0
-        accounts.append(replace(a, balance=a.balance + bonus))
+        accounts.append(
+            replace(
+                a, balance=a.balance + bonus, zero_since=None if bonus else a.zero_since
+            )
+        )
     if residual:
         instance = _hash("RESIDUE", state_hash(result), str(height))
         accounts.append(
