@@ -1,6 +1,6 @@
 # Eleições sobrepostas em quatro turnos de quinze segundos
 
-O padrão do simulador é abrir uma altura a cada quinze segundos. O representante anuncia uma ponta por turno. Essa escolha apoia todos os ancestrais do caminho. Para cada bloco, há três escolhas provisórias e uma definitiva. O [laboratório ao vivo](CONSENSUS.md) usa a mesma cadência, com proposta única e assinaturas reais.
+O padrão do simulador é abrir uma altura a cada quinze segundos. O representante anuncia uma ponta por turno. Essa escolha apoia todos os ancestrais do caminho. Para cada bloco, há três escolhas provisórias e uma definitiva. O [laboratório ao vivo](CONSENSUS.md) usa a mesma cadência, com propostas independentes e assinaturas reais.
 
 | Tempo virtual | Primeiro bloco | Segundo bloco | Terceiro bloco |
 |---|---|---|---|

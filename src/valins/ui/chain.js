@@ -57,14 +57,14 @@
     const frame = simulation ? frames[index] : null;
     const checkpoint = frame ? frame.checkpoint : state.height;
     text('anchor','Checkpoint #' + checkpoint);
-    text('viewLabel', frame ? 'Tempo virtual' : 'Visão de ' + state.observer.toUpperCase());
+    text('viewLabel', frame ? 'Tempo virtual' : 'Visão de ' + state.observer.toUpperCase() + ' · ' + state.candidates + (state.candidates === 1 ? ' proposta' : ' propostas'));
     const blocks = [];
     if (frame) {
       text('virtualTime',frame.time / 1000 + ' s');
       $('step').value = index;
       for (let h=checkpoint; h<=frame.blocks.at(-1).height; h++) blocks.push(simBlock(h,frame));
     } else {
-      if (state.pending.length) tracked = state.pending[0];
+      if (state.pending.length) tracked = state.queued.find(e => e.source === account().instance)?.height ?? state.pending[0];
       if (tracked && tracked < checkpoint - 2) tracked = null;
       const end = Math.max(state.blocks?.at(-1)?.height || checkpoint + 1, tracked || 0);
       for (let h=Math.max(1,checkpoint); h<=end; h++) blocks.push(liveBlock(h));

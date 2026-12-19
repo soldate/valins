@@ -51,7 +51,7 @@ O primeiro depósito transfere 10 valins fictícios de João para Maria. Quando 
 
 ## Teste um pagamento no terminal
 
-A versão 0.12 roda quatro nós locais com Docker Compose. Use apenas os saldos fictícios do laboratório.
+A versão 0.13.1 roda quatro nós locais com Docker Compose. Cada nó mantém sua fila de pedidos e verifica as propostas assinadas dos demais. Use apenas os saldos fictícios do laboratório.
 
 ```sh
 ./lab up
@@ -62,7 +62,7 @@ A versão 0.12 roda quatro nós locais com Docker Compose. Use apenas os saldos 
 ./lab status
 ```
 
-O envio assina o pedido. Aguarde a confirmação antes de enviar outro. Os saldos aparecem em centavos. Pagar todo o saldo encerra a conta. Para trocar de representante use `./lab trocar @joao n2`. Encerre com `./lab down` para preservar o histórico.
+O envio assina o pedido. Aguarde a confirmação antes de enviar outro pela mesma conta. A altura indicada é uma estimativa. Os saldos aparecem em centavos. Pagar todo o saldo encerra a conta. Para trocar de representante use `./lab trocar @joao n2`. Encerre com `./lab down` para preservar o histórico.
 
 Veja o [manual do laboratório](docs/LAB.md), a [proposta completa](README-SISTEMA.md), a [especificação](docs/SPECIFICATION.md) e o [guia do operador](docs/OPERADOR.md).
 

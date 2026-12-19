@@ -18,7 +18,7 @@ O registro consolidado dos saldos é o **checkpoint**. O laboratório padrão ma
 | Representação interna | Centavos inteiros de 64 bits com operações verificadas |
 | Maioria absoluta | `oferta_consolidada_em_centavos // 2 + 1` centavos |
 | Duração de um turno | 15 segundos. A cada turno abre uma altura, salvo suspensão por falta de quórum |
-| Proposta no laboratório | Todos reconstroem a mesma ponta a partir da fila compartilhada |
+| Proposta no laboratório | Cada nó propõe uma ponta com sua fila local e verifica os caminhos recebidos |
 | Maturação e limite | Quatro turnos e até quatro alturas provisórias |
 | [Tamanho lógico máximo do bloco](PROTOCOL.md) | 2 MiB, incluindo assinaturas das operações |
 | Assinaturas | ML-DSA-65, referência FIPS 204 |

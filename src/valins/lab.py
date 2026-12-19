@@ -12,7 +12,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
-from . import wallet
+from . import wallet, mesh
+from .mesh import opening
 from .pipeline import Pipeline, INTERVAL, TURNS
 from .block import Window, LIMIT, state_hash
 from .consensus import Ballot, Round, Timing, Journal, OPINION, VOTE
@@ -88,7 +89,10 @@ def genesis(root, monetary=False):
 def fetch(host, path):
     with closing(HTTPConnection(host, 8080, timeout=0.45)) as conn:
         conn.request("GET", path)
-        return json.loads(conn.getresponse().read(150000))
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError("peer unavailable")
+        return json.loads(response.read(1024 * 1024))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -96,16 +100,26 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        if self.path != "/accept":
+        if self.path not in ("/accept", "/submit"):
             return self.send_error(404)
         try:
             size = int(self.headers["Content-Length"])
             if not 0 < size <= 24000:
                 raise ValueError
             record = json.loads(self.rfile.read(size))
-            result = accept_opening(
-                self.server.checkpoint, self.server.pk, self.server.sk, record
-            )
+            if self.path == "/submit":
+                status = self.server.snapshot[0]
+                if not status.get("mesh") or not status["height"] or status["warning"]:
+                    raise ValueError
+                with closing(sqlite3.connect(self.server.store)) as db:
+                    digest = mesh.admit(
+                        db, self.server.checkpoint, record, self.server.registry
+                    )
+                result = json.dumps(dict(id=digest, height=status["slot"] + 1)).encode()
+            else:
+                result = accept_opening(
+                    self.server.checkpoint, self.server.pk, self.server.sk, record
+                )
         except (TypeError, ValueError, IndexError, KeyError):
             return self.send_error(400)
         self.send_response(200)
@@ -116,12 +130,27 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         status, live = self.server.snapshot
         data = status
-        if self.path.startswith("/tip/") and "slot" in status:
+        if self.path == "/pending" and status.get("mesh"):
+            with closing(sqlite3.connect(self.server.store)) as db:
+                data = mesh.pending(db)
+        elif re.fullmatch(r"/ledger/[0-9]{1,12}", self.path) and status.get("mesh"):
+            with closing(sqlite3.connect(self.server.store)) as db:
+                data = [
+                    [h, json.loads(raw)]
+                    for h, raw in db.execute(
+                        "SELECT height,raw FROM confirmed WHERE height>? AND height<=? ORDER BY height LIMIT 16",
+                        (int(self.path.split("/")[-1]), status["height"]),
+                    )
+                ]
+        elif self.path.startswith("/tip/") and "slot" in status:
             slot = self.path[5:]
             if not re.fullmatch("[0-9]{1,12}", slot):
                 return self.send_error(404)
             slot = int(slot)
             data = dict(archived=False, rows=live if slot == status["slot"] else {})
+            if slot == status["slot"]:
+                with closing(sqlite3.connect(self.server.store)) as db:
+                    data["pool"] = mesh.pending(db)
             if slot < status["slot"]:
                 with closing(sqlite3.connect(self.server.store)) as db:
                     row = db.execute(
@@ -172,14 +201,6 @@ def cents(value):
     return amount
 
 
-def opening(record):
-    tag, source, name, owner, node, amount, nonce, at, sig = record
-    if tag != "CREATE":
-        raise ValueError("Pedido inválido.")
-    dest = Identity(name, bytes.fromhex(owner), bytes.fromhex(node))
-    return Transfer("lab", source, dest, amount, nonce, at), bytes.fromhex(sig)
-
-
 def accept_opening(cp, pk, sk, record):
     op, sig = opening(record)
     if op.destination.node != pk:
@@ -224,13 +245,44 @@ def ledger_at(root, height, history=None):
 
 
 def checked_ledger(root, status, history=None):
-    cp = ledger_at(root, status["height"], history)
+    if status.get("mesh"):
+        cp = genesis(root).checkpoint
+        cursor = 0
+        while cursor < status["height"]:
+            page = fetch(status["node"], f"/ledger/{cursor}")
+            if not page:
+                break
+            for height, record in page:
+                if height > status["height"]:
+                    break
+                if height <= cursor:
+                    raise ValueError("invalid history")
+                cursor = height
+                msg = mesh.decode_request(record)
+                before = cp
+                cp = cp.propose(msg).consolidate(height)
+                if history is not None:
+                    history.append((height, before, cp, msg.transfer))
+            if len(page) < 16 or page[-1][0] > status["height"]:
+                break
+    else:
+        cp = ledger_at(root, status["height"], history)
     if status.get("ledger") and status["ledger"] != state_hash(cp):
         raise ValueError("Histórico local divergente do nó. Interrompendo a operação.")
     return cp
 
 
-def schedule(root, handle, peer, status, value=None, opening_info=None, refresh=None):
+def schedule(
+    root,
+    handle,
+    peer,
+    status,
+    value=None,
+    opening_info=None,
+    refresh=None,
+    *,
+    receipt_requested=False,
+):
     initial = genesis(root).checkpoint
     cp = checked_ledger(root, status)
     account = cp.resolve(handle)
@@ -241,6 +293,11 @@ def schedule(root, handle, peer, status, value=None, opening_info=None, refresh=
     height = status.get("slot", status["height"]) + 2
     nonce = status["nonces"][handle] + 1
     at = int(time.time() * 1000)
+    if status.get("mesh") and any(
+        mesh.decode_request(row).transfer.source == account.instance
+        for row in fetch(status["node"], "/pending")
+    ):
+        raise FileExistsError
     if value is None:
         if peer not in NAMES or status["representatives"][handle] == peer:
             raise ValueError("Escolha outro representante válido.")
@@ -289,6 +346,25 @@ def schedule(root, handle, peer, status, value=None, opening_info=None, refresh=
         acceptance = request_acceptance(host, fields)
         fields.append(acceptance.hex())
     cp.propose(Signed(op, signature, acceptance))
+    if status.get("mesh"):
+        current = refresh() if refresh else status
+        if current["ledger"] != status["ledger"] or current["warning"]:
+            raise ValueError("O estado mudou. Confira os saldos.")
+        preferred = current["representatives"][handle]
+        for host in dict.fromkeys((preferred, current["node"])):
+            try:
+                with closing(HTTPConnection(host, 8080, timeout=3)) as conn:
+                    conn.request("POST", "/submit", json.dumps(fields))
+                    response = conn.getresponse()
+                    if response.status != 200:
+                        raise ValueError("Pedido recusado ou fila cheia.")
+                    receipt = json.loads(response.read(1024))
+                    if receipt["id"] != op.digest():
+                        raise ValueError("Recibo inválido.")
+                    return receipt if receipt_requested else receipt["height"]
+            except (OSError, HTTPException):
+                continue
+        raise ValueError("Sem resposta. Confira o extrato antes de repetir.")
     target = root / "requests" / str(height)
     import fcntl
 
@@ -317,17 +393,7 @@ def schedule(root, handle, peer, status, value=None, opening_info=None, refresh=
 
 
 def decode(path):
-    record = json.loads(path.read_text())
-    if record[0] == "CREATE":
-        op, sig = opening(record[:-1])
-        return Signed(op, sig, bytes.fromhex(record[-1]))
-    if record[0] == "TRANSFER":
-        _, source, destination, amount, nonce, at, sig = record
-        op = Transfer("lab", source, destination, amount, nonce, at)
-    else:
-        source, node, nonce, at, sig = record
-        op = ChangeRepresentative("lab", source, bytes.fromhex(node), nonce, at)
-    return Signed(op, bytes.fromhex(sig))
+    return mesh.decode_request(json.loads(path.read_text()))
 
 
 def requested(w, folder):
@@ -510,14 +576,15 @@ def live_status(pipe, election, name, last_seen, elapsed, previous):
     cp = w.checkpoint
     labels = pipe.registry
     weights = {v: election.weights[k] for k, v in labels.items()}
-    signers = list(pipe.proof(election))
+
     support = election.support if election.final else 0
     stalled = election.final and elapsed >= INTERVAL and support < election.quorum
     opened = []
     for index, block in enumerate(w.blocks):
         turn = len(w.blocks) - index
         final = turn == TURNS
-        prior = pipe.recent.get(election.slot - 1, []) if final else signers
+        signers = [labels[k] for k in election.supporters(index)]
+        prior = pipe.recent.get(block.digest(), []) if final else signers
         opened.append(
             dict(
                 height=block.height,
@@ -531,7 +598,7 @@ def live_status(pipe, election, name, last_seen, elapsed, previous):
                 votes=signers if final else [],
                 weights={k: str(v) for k, v in weights.items()},
                 support=str(support if final else 0),
-                provisional=str(election.support),
+                provisional=str(election.supports[index]),
                 quorum=str(election.quorum),
                 supply=str(cp.supply),
             )
@@ -544,7 +611,9 @@ def live_status(pipe, election, name, last_seen, elapsed, previous):
         ledger=state_hash(cp),
         balances={a.identity.name: a.balance for a in cp.accounts},
         weights=weights,
-        participating=support,
+        participating=(
+            sum(election.weights[k] for k in election.records) if election.final else 0
+        ),
         vote_weight=support,
         quorum=election.quorum,
         missing=max(0, election.quorum - support),
@@ -559,11 +628,17 @@ def live_status(pipe, election, name, last_seen, elapsed, previous):
         last_block=previous,
         blocks=opened,
         slot=election.slot,
+        mesh=True,
+        candidates=len({w.tip for w in election.paths.values()}),
+        conflicts=[labels[pk] for pk in election.evidence],
+        included={
+            msg.transfer.digest(): b.height for b in w.blocks for msg in b.messages
+        },
     )
 
 
-def run_pipeline(name, initial, requests, journal, server, last_seen):
-    pipe = Pipeline(initial, requests, journal.db)
+def run_pipeline(name, initial, journal, server, last_seen):
+    pipe = Pipeline(initial, journal.db)
     previous = None
     start = time.monotonic()
     while True:
@@ -572,7 +647,7 @@ def run_pipeline(name, initial, requests, journal, server, last_seen):
         if server.pk in election.weights:
             election.publish(journal, server.pk, server.sk)
         while True:
-            archived = False
+            archived_weight = 0
             for peer in NAMES:
                 if peer == name:
                     continue
@@ -582,16 +657,30 @@ def run_pipeline(name, initial, requests, journal, server, last_seen):
                     if not isinstance(rows, dict):
                         continue
                     pipe.receive(election, rows)
+                    for record in packet.get("pool", [])[: mesh.MAX_PENDING]:
+                        try:
+                            mesh.admit(
+                                pipe.db, pipe.window.checkpoint, record, pipe.registry
+                            )
+                        except (TypeError, ValueError, IndexError):
+                            continue
                     last_seen[peer] = time.monotonic()
-                    # As in the legacy lab, peers are trusted for archived timing only.
-                    archived |= packet["archived"] is True
-                except (OSError, HTTPException, ValueError, TypeError, KeyError):
+                    if packet["archived"] is True:
+                        archived_weight += election.weights[pipe.keys[peer]]
+                except (
+                    OSError,
+                    HTTPException,
+                    ValueError,
+                    TypeError,
+                    KeyError,
+                    IndexError,
+                ):
                     continue
             now = last_seen[name] = time.monotonic()
             elapsed = int((now - start) * 1000)
             status = live_status(pipe, election, name, last_seen, elapsed, previous)
             server.snapshot = (status, pipe.proof(election))
-            if (elapsed >= INTERVAL or archived) and (
+            if (elapsed >= INTERVAL or archived_weight >= election.quorum) and (
                 not election.final or election.support >= election.quorum
             ):
                 pipe.close(election, max(elapsed, INTERVAL))
@@ -623,11 +712,12 @@ def serve(name, root):
     w = restore(journal.db, initial, requests) if initial.checkpoint.policy else initial
     server = ThreadingHTTPServer(("", 8080), Handler)
     server.checkpoint, server.pk, server.sk = w.checkpoint, pk, sk
+    server.registry = registry
     server.store = folder / "lab.sqlite"
     server.snapshot = ({"height": w.height}, [])
     Thread(target=server.serve_forever, daemon=True).start()
     if not initial.checkpoint.policy:
-        return run_pipeline(name, initial, requests, journal, server, last_seen)
+        return run_pipeline(name, initial, journal, server, last_seen)
     last_block = None
     while True:
         session = Session(requested(w, requests))
@@ -665,7 +755,14 @@ def serve(name, root):
                         session.accept(row)
                     last_seen[peer] = time.monotonic()
                     archived |= packet["archived"] is True
-                except (OSError, HTTPException, ValueError, TypeError, KeyError):
+                except (
+                    OSError,
+                    HTTPException,
+                    ValueError,
+                    TypeError,
+                    KeyError,
+                    IndexError,
+                ):
                     continue
             last_seen[name] = time.monotonic()
             support = max(r.tally().values(), default=0)
@@ -799,7 +896,7 @@ def run_wallet(root, command, args):
             latest_status,
         )
         print(
-            f"Pedido assinado para a altura {height}. Ainda pendente. Confira ./lab status após a consolidação."
+            f"Pedido assinado. Primeira altura estimada: {height}. Ainda pendente. Confira ./lab status após a consolidação."
         )
 
 

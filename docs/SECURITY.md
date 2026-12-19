@@ -1,8 +1,8 @@
 # Segurança e limites
 
-## Interface local da v0.12
+## Interface local da v0.13.1
 
-O painel opcional publica a porta 8787 em 127.0.0.1. Todos os usuários locais com acesso ao painel podem consultar extratos e gastar os saldos fictícios das quatro contas de demonstração. O serviço monta as chaves dessas contas em leitura e a fila de pedidos em escrita. Não monte `vault` nesse serviço nem o exponha por proxy ou túnel. A verificação de origem e o token de sessão não autenticam usuários locais.
+O painel opcional publica a porta 8787 em 127.0.0.1. Todos os usuários locais com acesso ao painel podem consultar extratos e gastar os saldos fictícios das quatro contas de demonstração. O serviço monta as chaves dessas contas em leitura e envia pedidos assinados por HTTP interno. Não monte `vault` nesse serviço nem o exponha por proxy ou túnel. A verificação de origem e o token de sessão não autenticam usuários locais.
 
 Para contas individuais, o navegador exibe um comando para o cliente de terminal. O pedido inclui a referência do estado consolidado e é recusado se os dados mudarem. Confira no terminal o valor, o nome e o identificador antes de assinar. O texto codificado no comando não é uma assinatura. O QR Code é público e serve para identificar o destino.
 
@@ -12,7 +12,7 @@ A carteira gera um par ML-DSA-65 no cliente local. Para proteger a chave privada
 
 A restauração valida o arquivo antes de importá-lo. Use `./lab conferir ID` para testar a senha e a correspondência da chave privada com a pública. Quem conseguir o arquivo pode tentar descobrir a senha fora do laboratório. Use uma senha forte e exclusiva. O cliente não garante limpeza da memória. O volume de carteiras e o host Docker precisam ser confiáveis.
 
-O serviço dos nós vê dados públicos e pedidos assinados. No laboratório, o representante valida a assinatura de quem financia a abertura e dá seu aceite por HTTP na rede interna. A fila compartilhada, as quatro contas iniciais sem senha e a confiança na instalação local limitam o teste. Nome, saldo e extrato são públicos. A carteira verifica o estado do laboratório padrão contra o hash informado pelo nó, sem verificar por conta própria todo o consenso. Não use fundos reais.
+O serviço dos nós vê dados públicos e pedidos assinados. No laboratório, o representante valida a assinatura de quem financia a abertura e dá seu aceite por HTTP na rede interna. O transporte HTTP sem TLS, as quatro contas iniciais sem senha e a confiança na instalação local limitam o teste. Nome, saldo e extrato são públicos. A carteira verifica o estado do laboratório padrão contra o hash informado pelo nó, sem verificar por conta própria todo o consenso. Não use fundos reais.
 
 ## Núcleo inicial
 

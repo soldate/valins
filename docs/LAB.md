@@ -1,8 +1,8 @@
-# Laboratório local v0.13
+# Laboratório local v0.13.1
 
 **Compatibilidade.** Os nomes iniciais mudaram e o hash do estado passou a incluir a altura da última atividade. Use uma rede de teste nova, com armazenamento separado. Preserve os dados antigos para reprodução com a versão anterior. Os nomes seguem `@[a-z][a-z0-9]{3,11}`.
 
-O laboratório padrão usa o projeto Compose v5 e assinaturas TIP4. O experimento de emissão continua separado no projeto v4. Os votos das versões anteriores são incompatíveis. A atualização inicia um laboratório novo e mantém os volumes antigos intactos, sem migrar chaves, saldos ou histórico. O backup da carteira recupera a chave, sem recriar o saldo em outra rede.
+O laboratório padrão usa o projeto Compose v6 e assinaturas TIP4. O experimento de emissão continua separado no projeto v4. Os votos das versões anteriores são incompatíveis. A atualização inicia um laboratório novo e mantém os volumes antigos intactos, sem migrar chaves, saldos ou histórico. O backup da carteira recupera a chave, sem recriar o saldo em outra rede.
 
 Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo. O primeiro constrói a imagem, cria os volumes e aguarda a resposta HTTP dos quatro processos.
 
@@ -26,7 +26,7 @@ Execute `./lab web` na raiz do projeto. O comando inicia os quatro nós e a inte
 2. Em **Receber**, copie o código ou leia o QR Code com um leitor externo. O texto identifica o titular e a instância atual. Não é um código Pix. O painel não acessa a câmera.
 3. Em outra conta, escolha **Pagar**. Cole o código ou digite o nome. Confira o identificador do destinatário antes de autorizar. Um código antigo é recusado quando alguém reutiliza o nome. Enviar o saldo inteiro encerra a conta.
 4. Nas quatro contas iniciais, confirme na tela. Para uma carteira individual, use **Preparar assinatura**, confira o comando `./lab assinar` e execute-o na raiz do projeto. Verifique nome, valor e carteira no terminal antes de assinar. Nunca digite a senha no navegador. Se o estado mudar, prepare outro pedido.
-5. Aguarde o bloco e confira a entrada no extrato. A fila aceita apenas um pedido pendente por vez. Se a rede ficar sem quórum, a tela informa quanto apoio falta e bloqueia novos pagamentos. Se perder a conexão, confira o extrato antes de repetir o pedido.
+5. Aguarde o bloco e confira a entrada no extrato. Contas diferentes podem ter pagamentos pendentes ao mesmo tempo. A carteira acompanha cada pedido pelo identificador da operação assinada. Se a rede ficar sem quórum, a tela informa quanto apoio falta e bloqueia novos pagamentos. Se perder a conexão, confira o extrato antes de repetir o pedido.
 
 Use `./lab down` para parar a interface e os nós. As carteiras individuais, os saldos e o histórico ficam nos volumes locais. A abertura de contas, o backup, a restauração e a troca de representante continuam no terminal.
 
@@ -44,7 +44,7 @@ Na seção **Rede**, clique em **Acompanhar bloco**. Escolha a visão de N1, N2,
 
 O painel distingue discussão, votação, quórum atingido e falta de quórum. Quando a rodada avança, clique em **Ver #… confirmado** para pausar e consultar o último bloco que o nó consolidou desde que iniciou. **Voltar ao vivo** retoma o acompanhamento. Uma fase breve pode passar entre consultas. Após reiniciar, o nó precisa confirmar outro bloco para exibir esse resumo.
 
-Para acompanhar um pagamento, faça o envio e abra o painel. O laboratório agenda o pedido duas alturas após a ponta aberta. Primeiro aparece o número do bloco agendado. Quando a rodada correspondente começa, o painel mostra a operação que faz parte do candidato. Os nós montam o mesmo candidato a partir da fila compartilhada. Veja [os tempos e as regras de votação](CONSENSUS.md).
+Para acompanhar um pagamento, faça o envio e abra o painel. A primeira oportunidade de inclusão é a próxima altura aberta. A estimativa muda se outra proposta ganhar. Primeiro aparece o número do bloco agendado. Quando a rodada correspondente começa, o painel mostra a operação que faz parte do candidato. O painel mostra quantas pontas diferentes o nó observou. Os blocos provisórios podem mudar até a votação definitiva. Veja [os tempos e as regras de votação](CONSENSUS.md).
 
 ## Carteira individual
 
@@ -93,9 +93,9 @@ No laboratório padrão, depois do primeiro bloco, escolha duas contas ativas. A
 ./lab status
 ```
 
-O comando assina e agenda o pedido duas alturas após a ponta aberta. Aguarde `height` atingir a altura indicada e confira `balances`, em centavos, nos quatro nós. Em um laboratório novo, João passa de 9.900 para 8.650 e Ana de 10.100 para 11.350. Para desfazer o efeito nos saldos, execute `./lab pagar @anap @joao 12,50` e aguarde a confirmação.
+O comando assina o pedido e o envia ao representante da origem. A altura informada é uma estimativa. Confira a operação com `./lab extrato @joao` e confira `balances`, em centavos, nos quatro nós. Em um laboratório novo, João passa de 9.900 para 8.650 e Ana de 10.100 para 11.350. Para desfazer o efeito nos saldos, execute `./lab pagar @anap @joao 12,50` e aguarde a confirmação.
 
-**Enviar todo o saldo encerra a conta.** O nome fica livre e exige nova abertura. Confirme o identificador da carteira no extrato antes de enviar para um nome reutilizado. O comando rejeita saldo insuficiente, destino igual à origem e contas inativas. A fila aceita um único pedido pendente entre aberturas, pagamentos e trocas. O experimento opcional de emissão não aceita pagamentos pelo terminal.
+**Enviar todo o saldo encerra a conta.** O nome fica livre e exige nova abertura. Confirme o identificador da carteira no extrato antes de enviar para um nome reutilizado. O comando rejeita saldo insuficiente, destino igual à origem e contas inativas. A carteira verifica se há outro pedido pendente da mesma origem na fila consultada. Essa observação local pode estar atrasada. O experimento opcional de emissão não aceita pagamentos pelo terminal.
 
 Faça os experimentos abaixo com a distribuição inicial de saldos e representantes.
 
@@ -110,16 +110,16 @@ Faça os experimentos abaixo com a distribuição inicial de saldos e representa
 
 Em uma instalação nova, aguarde `height` chegar a 1. Execute `./lab stop n1` e espere 30 segundos sem contato. Nos demais nós, `./lab status` mostra um aviso em `alerts` para `@joao`. Esse teste mede a comunicação HTTP local. Um nó que responde pode estar sem votar.
 
-Execute `./lab trocar @joao n2`. A carteira agenda a troca duas alturas após a ponta aberta. Aguarde a altura indicada e confira `representatives`, `balances` e `weights` com `./lab status`. João mantém 99 valins e n2 passa a representar 200, somando os 101 de Ana. Execute `./lab start n1`. O retorno de n1 não desfaz a escolha. Para restaurar a distribuição original, use `./lab trocar @joao n1` e aguarde a confirmação.
+Execute `./lab trocar @joao n2`. A carteira tenta o representante e, sem conexão, envia a outro nó disponível. Aguarde a confirmação e confira `representatives`, `balances` e `weights` com `./lab status`. João mantém 99 valins e n2 passa a representar 200, somando os 101 de Ana. Execute `./lab start n1`. O retorno de n1 não desfaz a escolha. Para restaurar a distribuição original, use `./lab trocar @joao n1` e aguarde a confirmação.
 
-A carteira de teste reúne as quatro chaves de titulares em um volume separado. Aceita um pedido pendente por vez e grava os pedidos assinados em um volume compartilhado para reprodução do histórico. Preserve esse volume ao reiniciar. Essa fila local pressupõe um ambiente confiável. A distribuição de pedidos entre servidores independentes ainda precisa ser implementada.
+A carteira de teste reúne as quatro chaves de titulares em um volume separado. A carteira envia o pedido por HTTP interno e reconstrói o extrato com operações confirmadas fornecidas pelo nó. Cada nó guarda a própria fila e o histórico em SQLite. Preserve os volumes ao reiniciar.
 
 ## Escopo
 
-O serviço de inicialização tem acesso aos quatro volumes durante a preparação. Cria chaves locais descartáveis e uma gênese comum, confere as identidades nas inicializações seguintes e sai. Cada nó em execução monta seu próprio volume e lê a gênese pública e os pedidos assinados em volumes somente para leitura. A chave privada local fica sem criptografia no volume. Os nós não publicam portas. O comando opcional `./lab web` publica apenas o painel em `127.0.0.1:8787`. O HTTP interno sem TLS só serve para esta experiência.
+O serviço de inicialização tem acesso aos quatro volumes durante a preparação. Cria chaves locais descartáveis e uma gênese comum, confere as identidades nas inicializações seguintes e sai. Cada nó em execução monta seu próprio volume e lê a gênese pública em um volume somente para leitura. A chave privada local fica sem criptografia no volume. Os nós não publicam portas. O comando opcional `./lab web` publica apenas o painel em `127.0.0.1:8787`. O HTTP interno sem TLS só serve para esta experiência.
 
-Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@anap`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. O candidato é conhecido e reconstruído por todos. Não há seleção entre ramos, descoberta de pares nem sincronização pública. O laboratório persiste os pedidos, hashes, assinaturas e diário do assinante. Os saldos são reconstruídos na retomada. O histórico cresce enquanto estiver ligado.
+Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@anap`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. Os nós podem propor ramos diferentes. Cada nó escolhe o caminho de maior apoio a partir do último checkpoint. Não há descoberta de pares nem sincronização pública. O laboratório persiste os pedidos, hashes, assinaturas e diário do assinante. Os saldos são reconstruídos na retomada. O histórico cresce enquanto estiver ligado.
 
-Cada bloco passa por quatro turnos de 15 segundos. O primeiro checkpoint leva cerca de um minuto. Depois, com quórum, a rede confirma um bloco a cada 15 segundos. Um pagamento agendado duas alturas após a ponta espera de 15 a 30 segundos para entrar em bloco, além dos 60 segundos de votação. O prazo pode aumentar sem limite quando falta quórum.
+Cada bloco passa por quatro turnos de 15 segundos. O primeiro checkpoint leva cerca de um minuto. Depois, com quórum, a rede confirma um bloco a cada 15 segundos. A fila comporta 16 pedidos por nó e o transporte experimental inclui até uma operação por bloco. A espera na fila é adicional aos 60 segundos de votação. O prazo pode aumentar sem limite quando falta quórum.
 
-A rota interna `/tip/N` serve as assinaturas da ponta N. Os nós retransmitem assinaturas verificadas e reconstroem o histórico local no reinício. O aviso de arquivamento de um par permite recuperar turnos antigos sem repetir a espera. A rede de laboratório é isolada e pressupõe operadores confiáveis para esse aviso. Não exponha a porta dos nós na internet.
+A rota interna `/tip/N` serve as assinaturas da ponta N. Os nós retransmitem assinaturas verificadas e reconstroem o histórico local no reinício. O nó só dispensa a espera na recuperação quando pares com maioria absoluta de peso indicam que já arquivaram o turno. A verificação do quórum definitivo continua obrigatória. A rede de laboratório é isolada e pressupõe operadores confiáveis para esse aviso. Não exponha a porta dos nós na internet.

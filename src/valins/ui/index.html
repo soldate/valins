@@ -94,7 +94,7 @@
 <details><summary>Por que esperar se todos já concordam?</summary>
 <p>A cada 15 segundos, os nós assinam a ponta da cadeia. Cada assinatura apoia os blocos anteriores do mesmo caminho. Nos três primeiros turnos o apoio é provisório.</p>
 <p>O quarto turno começa aos 45 segundos. Aos 60 segundos, o bloco mais antigo entra no checkpoint se os votos definitivos representarem mais da metade do saldo total. Sem maioria, a fila espera.</p>
-<p>O laboratório usa uma proposta comum. Ao recuperar um turno arquivado, o nó verifica as assinaturas sem repetir toda a espera.</p></details>
+<p>Cada nó pode propor um caminho. O apoio aos blocos em comum é somado mesmo quando os blocos seguintes divergem. Ao recuperar um turno arquivado, o nó verifica as assinaturas sem repetir toda a espera.</p></details>
 </dialog>
 <script src="/blocks.js" defer></script>
 </body>

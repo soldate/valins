@@ -43,7 +43,9 @@ def qr(account):
 
 def event_view(height, cp, op):
     names = {a.instance: a.identity.name for a in cp.accounts}
-    event = dict(height=height, source=op.source, sender=names[op.source])
+    event = dict(
+        id=op.digest(), height=height, source=op.source, sender=names[op.source]
+    )
     if isinstance(op, ChangeRepresentative):
         event["change"] = True
     else:
@@ -82,16 +84,29 @@ def snapshot(root, status):
     events = [
         event_view(height, before, op) for height, before, _, op in reversed(history)
     ]
-    pending = sorted(
-        int(p.name)
-        for p in (root / "requests").iterdir()
-        if p.name.isdecimal() and int(p.name) > status["height"]
-    )
-    queued = []
-    if pending:
-        msg = lab.decode(root / "requests" / str(pending[0]))
-        cp.propose(msg)
-        queued.append(event_view(pending[0], cp, msg.transfer))
+    if status.get("mesh"):
+        queued = []
+        for record in lab.fetch(status["node"], "/pending"):
+            msg = lab.mesh.decode_request(record)
+            try:
+                cp.propose(msg)
+            except ValueError:
+                continue
+            height = status["included"].get(msg.transfer.digest(), status["slot"] + 1)
+            queued.append(event_view(height, cp, msg.transfer))
+        queued.sort(key=lambda e: e["height"])
+        pending = sorted({e["height"] for e in queued})
+    else:
+        pending = sorted(
+            int(p.name)
+            for p in (root / "requests").iterdir()
+            if p.name.isdecimal() and int(p.name) > status["height"]
+        )
+        queued = []
+        if pending:
+            msg = lab.decode(root / "requests" / str(pending[0]))
+            cp.propose(msg)
+            queued.append(event_view(pending[0], cp, msg.transfer))
     return dict(
         queued=queued,
         blocks=status.get("blocks", []),
@@ -99,7 +114,8 @@ def snapshot(root, status):
         last_block=status.get("last_block"),
         accounts=accounts,
         events=events,
-        pending=pending[:1],
+        pending=pending,
+        candidates=status.get("candidates", 1),
         observer=status.get("node"),
         token=TOKEN,
         **{
@@ -154,8 +170,9 @@ def submit(root, data, *, terminal=False):
         status,
         data["value"],
         refresh=lab.latest_status,
+        receipt_requested=True,
     )
-    return {"height": height}
+    return height if isinstance(height, dict) else {"height": height}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -238,7 +255,7 @@ if __name__ == "__main__":
         try:
             data = json.loads(base64.urlsafe_b64decode(sys.argv[1]))
             result = submit(ROOT, data, terminal=True)
-            print("Pedido pendente para a altura", result["height"])
+            print("Pedido pendente. Primeira altura estimada", result["height"])
         except (ValueError, HTTPException, OSError) as exc:
             raise SystemExit(str(exc))
     else:

@@ -50,14 +50,17 @@ function render() {
   $('phase').textContent = online ? state.phase : 'Sem conexão';
   const stalled = state.warning ? state.warning + ' Faltam ' + fmt(state.missing) + ' valins de apoio.' : '';
   message('warning', online ? [stalled,a.alert].filter(Boolean).join(' ') : 'Sem conexão com os nós. Os dados exibidos podem estar desatualizados.');
-  $('pay').disabled = $('confirm').disabled = !online || sending || !!state.warning || !!state.pending.length || !state.height;
+  $('pay').disabled = $('confirm').disabled = !online || sending || !!state.warning || state.queued.some(e => e.source === a.instance) || !state.height;
   $('receive').disabled = !online;
-  if (state.pending.length) {
-    message('notice', 'Pedido pendente na rede para o bloco ' + state.pending[0] + '. Aguarde a confirmação.');
-  } else if (submitted && state.height >= submitted.height) {
-    const found = state.events.some(e => e.height === submitted.height && e.source === submitted.from &&
-      e.destination === submitted.to && e.amount === submitted.amount);
-    message('notice', found ? 'Pagamento confirmado no bloco ' + submitted.height + '.' : 'Confira o resultado no extrato.');
+  const found = submitted && state.events.find(e => e.id === submitted.id);
+  const waiting = state.queued.find(e => e.source === a.instance);
+  if (found && found.source === a.instance && !waiting) {
+    message('notice', 'Pagamento confirmado no bloco ' + found.height + '.');
+  } else if (waiting) {
+    message('notice', 'Pagamento pendente. Bloco previsto #' + waiting.height + '. A altura pode mudar.');
+  } else if (submitted?.from === a.instance) {
+    message('notice', 'Pedido enviado. Aguarde a propagação e confira o extrato antes de repetir.');
+    $('pay').disabled = true;
   } else {
     message('notice', '');
   }
@@ -142,7 +145,7 @@ $('confirm').onclick = async () => {
     if (result.command) {
       share('Assine no terminal','Na pasta do projeto, execute o comando abaixo. Confira o destino e o valor antes de digitar a senha no terminal.',result.command);
     } else {
-      submitted = {height:result.height,from,to,amount};
+      submitted = {id:result.id,from};
       state.pending = [result.height];
       $('dialog').close();
     }

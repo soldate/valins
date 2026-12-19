@@ -1,12 +1,20 @@
-# Consenso do laboratório v0.13
+# Consenso do laboratório v0.13.1
 
 O laboratório padrão abre uma altura a cada 15 segundos. A ponta assinada inclui os hashes dos ancestrais. Aos 0, 15 e 30 segundos, o apoio ao bloco 1 é provisório. Aos 45 segundos, a assinatura da ponta 4 é definitiva para o bloco 1 e provisória para 2, 3 e 4. Aos 60 segundos o nó apura o bloco 1. Se puder consolidá-lo, abre o bloco 5 e inicia a votação definitiva do bloco 2.
 
 O nó calcula o peso de cada representante pelo último checkpoint, sem contar créditos provisórios. Conta cada chave uma vez. O mínimo é `oferta_em_centavos // 2 + 1`. Sem maioria, mantém as quatro alturas abertas e coleta assinaturas atrasadas. A fila só volta a andar com quórum.
 
-Cada assinatura usa o domínio `TIP4`, a rede, a altura da ponta, o hash do último checkpoint, o hash do estado consolidado, a chave do representante e o hash da ponta. O diário SQLite impede assinar outra ponta na mesma altura com a mesma chave. Ao retomar, o nó reconstrói o caminho a partir dos pedidos compartilhados e verifica os certificados arquivados. O laboratório confia no aviso de arquivamento de um par para dispensar a espera de recuperação.
+Cada assinatura usa o domínio `TIP4`, a rede, a altura da ponta, o hash do último checkpoint, o hash do estado consolidado, a chave do representante e o hash da ponta. O diário SQLite impede assinar outra ponta na mesma altura com a mesma chave. Antes de assinar, o nó grava o caminho proposto. No reinício, reconstitui os turnos com seus registros locais e pede aos pares o que falta. Pode dispensar a espera de um turno se pares com mais de metade do peso relatarem seu arquivamento. Esses avisos dependem da rede Docker confiável.
 
-O laboratório reconstrói uma única proposta. Uma ponta diferente falha na verificação local. Troca de ramo, convergência entre propostas concorrentes e recuperação de um histórico incompatível ainda não estão implementadas no transporte. O [simulador](SIMULATION.md) permite estudar a divergência. A maioria absoluta não impede dois históricos se um representante assinar duas vezes e cada lado receber apenas uma das assinaturas.
+## Quando as propostas divergem
+
+1. A carteira envia o pedido assinado a um nó. Os pares consultam as filas uns dos outros, verificam os pedidos e guardam até 16 por nó. O recibo identifica a operação e estima a primeira altura possível. Ele não comprova a confirmação.
+2. Cada nó estende o caminho escolhido no turno anterior. Tenta os pedidos por ordem decrescente de saldo projetado multiplicado pelas alturas sem saída. Desempata pelo menor hash da operação. O transporte aceita uma operação por bloco nesta etapa.
+3. Cada voto traz a ponta assinada e as operações necessárias para reconstruir até quatro blocos. O destinatário verifica assinaturas, saldos, nonces, referências e hashes. O apoio de pontas diferentes se soma nos ancestrais em comum.
+4. Partindo do checkpoint, o nó escolhe o filho de maior peso, com desempate pelo menor hash de bloco. Repete a escolha dentro desse ramo. A preferência provisória pode mudar. Um bloco vazio pode ganhar, e pedidos válidos de propostas perdedoras podem entrar na fila e disputar outro bloco.
+5. Só a altura mais antiga no quarto turno exige maioria absoluta. Duas pontas válidas e incompatíveis assinadas pelo mesmo representante no mesmo contexto geram uma prova na tabela SQLite `conflicts`. O primeiro voto observado continua contando uma vez. Não há punição automática.
+
+O [simulador](SIMULATION.md) permite estudar a divergência. A maioria absoluta não impede dois históricos se um representante assinar duas vezes e cada lado receber apenas uma das assinaturas.
 
 ## Modelo anterior de altura única
 

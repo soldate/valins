@@ -1,6 +1,6 @@
-name: valins-lab-v5
+name: valins-lab-v6
 x-common: &common
-  image: valins-lab:v5
+  image: valins-lab:v6
   networks: [lab]
 x-node: &node
   <<: *common
@@ -18,18 +18,18 @@ services:
     build: .
     <<: *common
     command: python -m valins.lab init
-    volumes: [wallet:/wallet, requests:/requests, genesis:/genesis, n1:/n1, n2:/n2, n3:/n3, n4:/n4]
+    volumes: [wallet:/wallet, genesis:/genesis, n1:/n1, n2:/n2, n3:/n3, n4:/n4]
   wallet:
     <<: *common
     profiles: [wallet]
-    volumes: [vault:/vault, wallet:/wallet:ro, requests:/requests, genesis:/genesis:ro]
+    volumes: [vault:/vault, wallet:/wallet:ro, genesis:/genesis:ro]
   web:
-    image: valins-lab:v5
+    image: valins-lab:v6
     profiles: [web]
     command: python -m valins.web
     networks: [lab, browser]
     ports: ["127.0.0.1:8787:8787"]
-    volumes: [wallet:/wallet:ro, requests:/requests, genesis:/genesis:ro]
+    volumes: [wallet:/wallet:ro, genesis:/genesis:ro]
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8787/', timeout=2).close()"]
       interval: 2s
@@ -40,19 +40,19 @@ services:
   n1:
     <<: *node
     command: python -m valins.lab n1
-    volumes: [requests:/requests:ro, genesis:/genesis:ro, n1:/n1]
+    volumes: [genesis:/genesis:ro, n1:/n1]
   n2:
     <<: *node
     command: python -m valins.lab n2
-    volumes: [requests:/requests:ro, genesis:/genesis:ro, n2:/n2]
+    volumes: [genesis:/genesis:ro, n2:/n2]
   n3:
     <<: *node
     command: python -m valins.lab n3
-    volumes: [requests:/requests:ro, genesis:/genesis:ro, n3:/n3]
+    volumes: [genesis:/genesis:ro, n3:/n3]
   n4:
     <<: *node
     command: python -m valins.lab n4
-    volumes: [requests:/requests:ro, genesis:/genesis:ro, n4:/n4]
+    volumes: [genesis:/genesis:ro, n4:/n4]
 networks:
   browser: {}
   lab:
@@ -60,7 +60,6 @@ networks:
 volumes:
   wallet:
   vault:
-  requests:
   genesis:
   n1:
   n2:
