@@ -1,8 +1,6 @@
-# Laboratório local v0.13.2
+# Laboratório local v0.13.3
 
-**Compatibilidade.** Os nomes iniciais mudaram e o hash do estado passou a incluir a altura da última atividade. Use uma rede de teste nova, com armazenamento separado. Preserve os dados antigos para reprodução com a versão anterior. Os nomes seguem `@[a-z][a-z0-9]{3,11}`.
-
-O laboratório padrão usa o projeto Compose v6 e assinaturas TIP4. O experimento de emissão continua separado no projeto v4. Os votos das versões anteriores são incompatíveis. A atualização inicia um laboratório novo e mantém os volumes antigos intactos, sem migrar chaves, saldos ou histórico. O backup da carteira recupera a chave, sem recriar o saldo em outra rede.
+**Compatibilidade.** A v0.13.3 mantém os volumes do laboratório padrão v6 e as assinaturas TIP4. Na primeira inicialização, o serviço de preparação gera os certificados TLS locais. Preserve os volumes de cada nó e da gênese. O experimento de emissão continua separado no projeto v4.
 
 Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo. O primeiro constrói a imagem, cria os volumes e aguarda a resposta HTTP dos quatro processos.
 
@@ -116,9 +114,9 @@ A carteira de teste reúne as quatro chaves de titulares em um volume separado. 
 
 ## Escopo
 
-O serviço de inicialização tem acesso aos quatro volumes durante a preparação. Cria chaves locais descartáveis e uma gênese comum, confere as identidades nas inicializações seguintes e sai. Cada nó em execução monta seu próprio volume e lê a gênese pública em um volume somente para leitura. A chave privada local fica sem criptografia no volume. Os nós não publicam portas. O comando opcional `./lab web` publica apenas o painel em `127.0.0.1:8787`. O HTTP interno sem TLS só serve para esta experiência.
+O serviço de inicialização tem acesso aos quatro volumes durante a preparação. Cria chaves locais descartáveis e uma gênese comum, confere as identidades nas inicializações seguintes e sai. Cada nó em execução monta seu próprio volume e lê a gênese pública em um volume somente para leitura. A chave privada local fica sem criptografia no volume. Os nós não publicam portas. O comando opcional `./lab web` publica apenas o painel em `127.0.0.1:8787`. Os nós trocam avisos por WSS e dados por HTTPS na porta 443 interna. A carteira, o terminal e os testes de saúde ainda usam HTTP interno na porta 8080.
 
-Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@anap`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. Os nós podem propor ramos diferentes. Cada nó escolhe o caminho de maior apoio a partir do último checkpoint. Não há descoberta de pares nem sincronização pública. O laboratório persiste os pedidos, hashes, assinaturas e diário do assinante. Os saldos são reconstruídos na retomada. O histórico cresce enquanto estiver ligado.
+Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@anap`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. Os nós podem propor ramos diferentes. Cada nó escolhe o caminho de maior apoio a partir do último checkpoint. A [descoberta de pares](PEERS.md) fica restrita à lista de nós do laboratório. O laboratório persiste os pedidos, hashes, assinaturas e diário do assinante. Os saldos são reconstruídos na retomada. O histórico cresce enquanto estiver ligado.
 
 Cada bloco passa por quatro turnos de 15 segundos. O primeiro checkpoint leva cerca de um minuto. Depois, com quórum, a rede confirma um bloco a cada 15 segundos. A fila comporta 1.024 pedidos por nó e aceita um pedido pendente por conta de origem. Um bloco pode incluir várias operações até 2 MiB lógicos. Em caso de congestionamento, pedidos com prioridade menor podem sair da fila. Confira o extrato antes de repetir um pagamento. A espera na fila é adicional aos 60 segundos de votação. O prazo pode aumentar sem limite quando falta quórum.
 

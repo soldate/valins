@@ -1,4 +1,4 @@
-# Consenso do laboratório v0.13.2
+# Consenso do laboratório v0.13.3
 
 O laboratório padrão abre uma altura a cada 15 segundos. A ponta assinada inclui os hashes dos ancestrais. Aos 0, 15 e 30 segundos, o apoio ao bloco 1 é provisório. Aos 45 segundos, a assinatura da ponta 4 é definitiva para o bloco 1 e provisória para 2, 3 e 4. Aos 60 segundos o nó apura o bloco 1. Se puder consolidá-lo, abre o bloco 5 e inicia a votação definitiva do bloco 2.
 

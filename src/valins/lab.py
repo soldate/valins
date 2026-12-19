@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
-from . import wallet, mesh
+from . import wallet, mesh, peers, transport
 from .mesh import opening
 from .pipeline import Pipeline, INTERVAL, TURNS
 from .block import Window, LIMIT, state_hash
@@ -88,19 +88,12 @@ def genesis(root, monetary=False):
 
 def fetch(host, path):
     large = path.startswith(("/batch/", "/ledger/"))
-    limit = mesh.MAX_BATCH_BYTES + 4096 if large else 1024 * 1024
     with closing(HTTPConnection(host, 8080, timeout=3 if large else 0.6)) as conn:
         conn.request("GET", path)
-        response = conn.getresponse()
-        if response.status != 200:
-            raise ValueError("peer unavailable")
-        raw = response.read(limit + 1)
-        if len(raw) > limit:
-            raise ValueError("oversized response")
-        return json.loads(raw)
+        return transport.read(conn.getresponse(), path)
 
 
-def fetch_requests(host, keys):
+def fetch_requests(host, keys, request=fetch):
     if not isinstance(keys, list) or len(keys) > mesh.MAX_PENDING:
         raise ValueError("invalid pool")
     for i in range(0, len(keys), mesh.PAGE_SIZE):
@@ -109,7 +102,7 @@ def fetch_requests(host, keys):
             isinstance(k, str) and re.fullmatch("[0-9a-f]{96}", k) for k in page
         ):
             raise ValueError("invalid request id")
-        rows = fetch(host, "/pool/" + ",".join(page))
+        rows = request(host, "/pool/" + ",".join(page))
         if not isinstance(rows, list) or len(rows) > len(page):
             raise ValueError("invalid request page")
         for record in rows:
@@ -120,6 +113,61 @@ def fetch_requests(host, keys):
 
 def pending_requests(host):
     return fetch_requests(host, fetch(host, "/pending"))
+
+
+def peer_data(server, path):
+    status, live = server.snapshot
+    if path == "/pending" and status.get("mesh"):
+        with closing(sqlite3.connect(server.store)) as db:
+            data = mesh.inventory(db)
+    elif path.startswith("/pool/") and status.get("mesh"):
+        keys = path[6:].split(",")
+        if len(keys) > mesh.PAGE_SIZE or not all(
+            re.fullmatch("[0-9a-f]{96}", k) for k in keys
+        ):
+            raise ValueError("bad pool query")
+        with closing(sqlite3.connect(server.store)) as db:
+            placeholders = ",".join("?" for _ in keys)
+            data = [
+                json.loads(raw)
+                for raw, in db.execute(
+                    f"SELECT raw FROM pool WHERE id IN ({placeholders})", keys
+                )
+            ]
+    elif re.fullmatch("/batch/[0-9a-f]{96}", path) and status.get("mesh"):
+        with closing(sqlite3.connect(server.store)) as db:
+            try:
+                data = mesh.load_batch(db, path[7:])
+            except ValueError:
+                raise ValueError("unknown path")
+    elif re.fullmatch(r"/ledger/[0-9]{1,12}", path) and status.get("mesh"):
+        with closing(sqlite3.connect(server.store)) as db:
+            data = [
+                [h, json.loads(raw)]
+                for h, raw in db.execute(
+                    "SELECT height,raw FROM confirmed WHERE height>? AND height<=? ORDER BY height LIMIT 1",
+                    (int(path.split("/")[-1]), status["height"]),
+                )
+            ]
+    elif path.startswith("/tip/") and "slot" in status:
+        slot = path[5:]
+        if not re.fullmatch("[0-9]{1,12}", slot):
+            raise ValueError("unknown path")
+        slot = int(slot)
+        data = dict(archived=False, rows=live if slot == status["slot"] else {})
+        if slot == status["slot"]:
+            with closing(sqlite3.connect(server.store)) as db:
+                data["pool"] = mesh.inventory(db)
+        if slot < status["slot"]:
+            with closing(sqlite3.connect(server.store)) as db:
+                row = db.execute(
+                    "SELECT proof FROM tips WHERE slot=?", (slot,)
+                ).fetchone()
+                if row:
+                    data = dict(archived=True, rows=json.loads(row[0]))
+    else:
+        raise ValueError("unknown route")
+    return data
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -161,54 +209,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         status, live = self.server.snapshot
         data = status
-        if self.path == "/pending" and status.get("mesh"):
-            with closing(sqlite3.connect(self.server.store)) as db:
-                data = mesh.inventory(db)
-        elif self.path.startswith("/pool/") and status.get("mesh"):
-            keys = self.path[6:].split(",")
-            if len(keys) > mesh.PAGE_SIZE or not all(
-                re.fullmatch("[0-9a-f]{96}", k) for k in keys
-            ):
-                return self.send_error(400)
-            with closing(sqlite3.connect(self.server.store)) as db:
-                placeholders = ",".join("?" for _ in keys)
-                data = [
-                    json.loads(raw)
-                    for raw, in db.execute(
-                        f"SELECT raw FROM pool WHERE id IN ({placeholders})", keys
-                    )
-                ]
-        elif re.fullmatch("/batch/[0-9a-f]{96}", self.path) and status.get("mesh"):
-            with closing(sqlite3.connect(self.server.store)) as db:
-                try:
-                    data = mesh.load_batch(db, self.path[7:])
-                except ValueError:
-                    return self.send_error(404)
-        elif re.fullmatch(r"/ledger/[0-9]{1,12}", self.path) and status.get("mesh"):
-            with closing(sqlite3.connect(self.server.store)) as db:
-                data = [
-                    [h, json.loads(raw)]
-                    for h, raw in db.execute(
-                        "SELECT height,raw FROM confirmed WHERE height>? AND height<=? ORDER BY height LIMIT 1",
-                        (int(self.path.split("/")[-1]), status["height"]),
-                    )
-                ]
-        elif self.path.startswith("/tip/") and "slot" in status:
-            slot = self.path[5:]
-            if not re.fullmatch("[0-9]{1,12}", slot):
+        if self.path != "/" and status.get("mesh"):
+            try:
+                data = peer_data(self.server, self.path)
+            except ValueError:
                 return self.send_error(404)
-            slot = int(slot)
-            data = dict(archived=False, rows=live if slot == status["slot"] else {})
-            if slot == status["slot"]:
-                with closing(sqlite3.connect(self.server.store)) as db:
-                    data["pool"] = mesh.inventory(db)
-            if slot < status["slot"]:
-                with closing(sqlite3.connect(self.server.store)) as db:
-                    row = db.execute(
-                        "SELECT proof FROM tips WHERE slot=?", (slot,)
-                    ).fetchone()
-                    if row:
-                        data = dict(archived=True, rows=json.loads(row[0]))
         elif self.path != "/":
             if "slot" in status:
                 return self.send_error(404)
@@ -226,9 +231,9 @@ class Handler(BaseHTTPRequestHandler):
                     if row:
                         data = json.loads(row[0])
             data = {"archived": int(height) <= status["height"], "rows": data}
-        body = json.dumps(data, separators=(",", ":")).encode()
+        mime, body = transport.response(self.path, data)
         self.send_response(200)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -689,7 +694,7 @@ def live_status(pipe, election, name, last_seen, elapsed, previous):
     )
 
 
-def run_pipeline(name, initial, journal, server, last_seen):
+def run_pipeline(name, initial, journal, server, last_seen, links):
     pipe = Pipeline(initial, journal.db)
     previous = None
     start = time.monotonic()
@@ -699,19 +704,23 @@ def run_pipeline(name, initial, journal, server, last_seen):
         if server.pk in election.weights:
             election.publish(journal, server.pk, server.sk)
         attempted = {peer: set() for peer in NAMES}
-        pipe.manifest(election)
+        links.publish(election.slot, pipe.manifest(election), mesh.inventory(pipe.db))
         while True:
             archived_weight = 0
             for peer in NAMES:
                 if peer == name:
                     continue
                 try:
-                    packet = fetch(peer, f"/tip/{election.slot}")
+                    packet = links.packet(peer, election.slot)
+                    if packet is None:
+                        continue
                     rows = packet["rows"]
                     if not isinstance(rows, dict):
                         continue
                     pipe.receive(
-                        election, rows, download=lambda k: fetch(peer, f"/batch/{k}")
+                        election,
+                        rows,
+                        download=lambda k: links.fetch(peer, f"/batch/{k}"),
                     )
                     pipe.manifest(election)
                     known = set(mesh.inventory(pipe.db))
@@ -720,7 +729,7 @@ def run_pipeline(name, initial, journal, server, last_seen):
                     missing = [
                         k for k in ids if k not in known and k not in attempted[peer]
                     ][: mesh.PAGE_SIZE]
-                    for record in fetch_requests(peer, missing):
+                    for record in fetch_requests(peer, missing, links.fetch):
                         try:
                             mesh.admit(
                                 pipe.db,
@@ -747,7 +756,11 @@ def run_pipeline(name, initial, journal, server, last_seen):
             now = last_seen[name] = time.monotonic()
             elapsed = int((now - start) * 1000)
             status = live_status(pipe, election, name, last_seen, elapsed, previous)
-            server.snapshot = (status, pipe.manifest(election))
+            proof = pipe.manifest(election)
+            status["peers"] = links.publish(
+                election.slot, proof, mesh.inventory(pipe.db)
+            )
+            server.snapshot = (status, proof)
             if (elapsed >= INTERVAL or archived_weight >= election.quorum) and (
                 not election.final or election.support >= election.quorum
             ):
@@ -785,7 +798,9 @@ def serve(name, root):
     server.snapshot = ({"height": w.height}, [])
     Thread(target=server.serve_forever, daemon=True).start()
     if not initial.checkpoint.policy:
-        return run_pipeline(name, initial, journal, server, last_seen)
+        links = peers.Links(root, name, NAMES)
+        links.start(lambda path: peer_data(server, path))
+        return run_pipeline(name, initial, journal, server, last_seen, links)
     last_block = None
     while True:
         session = Session(requested(w, requests))
@@ -972,6 +987,7 @@ if __name__ == "__main__":
     command = sys.argv[1]
     if command == "init":
         initialize(Path("/"))
+        peers.provision(Path("/"), NAMES)
     elif command == "status":
         print(json.dumps(fetch("localhost", "/"), ensure_ascii=False))
     elif command in (

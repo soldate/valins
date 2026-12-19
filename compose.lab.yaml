@@ -8,6 +8,8 @@ x-node: &node
     init:
       condition: service_completed_successfully
   restart: unless-stopped
+  environment:
+    VALINS_SEEDS: ${VALINS_SEEDS:-n1}
   healthcheck:
     test: ["CMD", "python", "-m", "valins.lab", "status"]
     interval: 5s

@@ -117,6 +117,7 @@ def snapshot(root, status):
         pending=pending,
         candidates=status.get("candidates", 1),
         observer=status.get("node"),
+        peers=status.get("peers", []),
         token=TOKEN,
         **{
             k: status[k]

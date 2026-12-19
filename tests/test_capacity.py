@@ -2,7 +2,7 @@
 
 from contextlib import closing
 
-from valins import lab, mesh
+from valins import lab, mesh, transport
 from valins.block import MAX_BLOCK_BYTES, Window
 from valins.consensus import Journal
 from valins.pipeline import INTERVAL, Pipeline
@@ -39,14 +39,18 @@ def test_full_signed_block_and_overflow():
         count = len(first.messages)
         size = first.checked_size()
         wire = len(mesh.batch_raw([mesh.encode_request(m) for m in first.messages]))
-        print(f"{count} payments, {size} logical bytes, {wire} JSON bytes")
+        binary = transport.encode([mesh.encode_request(m) for m in first.messages])
+        assert len(binary) <= MAX_BLOCK_BYTES
+        print(
+            f"{count} payments, {size} logical bytes, {wire} JSON bytes, {len(binary)} binary bytes"
+        )
         assert 0 < count < 600
         assert MAX_BLOCK_BYTES - 4096 < size <= MAX_BLOCK_BYTES < wire
         assert {m.transfer.source for m in first.messages} == {
             a.instance for a in accounts[-count:]
         }
         other = peer.open()
-        peer.receive(other, proof, download=lambda k: mesh.load_batch(local.db, k))
+        peer.receive(other, proof, download=lambda k: transport.decode(binary))
         assert other.window.tip == election.window.tip
         local.close(election, INTERVAL)
         second = local.open().window.blocks[-1]

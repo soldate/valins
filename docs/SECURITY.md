@@ -1,6 +1,6 @@
 # Segurança e limites
 
-## Interface local da v0.13.2
+## Interface local da v0.13.3
 
 O painel opcional publica a porta 8787 em 127.0.0.1. Todos os usuários locais com acesso ao painel podem consultar extratos e gastar os saldos fictícios das quatro contas de demonstração. O serviço monta as chaves dessas contas em leitura e envia pedidos assinados por HTTP interno. Não monte `vault` nesse serviço nem o exponha por proxy ou túnel. A verificação de origem e o token de sessão não autenticam usuários locais.
 
@@ -12,7 +12,7 @@ A carteira gera um par ML-DSA-65 no cliente local. Para proteger a chave privada
 
 A restauração valida o arquivo antes de importá-lo. Use `./lab conferir ID` para testar a senha e a correspondência da chave privada com a pública. Quem conseguir o arquivo pode tentar descobrir a senha fora do laboratório. Use uma senha forte e exclusiva. O cliente não garante limpeza da memória. O volume de carteiras e o host Docker precisam ser confiáveis.
 
-O serviço dos nós vê dados públicos e pedidos assinados. No laboratório, o representante valida a assinatura de quem financia a abertura e dá seu aceite por HTTP na rede interna. O transporte HTTP sem TLS, as quatro contas iniciais sem senha e a confiança na instalação local limitam o teste. Nome, saldo e extrato são públicos. A carteira verifica o estado do laboratório padrão contra o hash informado pelo nó, sem verificar por conta própria todo o consenso. Não use fundos reais.
+O serviço dos nós vê dados públicos e pedidos assinados. No laboratório, o representante valida a assinatura de quem financia a abertura e dá seu aceite por HTTP na rede interna. Os nós usam TLS 1.3 com certificados locais de ambos os lados para [HTTPS e WSS](PEERS.md). A inicialização centralizada dos certificados, o HTTP interno da carteira, as quatro contas iniciais sem senha e a confiança na instalação local limitam o teste. Nome, saldo e extrato são públicos. A carteira verifica o estado do laboratório padrão contra o hash informado pelo nó, sem verificar por conta própria todo o consenso. Não use fundos reais.
 
 ## Núcleo inicial
 

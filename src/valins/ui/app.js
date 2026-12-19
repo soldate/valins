@@ -48,6 +48,8 @@ function render() {
   $('node').textContent = a.node;
   $('wallet').textContent = a.wallet;
   $('phase').textContent = online ? state.phase : 'Sem conexão';
+  $('neighbors').textContent = online ? 'Conexões WSS de ' + state.observer.toUpperCase() + ' · ' +
+    (state.peers.map(name => name.toUpperCase()).join(', ') || 'aguardando vizinhos') : '';
   const stalled = state.warning ? state.warning + ' Faltam ' + fmt(state.missing) + ' valins de apoio.' : '';
   message('warning', online ? [stalled,a.alert].filter(Boolean).join(' ') : 'Sem conexão com os nós. Os dados exibidos podem estar desatualizados.');
   $('pay').disabled = $('confirm').disabled = !online || sending || !!state.warning || state.queued.some(e => e.source === a.instance) || !state.height;

@@ -29,9 +29,9 @@ Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias,
 
 ### Estimativa para o experimento com turnos sobrepostos
 
-No [teste local de capacidade](../tests/test_capacity.py), 600 contas com saldos diferentes assinaram um pagamento cada, usando a mesma chave de teste. Os 584 pedidos com maior prioridade ocuparam 2.093.880 bytes lógicos. Os 16 seguintes entraram no próximo bloco. O primeiro lote em JSON ocupou 4.000.401 bytes porque as assinaturas são transmitidas em hexadecimal. Cada nó baixa apenas os lotes que ainda não tem. Com quatro blocos semelhantes por minuto, o teto estimado seria de 2.336 pagamentos por minuto. A vazão sustentada em rede ainda precisa ser medida.
+No [teste local de capacidade](../tests/test_capacity.py), 600 contas com saldos diferentes assinaram um pagamento cada, usando a mesma chave de teste. Os 584 pedidos com maior prioridade ocuparam 2.093.880 bytes lógicos. Os 16 seguintes entraram no próximo bloco. O lote de 584 pagamentos ocupou 4.000.401 bytes em JSON e 2.060.941 bytes no transporte binário, uma redução de 48,5%. Cada nó baixa apenas lotes ausentes.
 
-A 10 Mb/s úteis por conexão, o JSON do primeiro lote levaria cerca de 3,2 segundos por enlace. Somando 0,5 s de latência e 1,69 s observados localmente para receber em memória, validar e registrar a proposta concorrente, três repasses sequenciais poderiam levar cerca de 16 segundos. Essa estimativa ultrapassa o turno de 15 segundos e exclui disputa pela conexão e retransmissões. O experimento mantém quatro turnos de 15 segundos. A primeira apuração ocorre aos 60 segundos e as seguintes a cada 15 segundos se houver quórum.
+A 10 Mb/s úteis por conexão, enviar o corpo binário desse lote levaria cerca de 1,65 segundo por enlace. O JSON levaria 3,20 segundos. São estimativas de transmissão. A latência, a validação, o repasse, a concorrência e os cabeçalhos aumentam o tempo total. Quatro lotes semelhantes por minuto corresponderiam a 2.336 pagamentos. A vazão sustentada em rede ainda precisa ser medida.
 
 ## Contas e pagamentos
 
