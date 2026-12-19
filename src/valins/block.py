@@ -8,6 +8,7 @@ import re
 from .ledger import Account, Checkpoint, Signed, View, number
 
 LIMIT = 6
+MAX_BLOCK_BYTES = 256 * 1024
 ISSUE_DELAY = 1440
 
 
@@ -96,6 +97,32 @@ class Block:
     result: str
     issue: bool = False
 
+    def checked_size(self):
+        """Count a length-prefixed header and three binary fields per operation."""
+        header = [
+            "VALINS",
+            "1",
+            "BLOCK",
+            self.network,
+            str(number(self.height, 1)),
+            self.previous,
+            self.result,
+            self.issue,
+        ]
+        size = 4 + len(json.dumps(header, separators=(",", ":")).encode("ascii"))
+        if size > MAX_BLOCK_BYTES:
+            raise ValueError("block too large")
+        for msg in self.messages:
+            size += (
+                12
+                + len(msg.transfer.canonical())
+                + len(msg.signature)
+                + len(msg.acceptance)
+            )
+            if size > MAX_BLOCK_BYTES:
+                raise ValueError("block too large")
+        return size
+
     def digest(self):
         return _hash(
             "BLOCK",
@@ -132,6 +159,7 @@ class Window:
         previous = self.anchor
         pending = []
         for height, block in enumerate(self.blocks, self.height + 1):
+            block.checked_size()
             if (
                 number(block.height, 1) != height
                 or block.previous != previous
@@ -156,6 +184,15 @@ class Window:
     def append(self, *messages: Signed, issue=False):
         if len(self.blocks) == LIMIT:
             raise ValueError("window full")
+        # Reject oversized candidates before sorting or verifying signatures.
+        Block(
+            self.projected.network,
+            self.height + len(self.blocks) + 1,
+            self.tip,
+            messages,
+            "0" * 96,
+            issue,
+        ).checked_size()
         ordered = tuple(sorted(messages, key=_order))
         result = transition(
             self.projected, ordered, self.height + len(self.blocks) + 1, issue

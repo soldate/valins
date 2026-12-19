@@ -101,3 +101,28 @@ def test_removed_destination():
     w = root.append(pay(100))
     with pytest.raises(ValueError):
         w.append(pay(1, reverse=True))
+
+
+def test_size_limit_for_local_and_received_blocks(monkeypatch):
+    from valins import block
+
+    msg = pay()
+    valid = root.append(msg).blocks[0]
+    size = valid.checked_size()
+    assert (
+        replace(valid, messages=(replace(msg, acceptance=b"abc"),)).checked_size()
+        == size + 3
+    )
+    monkeypatch.setattr(block, "MAX_BLOCK_BYTES", size)
+    assert root.append(msg).tip == root.branch(0, valid).tip
+    monkeypatch.setattr(block, "MAX_BLOCK_BYTES", size - 1)
+    with pytest.raises(ValueError, match="block too large"):
+        root.append(msg)
+    with pytest.raises(ValueError, match="block too large"):
+        root.branch(0, valid)
+
+
+def test_oversized_batch_rejected_before_signature_checks():
+    msg = pay()
+    with pytest.raises(ValueError, match="block too large"):
+        root.append(*([msg] * 100))

@@ -20,11 +20,20 @@ O registro consolidado dos saldos é o **checkpoint**. A janela contém até sei
 | Duração de um ciclo | 60 segundos. A rodada atual usa seis ciclos de discussão e um de coleta |
 | Preferência de opinião | O maior representante pode opinar imediatamente. Os demais aguardam de 6 a 15 segundos |
 | Maturação e limite | Seis ciclos completos e no máximo seis alturas provisórias |
+| [Tamanho lógico máximo do bloco](PROTOCOL.md) | 256 KiB, incluindo assinaturas das operações |
 | Assinaturas | ML-DSA-65, referência FIPS 204 |
 | Hash | SHA-384 |
 | Transporte público | Domínio registrado, HTTPS com TLS 1.3 e WSS quando aplicável |
 
 Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias, recompensas, travas financeiras, queima, penalidades, emissão automática ou árbitro. Nenhum domínio tem poder especial. O [modo monetário opcional](EMISSAO.md) ainda testa a regra anterior de resíduos. A proposta prevê até 1% sem criar as frações descartadas.
+
+### Estimativa para o experimento com turnos sobrepostos
+
+Um bloco de teste com 72 pagamentos entre duas contas ocupou 258.567 bytes. Em 30 validações locais sobre o checkpoint, a mediana foi 64 ms. Operações maiores reduzem a capacidade.
+
+A [tabela da Azure](https://learn.microsoft.com/en-us/azure/networking/azure-network-latency) indica 295 ms de ida e volta entre Brazil South e Australia East. Para estimar a propagação, reservamos 500 ms só de ida, 210 ms para transmitir 256 KiB a 10 Mb/s úteis por conexão já aberta e 200 ms de processamento. Em três enlaces consecutivos com validação antes do reenvio, são 2,73 s. Com 2,5 Mb/s por conexão, são 4,62 s.
+
+Propomos testar seis turnos de 15 s. A estimativa cobre um bloco em um caminho, sem garantir entrega a todos os nodes nem incluir disputa entre propostas, retransmissões ou coleta de votos.
 
 ## Contas e pagamentos
 
@@ -57,7 +66,7 @@ Use serialização canônica versionada e separação de domínio entre transfer
 ## Decisões em aberto antes da consolidação pública
 
 - Definir distribuição gênese, vínculo entre domínio e chave do node, recuperação após expiração de domínio, normalização de nomes e criação simultânea do mesmo nome.
-- Fixar fronteiras temporais, tolerância de relógio, seleção de nonces conflitantes, capacidade de bloco e prova compartilhada de omissão. A limpeza automática deve produzir o mesmo estado mesmo com filas locais diferentes.
+- Fixar fronteiras temporais, tolerância de relógio, seleção de nonces conflitantes, seleção de operações quando o bloco lotar e prova compartilhada de omissão. A limpeza automática deve produzir o mesmo estado mesmo com filas locais diferentes.
 - Definir qual checkpoint fixa os pesos por altura, o desempate do líder, o tratamento de votos tardios e a reconstrução dos descendentes após troca de caminho.
 - Resolver checkpoints incompatíveis, critérios de suspensão e retomada, retenção de evidências e recuperação sem árbitro. Registrar explicitamente qualquer garantia que o modelo não consiga oferecer.
 
