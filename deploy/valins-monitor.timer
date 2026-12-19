@@ -1,0 +1,10 @@
+[Unit]
+Description=Observe Valins nodes every five minutes
+
+[Timer]
+OnBootSec=90
+OnUnitActiveSec=300
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target

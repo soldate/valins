@@ -1,0 +1,22 @@
+[Unit]
+Description=Valins public test observations
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=valins-monitor
+WorkingDirectory=/opt/valins-monitor
+Environment=PYTHONPATH=/opt/valins-presence
+StateDirectory=valins-monitor
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -Bs -m valins.monitor nodes.txt /var/lib/valins-monitor/test.sqlite painel.html /var/www/valins/nos/index.html
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=/var/www/valins/nos
+ProtectHome=yes
+InaccessiblePaths=/var/lib/valins-presence
+CapabilityBoundingSet=
+TimeoutStartSec=90

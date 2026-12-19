@@ -75,7 +75,15 @@ Guarde o identificador público mostrado pelo instalador. O serviço assina uma 
 
 A chave privada fica em `/var/lib/valins-presence/identity.json`. Mantenha uma cópia de segurança criptografada e proteja a configuração em `/etc/valins-presence.conf`. Nunca envie a chave ao GitHub ou a outro operador. Se perder a identidade, pare o serviço e recupere a cópia original antes de reinstalar. Não rode duas instâncias com a mesma chave.
 
-### 3. Manter e conferir
+## Cadastro de teste
+
+1. Execute `./node verificar`. Confirme que o domínio tem um único IPv4 público e que o arquivo assinado está acessível sem redirecionamento. Use um domínio e uma chave por nó.
+2. [Abra uma solicitação de cadastro no GitHub](https://github.com/soldate/valins/issues/new?title=Cadastro%20de%20teste%20de%20n%C3%B3). Informe apenas o domínio e o identificador público de 96 caracteres exibido na instalação. Para recuperar esse identificador, use `grep '^PIN=' /etc/valins-presence.conf`. Nunca anexe o arquivo de identidade. Os dados da solicitação serão públicos.
+3. Após revisão do sinal assinado e da exclusividade do domínio e IPv4, o mantenedor inclui a linha `domínio identificador` em [nodes.txt](../deploy/nodes.txt) e atualiza a lista do observador. Confira seu domínio no [painel](https://valins.com.br/nos/). Para sair ou trocar uma chave, peça nova revisão pelo mesmo canal.
+
+O observador consulta os servidores a cada cinco minutos. Assinaturas válidas na mesma hora de Brasília contam uma única vez. Se dois servidores verificados compartilharem o mesmo IPv4 na consulta, nenhum deles recebe a marca dessa consulta. O painel soma dias encerrados com sinais em pelo menos 20 horas distintas, por domínio e identidade. Uma chave nova começa sem histórico. As simulações de 10 e 100 valins por dia não geram crédito. Falhas do observador também podem deixar lacunas.
+
+## Manter e conferir
 
 O temporizador volta após reinicialização. Para investigar falhas, use `sudo journalctl -u valins-presence.service -n 30 --no-pager`. Confira relógio, DNS, certificado, caminho público e cache do site. Desative o cache de status.json no proxy, se houver. Para suspender a publicação, use `sudo systemctl disable --now valins-presence.timer`. O arquivo anterior ficará visível até remoção e perderá a validade.
 

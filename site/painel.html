@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nós em teste · Valins</title>
+<style>
+*{box-sizing:border-box}body{background:#faf9f3;color:#123c33;font:17px/1.55 system-ui;margin:3vh auto;width:min(94%,1080px)}
+a{color:inherit;text-underline-offset:.24em}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #b9cdc1;padding:16px 0}header a{font-size:26px;font-weight:700;text-decoration:none}
+small{font-size:14px}h1,h2{font:normal clamp(36px,6vw,64px)/1.08 Georgia;letter-spacing:-.04em;margin-bottom:16px}h2{font-size:32px}
+p{max-width:760px}section{overflow:auto;border-radius:14px;background:white}table{border-collapse:collapse;width:100%;text-align:left;font-size:16px}th,td{padding:16px;min-width:110px;overflow-wrap:anywhere}thead{background:#124638;color:white}tbody th{min-width:180px}tbody td:nth-child(2){min-width:152px}tr+tr{border-top:1px solid #ccdcd7}
+nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:26px 0}nav a:first-child{background:#caec92;padding:10px 18px;text-decoration:none;border-radius:30px;font-weight:600}
+</style>
+<header><a href="/">Valins</a><small>PRÉ-LANÇAMENTO</small></header>
+<main>
+<h1>Nós em teste</h1>
+<p>Veja quais servidores publicam sinais de atividade assinados. O ensaio não gera saldo nem conta para a distribuição inicial.</p>
+<p><strong id="clock">Última consulta em Brasília · <!--date--></strong></p>
+<section aria-label="Participação experimental" tabindex="0">
+<table>
+<thead><tr><th>Nó</th><th>Última consulta</th><th>Horas hoje</th><th>Dias de teste</th><th>Simulação<br>10 por dia</th><th>Simulação<br>100 por dia</th></tr></thead>
+<tbody><!--rows--></tbody>
+</table>
+</section>
+<nav><a href="https://github.com/soldate/valins/blob/main/docs/OPERADOR.md#cadastro-de-teste">Cadastrar meu nó</a><a href="https://github.com/soldate/valins/blob/main/deploy/nodes.txt">Consultar identidades públicas</a></nav>
+<h2>Como ler o painel</h2>
+<p>A cada cinco minutos, um observador em valins.com.br consulta cada domínio por HTTPS. Ele confere o horário, a assinatura e a identidade cadastrada. Uma consulta sem confirmação também pode indicar falha do observador.</p>
+<p>Uma assinatura válida marca a hora em que foi emitida. Ao virar o dia em Brasília, entram na simulação os dias com sinais em pelo menos 20 horas distintas. Isso não mede disponibilidade contínua nem participação na votação.</p>
+<p>Os dois cenários mostram quantos valins corresponderiam aos dias de teste. A <a href="https://github.com/soldate/valins/blob/main/docs/FUNDACAO.md">regra da fundação</a> ainda está em discussão.</p>
+</main>
+<script>
+function refreshClock(){
+ const clock=document.getElementById('clock');
+ if(Date.now()/1000-Number('<!--now-->')>900&&!clock.dataset.stale){
+ clock.prepend('Painel desatualizado · ');clock.dataset.stale='1'}
+}
+refreshClock();setInterval(refreshClock,60000)
+</script>
+</html>

@@ -30,9 +30,9 @@ No Bitcoin, as novas unidades vão para os mineradores e a taxa de transferênci
 
 ### Quer operar um nó?
 
-A proposta é contar os dias de operação dos nós de **1º a 28 de fevereiro de 2027** e distribuir os primeiros valins em **1º de março de 2027**, no lançamento. As inscrições ainda não abriram.
+A proposta é contar os dias de operação dos nós de **1º a 28 de fevereiro de 2027** e distribuir os primeiros valins em **1º de março de 2027**, no lançamento. O cadastro de teste está aberto. A inscrição para a distribuição ainda não começou.
 
-[Manual de instalação](docs/OPERADOR.md) · [Como serão distribuídos os primeiros valins](docs/FUNDACAO.md) · [Como funciona a votação](docs/CONSENSUS.md)
+[Painel de nós](https://valins.com.br/nos/) · [Manual de instalação](docs/OPERADOR.md) · [Como serão distribuídos os primeiros valins](docs/FUNDACAO.md) · [Como funciona a votação](docs/CONSENSUS.md)
 
 ## Experimente a carteira no navegador
 

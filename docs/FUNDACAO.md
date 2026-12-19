@@ -1,6 +1,6 @@
 # Fundação do Valins
 
-**Proposta em discussão. A contagem ainda não começou.** Ainda não há inscrições nem valor diário definido. Rodar o laboratório hoje não gera saldo, prioridade nem direito a participar. Não é preciso contratar hospedagem agora.
+**Proposta em discussão. A contagem ainda não começou.** O [cadastro experimental](OPERADOR.md#cadastro-de-teste) está aberto. Ainda não há inscrições para a distribuição nem valor diário definido. Rodar o laboratório hoje não gera saldo, prioridade nem direito a participar. Não é preciso contratar hospedagem agora.
 
 ## Calendário proposto
 
