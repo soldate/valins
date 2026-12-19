@@ -34,7 +34,7 @@ A janela valida cada altura sobre o estado projetado e também valida todas as r
 
 Essa política orienta quem propõe o bloco. Outros nodes não conhecem a fila inteira e verificam apenas as regras de validade e a ordem canônica do lote escolhido. A fila devolvida precisa ser revalidada antes de nova seleção. O laboratório ainda agenda um pedido por altura. A política não limita o tráfego recebido nem o custo de verificar pedidos inválidos.
 
-`Window.branch(keep, *suffix)` mantém as primeiras alturas indicadas e verifica o restante desde o checkpoint. Descendentes do caminho descartado precisam ser reconstruídos. `advance_local` exige seis blocos e o hash do mais antigo, consolida só esse bloco e recalcula as reservas dos outros cinco. O chamador fornece um checkpoint e uma âncora confiáveis na retomada. A janela não comprova passagem de tempo, quórum ou legitimidade dessa âncora.
+`Window.branch(keep, *suffix)` mantém as primeiras alturas indicadas e verifica o restante desde o checkpoint. Descendentes do caminho descartado precisam ser reconstruídos. No modelo anterior, `advance_local` exige seis blocos e o hash do mais antigo, consolida só esse bloco e recalcula as reservas dos outros cinco. O chamador fornece um checkpoint e uma âncora confiáveis na retomada. A janela não comprova passagem de tempo, quórum ou legitimidade dessa âncora.
 
 ## Extensão monetária v0.7
 

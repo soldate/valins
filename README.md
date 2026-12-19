@@ -16,7 +16,7 @@ Se você tem 100 valins e a rede aprova uma emissão de 1%, você recebe 1 valim
 |---|---|---|---|
 | Quem recebe as novas unidades? | No crédito bancário, o tomador recebe um depósito e assume uma dívida. | Os mineradores que produzem blocos. | Você, na proporção do seu saldo. |
 | Como nascem? | Bancos criam depósitos ao emprestar. O Pix transfere reais. | A mineração segue um limite de 21 milhões de bitcoins. | Acima de R$ 1, a rede pode aprovar até 1% a mais por emissão. |
-| Quanto tempo leva? | Segundos. | Cerca de uma hora para seis confirmações, em média. | Meta de aviso imediato. A rodada proposta dura sete minutos em condições normais. |
+| Quanto tempo leva? | Segundos. | Cerca de uma hora para seis confirmações, em média. | Meta de aviso imediato. A votação do bloco leva um minuto em condições normais. |
 | Quanto custa transferir? | Em geral, grátis para pessoas físicas. | A taxa varia com a disputa por espaço nos blocos. | Zero de tarifa no protocolo. |
 | Quem tem poder na rede? | O Banco Central define as regras do Pix. | Mineradores produzem blocos e nós verificam as regras. | Você escolhe quem representa seu saldo na votação. |
 
@@ -34,7 +34,7 @@ No Bitcoin, as novas unidades vão para os mineradores e a taxa de transferênci
 
 Com Docker Compose instalado, execute `./lab web` e abra [a carteira local](http://127.0.0.1:8787) no mesmo computador. Os saldos são fictícios.
 
-Escolha `@anap`, clique em **Receber** e copie o código. Mude para `@joao`, clique em **Pagar**, cole o código e informe o valor. Confira o destino e aguarde o aviso de confirmação. Em **Caminho dos blocos**, acompanhe o pagamento até o checkpoint ou veja a [simulação de seis turnos](docs/LAB.md#caminho-dos-blocos). Em **Rede → Acompanhar bloco**, confira os votos de cada nó. O pagamento aparecerá no extrato das duas contas.
+Escolha `@anap`, clique em **Receber** e copie o código. Mude para `@joao`, clique em **Pagar**, cole o código e informe o valor. Confira o destino e aguarde o aviso de confirmação. Em **Caminho dos blocos**, acompanhe o pagamento até o checkpoint ou veja a [simulação de quatro turnos](docs/LAB.md#caminho-dos-blocos). Em **Rede → Acompanhar bloco**, confira os votos de cada nó. O pagamento aparecerá no extrato das duas contas.
 
 Qualquer pessoa com acesso ao painel pode usar as quatro contas de demonstração. As carteiras individuais exigem [assinatura no terminal](docs/LAB.md#carteira-no-navegador). Encerre a rede e a interface com `./lab down`.
 
@@ -101,7 +101,7 @@ Consulte as referências sobre [criação de dinheiro](https://www.bankofengland
 
 **Emissão.** Acima de R$ 1, os nós podem propor uma emissão. Se aprovada, o crédito ocorre 1.440 blocos depois. Cada conta recebe 1% do saldo, arredondado para baixo em centavos. Quem tem menos de 1 valim recebe zero. Frações de centavo nunca são criadas. Por isso, o total emitido pode ficar abaixo de 1%. O laboratório ainda testa a regra anterior de resíduos.
 
-**Prazo.** O aviso de pagamento é provisório. Na proposta atual, a votação começa aos seis minutos e a apuração ocorre aos sete, além do tempo de fila. A rede pode demorar mais ou parar. No Bitcoin, a estimativa de uma hora considera seis confirmações na rede principal.
+**Prazo.** O aviso de pagamento é provisório. Na proposta atual, o voto definitivo começa aos 45 segundos e a apuração ocorre aos 60 segundos, além do tempo de fila. A rede pode demorar mais ou parar. No Bitcoin, a estimativa de uma hora considera seis confirmações na rede principal.
 
 **Votação.** Blocos e emissões exigem apoio de mais da metade de todos os valins já consolidados. Saldos de representantes offline continuam no total. Sem quórum, as confirmações param. Votos duplos ainda podem causar decisões incompatíveis.
 

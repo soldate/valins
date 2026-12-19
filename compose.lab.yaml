@@ -1,6 +1,6 @@
-name: valins-lab-v4
+name: valins-lab-v5
 x-common: &common
-  image: valins-lab:v4
+  image: valins-lab:v5
   networks: [lab]
 x-node: &node
   <<: *common
@@ -24,7 +24,7 @@ services:
     profiles: [wallet]
     volumes: [vault:/vault, wallet:/wallet:ro, requests:/requests, genesis:/genesis:ro]
   web:
-    image: valins-lab:v4
+    image: valins-lab:v5
     profiles: [web]
     command: python -m valins.web
     networks: [lab, browser]

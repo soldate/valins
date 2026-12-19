@@ -1,6 +1,6 @@
-# Valins v0.12 — especificação experimental
+# Valins v0.13 — especificação experimental
 
-O registro consolidado dos saldos é o **checkpoint**. A janela contém até seis blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
+O registro consolidado dos saldos é o **checkpoint**. O laboratório padrão mantém até quatro blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
 
 ## Critérios de aceitação da primeira entrega
 
@@ -17,9 +17,9 @@ O registro consolidado dos saldos é o **checkpoint**. A janela contém até sei
 | Oferta inicial | Soma dos dias elegíveis × valor diário a definir na [fundação](FUNDACAO.md) |
 | Representação interna | Centavos inteiros de 64 bits com operações verificadas |
 | Maioria absoluta | `oferta_consolidada_em_centavos // 2 + 1` centavos |
-| Duração de um ciclo | 60 segundos. A rodada atual usa seis ciclos de discussão e um de coleta |
-| Preferência de opinião | O maior representante pode opinar imediatamente. Os demais aguardam de 6 a 15 segundos |
-| Maturação e limite | Seis ciclos completos e no máximo seis alturas provisórias |
+| Duração de um turno | 15 segundos. A cada turno abre uma altura, salvo suspensão por falta de quórum |
+| Proposta no laboratório | Todos reconstroem a mesma ponta a partir da fila compartilhada |
+| Maturação e limite | Quatro turnos e até quatro alturas provisórias |
 | [Tamanho lógico máximo do bloco](PROTOCOL.md) | 2 MiB, incluindo assinaturas das operações |
 | Assinaturas | ML-DSA-65, referência FIPS 204 |
 | Hash | SHA-384 |
@@ -31,7 +31,7 @@ Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias,
 
 Em um teste local com 600 pagamentos assinados entre duas contas, 584 couberam em 2.096.108 bytes. A validação do bloco levou 0,51 s. Com um bloco cheio a cada 15 s, seriam 2.336 pagamentos semelhantes por minuto. O laboratório ainda não mede essa vazão em rede.
 
-A 10 Mb/s úteis por conexão, transmitir 2 MiB leva 1,68 s. Somando 0,5 s de latência estimada e 0,51 s de validação por etapa, três enlaces consecutivos levam cerca de 8,1 s. A estimativa não inclui concorrência, retransmissões ou votos. O simulador usa quatro turnos de 15 s por padrão. A primeira apuração ocorre aos 60 s e as seguintes a cada 15 s se houver quórum. A rede ainda precisa ser testada com blocos cheios.
+A 10 Mb/s úteis por conexão, transmitir 2 MiB leva 1,68 s. Somando 0,5 s de latência estimada e 0,51 s de validação por etapa, três enlaces consecutivos levam cerca de 8,1 s. A estimativa não inclui concorrência, retransmissões ou votos. O simulador e o laboratório padrão usam quatro turnos de 15 s por padrão. A primeira apuração ocorre aos 60 s e as seguintes a cada 15 s se houver quórum. A rede ainda precisa ser testada com blocos cheios.
 
 ## Contas e pagamentos
 
@@ -49,8 +49,8 @@ Use serialização canônica versionada e separação de domínio entre transfer
 ## Blocos, votos e checkpoint
 
 1. Cada node monta sua proposta ordenando as transferências por horário e depois pelo hash. A execução deve respeitar saldos e nonces. O bloco contém rede, versão, altura, hash anterior, transferências ordenadas e hash do estado resultante. Não há criador formal. Os votos ficam fora do hash.
-2. Seguir o [modelo experimental de consenso](CONSENSUS.md). Uma opinião inicial e um voto definitivo por altura. Divergências devem ser tratadas antes do compromisso. Uma omissão local motiva retransmissão, sem invalidar globalmente o bloco.
-3. Com seis alturas provisórias e sem quórum, suspender novos blocos e continuar buscando dados e assinaturas.
+2. Seguir o [modelo experimental de consenso](CONSENSUS.md). Cada assinatura de ponta é provisória para os três blocos mais novos e definitiva para o quarto. Divergências devem ser tratadas antes do compromisso. Uma omissão local motiva retransmissão, sem invalidar globalmente o bloco.
+3. Com quatro alturas provisórias e sem quórum, suspender novos blocos e continuar buscando dados e assinaturas.
 
 ## Riscos que todos os participantes precisam conhecer
 

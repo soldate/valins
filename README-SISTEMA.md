@@ -2,7 +2,7 @@
 
 Queremos preservar a experiência de pagar com dinheiro estatal pelo Pix e mudar duas coisas na moeda que usamos para pagar. A primeira é **quem se beneficia da criação de dinheiro novo**. A segunda é quanto poder se concentra nas mãos de quem opera o sistema.
 
-Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.12 e os testes da primeira entrega. O [laboratório local](docs/LAB.md) permite criar carteiras e abrir contas pelo terminal, consultar o extrato e preparar pagamentos pelo navegador. O nó público é uma etapa futura.
+Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.13 e os testes da primeira entrega. O [laboratório local](docs/LAB.md) permite criar carteiras e abrir contas pelo terminal, consultar o extrato e preparar pagamentos pelo navegador. O nó público é uma etapa futura.
 
 ## Como nascem os primeiros valins?
 
@@ -38,13 +38,13 @@ Cada conta, como `@joao`, escolhe um representante para votar com o peso do seu 
 
 A carteira deve distinguir o envio de um pagamento da liberação do dinheiro para quem recebe. Se Ana tem 100 valins e envia 20 a Bruno, a carteira reserva 20 e mostra 80 disponíveis. Bruno vê 20 em trânsito. Ele só pode gastá-los quando a transferência entrar no **checkpoint**, o registro consolidado dos saldos.
 
-O envio pode ser exibido imediatamente. A apuração experimental ocorre após seis ciclos de discussão e um de coleta. O pagamento ainda pode ficar pendente.
+O envio pode ser exibido imediatamente. A apuração experimental ocorre após quatro turnos de 15 segundos. O pagamento ainda pode ficar pendente.
 
 ## Quanto tempo a rede pode funcionar sozinha?
 
 Dez anos sem falhas que interrompam a rede ou exijam intervenção no consenso seriam um bom resultado. Esse prazo é uma ambição de projeto. Ainda não temos evidências para estimar a probabilidade de alcançá-lo. Também precisamos medir separadamente a capacidade de continuar processando pagamentos e a de manter um histórico único.
 
-O consenso deve funcionar automaticamente em condições normais. O [modelo de votação](docs/CONSENSUS.md) já foi [simulado em uma altura por vez](docs/SIMULATION.md).
+O consenso deve funcionar automaticamente em condições normais. O [modelo de votação](docs/CONSENSUS.md) já foi [simulado com alturas sobrepostas](docs/SIMULATION.md).
 
 - **Sem maioria.** Empate, ausência de votos ou três propostas com 40%, 30% e 30% impedem o avanço. O laboratório continua coletando votos enquanto não houver maioria.
 - **Votos divididos.** Com 60% de um lado e 40% do outro, só o primeiro pode alcançar o quórum se ninguém votar duas vezes. Em 50/50, ambos aguardam. Uma troca de representante também precisa de quórum e não destrava sozinha uma rede parada.
@@ -79,7 +79,7 @@ Vamos usar Python, um pacote em `src/valins/`, dependências declaradas em `pypr
 3. Fazer o pagamento de Ana a Bruno passar por assinatura, validação, reserva e consolidação local explícita. Separar o cálculo do novo estado da gravação em disco. Testar também o descarte da proposta e a liberação da reserva.
 4. Cobrir todos os [critérios de aceitação](docs/SPECIFICATION.md#critérios-de-aceitação-da-primeira-entrega), incluindo adulteração, repetição, limites numéricos e reutilização de nomes. Executar a suíte a cada alteração no GitHub e publicar no README os comandos verificados.
 
-Antes de ajustar os seis ciclos, medir o tempo até a consolidação, a duração das paradas, as reorganizações, o consumo de banda e o custo das assinaturas. Uma simulação longa ajuda a encontrar falhas. Mesmo milhões de ciclos simulados sem incidentes não comprovam dez anos de operação real.
+Antes de ajustar os quatro turnos, medir o tempo até a consolidação, a duração das paradas, as reorganizações, o consumo de banda e o custo das assinaturas. Uma simulação longa ajuda a encontrar falhas. Mesmo milhões de ciclos simulados sem incidentes não comprovam dez anos de operação real.
 
 ## Como testar um nó
 

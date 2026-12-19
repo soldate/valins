@@ -10,9 +10,9 @@ A [v0.12](LAB.md#carteira-no-navegador) acrescenta consulta de saldo e extrato, 
 
 ## Experimento de consenso
 
-Adotamos no simulador [quatro turnos de quinze segundos](SIMULATION.md). O simulador separado abre uma altura por turno. O simulador já compara repasse, recuperação de votos atrasados e [turnos fixos de 10 e 15 segundos](SIMULATION.md#comparação-com-turnos-fixos-de-10-e-15-segundos). A preferência é escolher a duração e o número de turnos antes de iniciar a votação, sem prorrogar eleições disputadas. A [divisão 50/50](SIMULATION.md#o-que-a-reconexão-resolve) pode travar o consenso mesmo após a reconexão. Antes de mudar a carteira, avaliar a disputa entre propostas com transações omitidas, o comportamento de representantes desonestos e o custo do repasse com mais nós. A carteira ainda usa a regra anterior.
+Adotamos no laboratório padrão e no simulador [quatro turnos de quinze segundos](SIMULATION.md). O simulador separado abre uma altura por turno. O simulador já compara repasse, recuperação de votos atrasados e [turnos fixos de 10 e 15 segundos](SIMULATION.md#comparação-com-turnos-fixos-de-10-e-15-segundos). A preferência é escolher a duração e o número de turnos antes de iniciar a votação, sem prorrogar eleições disputadas. A [divisão 50/50](SIMULATION.md#o-que-a-reconexão-resolve) pode travar o consenso mesmo após a reconexão. Antes da implantação pública, avaliar a disputa entre propostas com transações omitidas, o comportamento de representantes desonestos e o custo do repasse com mais nós.
 
-## Próxima etapa — v0.13
+## Próxima etapa
 
 Testar a comunicação entre nós em servidores independentes. Primeiro substituir a fila de pedidos em volume compartilhado por uma troca autenticada de mensagens assinadas. Medir atrasos, perda de conexão e recuperação de um nó sem expor a interface de testes nem as chaves dos usuários.
 
@@ -22,7 +22,7 @@ Testar a comunicação entre nós em servidores independentes. Primeiro substitu
 |---|---|
 | 0.11 | Contas e carteiras individuais pelo terminal. |
 | 0.12 | Interface web para consultar saldo, pagar e receber. |
-| 0.13 | Comunicação entre nós independentes pela internet. |
+| 0.13 | Quatro turnos sobrepostos com assinaturas locais e checkpoint a cada 15 segundos após o aquecimento. |
 | 0.14 | Emissão proporcional com arredondamento para baixo, sem criar resíduos. |
 | 0.15 | Testes de ataques, divergências e recuperação da rede. |
 | 0.16 | Instalação simplificada e atualização automática dos nós. |

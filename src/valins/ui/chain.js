@@ -9,16 +9,16 @@
   };
   function liveBlock(height) {
     const confirmed = height <= state.height;
-    const currentBlock = state.block?.height === height;
-    const b = currentBlock ? state.block : state.last_block?.height === height ? state.last_block : null;
+    const currentBlock = state.blocks?.find(b => b.height === height);
+    const b = currentBlock ? currentBlock : state.last_block?.height === height ? state.last_block : null;
     const operations = confirmed ? state.events.filter(e => e.height === height) :
       currentBlock ? b.operations : (state.queued || []).filter(e => e.height === height);
-    const label = confirmed ? 'Confirmado' : currentBlock ? phase(b) :
+    const label = confirmed ? 'Confirmado' : currentBlock ? (phase(b) === 'Sem quórum' ? 'Sem quórum' : 'Turno ' + b.turn + '/4') :
       state.pending.includes(height) ? 'Agendado' : 'Próximo';
     const kind = confirmed ? 'done' : currentBlock ? label === 'Sem quórum' ? 'halt' : 'active' : 'future';
     let detail = confirmed ? 'Já faz parte do saldo consolidado.' :
       currentBlock ? 'Aguardando a apuração definitiva.' : 'Esta altura ainda não está em votação.';
-    if (b) detail += ' Apoio definitivo de ' + fmt(b.support) + ' valins. Mínimo de ' + fmt(b.quorum) + '.';
+    if (b) detail += (b.turn < 4 ? ' Apoio provisório de ' + fmt(b.provisional) : ' Apoio definitivo de ' + fmt(b.support)) + ' valins. Mínimo de ' + fmt(b.quorum) + '.';
     if (kind === 'halt') detail = 'Checkpoint parado. Aguardando mais votos para alcançar ' + fmt(b.quorum) + ' valins.';
     return {height, label, kind, operations, detail,
       caption: operations.length ? (operations.length === 1 ? '1 operação' : operations.length + ' operações') :
@@ -66,7 +66,8 @@
     } else {
       if (state.pending.length) tracked = state.pending[0];
       if (tracked && tracked < checkpoint - 2) tracked = null;
-      for (let h=Math.max(1,checkpoint-2); h<=checkpoint+2; h++) blocks.push(liveBlock(h));
+      const end = Math.max(state.blocks?.at(-1)?.height || checkpoint + 1, tracked || 0);
+      for (let h=Math.max(1,checkpoint); h<=end; h++) blocks.push(liveBlock(h));
     }
     const height = pinned ?? (frame ? checkpoint + 1 : tracked ?? checkpoint + 1);
     const selected = blocks.find(b => b.height === height) || (frame ? simBlock(height,frame) : liveBlock(height));

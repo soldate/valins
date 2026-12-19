@@ -59,7 +59,7 @@ def event_view(height, cp, op):
 
 def election_timeline():
     frames = []
-    # Open one new height every 10 seconds. Include the frame at 120 s.
+    # Same cadence as the four-turn laboratory.
     elections.run(elections.Case("normal"), 42, blocks=8, trace=frames)
     return frames
 
@@ -94,6 +94,7 @@ def snapshot(root, status):
         queued.append(event_view(pending[0], cp, msg.transfer))
     return dict(
         queued=queued,
+        blocks=status.get("blocks", []),
         block=status.get("block"),
         last_block=status.get("last_block"),
         accounts=accounts,

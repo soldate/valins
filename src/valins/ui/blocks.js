@@ -11,7 +11,7 @@
     const talking = b.elapsed < b.maturity;
     const phase = confirmed ? 'Confirmado' : waiting ? 'Sem quórum' :
       talking ? 'Em discussão' : enough ? 'Quórum atingido' : 'Em votação';
-    text('blockName', 'Bloco #' + b.height);
+    text('blockName', 'Bloco #' + b.height + ' · Turno ' + b.turn + '/4');
     text('blockState', phase);
     $('blockState').classList.toggle('stalled', waiting);
     $('clock').max = b.tally;
@@ -20,7 +20,7 @@
     text('endTime', 'Votação de ' + seconds(b.maturity) + ' a ' + seconds(b.tally));
     text('explain', confirmed ? 'O bloco entrou no checkpoint. As operações já fazem parte dos saldos.' :
       waiting ? 'Confirmações suspensas. O nó continua aguardando votos.' :
-      talking ? b.leader.toUpperCase() + ' pode opinar primeiro. Votação em ' + seconds(b.maturity - b.elapsed) + '.' :
+      talking ? 'Votação definitiva em ' + seconds(b.maturity - b.elapsed) + '.' :
       enough ? 'Maioria alcançada. Ainda falta a apuração para atualizar os saldos.' :
       'O nó está reunindo votos definitivos. Cada voto pesa pelo saldo representado.');
     text('support', fmt(b.support) + ' de ' + fmt(b.supply));
@@ -31,7 +31,7 @@
     const rows = Object.entries(b.weights).map(([name, value]) => {
       const tr = document.createElement('tr');
       const mark = list => list.includes(name) ? '✓' : '—';
-      const cells = [name.toUpperCase() + (name === b.leader ? ' · líder' : ''),fmt(value),mark(b.opinions),mark(b.votes)];
+      const cells = [name.toUpperCase(),fmt(value),mark(b.opinions),mark(b.votes)];
       for (const cell of cells) {
         const td = tr.insertCell();
         td.textContent = cell;

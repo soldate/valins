@@ -1,8 +1,8 @@
-# Laboratório local v0.12
+# Laboratório local v0.13
 
 **Compatibilidade.** Os nomes iniciais mudaram e o hash do estado passou a incluir a altura da última atividade. Use uma rede de teste nova, com armazenamento separado. Preserve os dados antigos para reprodução com a versão anterior. Os nomes seguem `@[a-z][a-z0-9]{3,11}`.
 
-Os projetos Compose v4 usam a versão 3 das assinaturas de consenso. Os votos das versões anteriores são incompatíveis. A atualização inicia um laboratório novo e mantém os volumes antigos intactos, sem migrar chaves, saldos ou histórico. O backup da carteira recupera a chave, sem recriar o saldo em outra rede.
+O laboratório padrão usa o projeto Compose v5 e assinaturas TIP4. O experimento de emissão continua separado no projeto v4. Os votos das versões anteriores são incompatíveis. A atualização inicia um laboratório novo e mantém os volumes antigos intactos, sem migrar chaves, saldos ou histórico. O backup da carteira recupera a chave, sem recriar o saldo em outra rede.
 
 Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo. O primeiro constrói a imagem, cria os volumes e aguarda a resposta HTTP dos quatro processos.
 
@@ -32,19 +32,19 @@ Use `./lab down` para parar a interface e os nós. As carteiras individuais, os 
 
 ### Caminho dos blocos
 
-Na tela principal, escolha **Ao vivo** para ver o último checkpoint, os blocos recentes, a rodada atual e a próxima altura. A linha acompanha o pedido pendente da rede automaticamente. Clique em um bloco para fixar o número e acompanhar a operação mesmo quando a fila andar. Use **Seguir fila** para voltar ao acompanhamento automático. O número do bloco no extrato também abre os detalhes de uma operação anterior.
+Na tela principal, escolha **Ao vivo** para ver o último checkpoint, até quatro blocos provisórios e o próximo pedido. A linha acompanha o pedido pendente da rede automaticamente. Clique em um bloco para fixar o número e acompanhar a operação mesmo quando a fila andar. Use **Seguir fila** para voltar ao acompanhamento automático. O número do bloco no extrato também abre os detalhes de uma operação anterior.
 
 Um pagamento **agendado** ainda está na fila. Durante a **discussão** e a **votação**, o bloco é provisório. **Com quórum** significa que o nó já observou votos suficientes. **Sem quórum** indica que o prazo passou e faltam votos. O saldo muda quando o bloco aparece como **confirmado**. Fases breves podem passar entre consultas.
 
-Escolha **Simular 4 × 15 s** para visualizar os turnos sobrepostos do [simulador](SIMULATION.md). Clique no bloco #1 e acompanhe os turnos. Aos 45 segundos virtuais ele está no quarto turno. Aos 60 segundos entra no checkpoint e o bloco #2 passa ao turno definitivo. Use o controle de tempo para pausar ou rever uma etapa. O exemplo mostra o apoio ao ramo preferido com cinco representantes simulados, sem perda de mensagens. O laboratório ao vivo mantém a rodada de sete segundos por altura. Abrir a simulação não altera a conta nem interrompe os nós.
+Escolha **Simular 4 × 15 s** para visualizar os turnos sobrepostos do [simulador](SIMULATION.md). Clique no bloco #1 e acompanhe os turnos. Aos 45 segundos virtuais ele está no quarto turno. Aos 60 segundos entra no checkpoint e o bloco #2 passa ao turno definitivo. Use o controle de tempo para pausar ou rever uma etapa. O exemplo mostra o apoio ao ramo preferido com cinco representantes simulados, sem perda de mensagens. O laboratório ao vivo usa quatro representantes e o relógio real. Abrir a simulação não altera a conta nem interrompe os nós.
 
 ### Acompanhar um bloco
 
-Na seção **Rede**, clique em **Acompanhar bloco**. Escolha a visão de N1, N2, N3 ou N4. A carteira consulta o nó selecionado enquanto o painel está aberto. Uma marca indica que aquele nó recebeu a opinião ou o voto. O traço indica ausência de registro. O líder pode opinar primeiro. O quórum depende da soma dos saldos representados pelos votos definitivos.
+Na seção **Rede**, clique em **Acompanhar bloco**. Escolha a visão de N1, N2, N3 ou N4. A carteira consulta o nó selecionado enquanto o painel está aberto. Uma marca indica que aquele nó recebeu a opinião ou o voto. O traço indica ausência de registro. No quarto turno, a coluna de opinião mostra o apoio do turno anterior. O quórum depende da soma dos saldos representados pelos votos definitivos.
 
 O painel distingue discussão, votação, quórum atingido e falta de quórum. Quando a rodada avança, clique em **Ver #… confirmado** para pausar e consultar o último bloco que o nó consolidou desde que iniciou. **Voltar ao vivo** retoma o acompanhamento. Uma fase breve pode passar entre consultas. Após reiniciar, o nó precisa confirmar outro bloco para exibir esse resumo.
 
-Para acompanhar um pagamento, faça o envio e abra o painel. O laboratório agenda o pedido duas alturas à frente. Primeiro aparece o número do bloco agendado. Quando a rodada correspondente começa, o painel mostra a operação que faz parte do candidato. Os nós montam o mesmo candidato a partir da fila compartilhada. Veja [os tempos e as regras de votação](CONSENSUS.md#quanto-tempo-leva-um-bloco).
+Para acompanhar um pagamento, faça o envio e abra o painel. O laboratório agenda o pedido duas alturas após a ponta aberta. Primeiro aparece o número do bloco agendado. Quando a rodada correspondente começa, o painel mostra a operação que faz parte do candidato. Os nós montam o mesmo candidato a partir da fila compartilhada. Veja [os tempos e as regras de votação](CONSENSUS.md).
 
 ## Carteira individual
 
@@ -93,7 +93,7 @@ No laboratório padrão, depois do primeiro bloco, escolha duas contas ativas. A
 ./lab status
 ```
 
-O comando assina e agenda o pedido duas alturas à frente. Aguarde `height` atingir a altura indicada e confira `balances`, em centavos, nos quatro nós. Em um laboratório novo, João passa de 9.900 para 8.650 e Ana de 10.100 para 11.350. Para desfazer o efeito nos saldos, execute `./lab pagar @anap @joao 12,50` e aguarde a confirmação.
+O comando assina e agenda o pedido duas alturas após a ponta aberta. Aguarde `height` atingir a altura indicada e confira `balances`, em centavos, nos quatro nós. Em um laboratório novo, João passa de 9.900 para 8.650 e Ana de 10.100 para 11.350. Para desfazer o efeito nos saldos, execute `./lab pagar @anap @joao 12,50` e aguarde a confirmação.
 
 **Enviar todo o saldo encerra a conta.** O nome fica livre e exige nova abertura. Confirme o identificador da carteira no extrato antes de enviar para um nome reutilizado. O comando rejeita saldo insuficiente, destino igual à origem e contas inativas. A fila aceita um único pedido pendente entre aberturas, pagamentos e trocas. O experimento opcional de emissão não aceita pagamentos pelo terminal.
 
@@ -103,14 +103,14 @@ Faça os experimentos abaixo com a distribuição inicial de saldos e representa
 
 1. Execute `./lab stop n4`. Observe as alturas com `./lab status` ou `./lab logs`. Os outros três ainda representam 75% da oferta.
 2. Após duas alturas, execute `./lab start n4`. Ele lê o último estado SQLite, pede as assinaturas das alturas seguintes e verifica cada quórum localmente. Confira os hashes no log.
-3. Com os saldos iniciais, execute `./lab stop n3 n4`. Aguarde um ciclo completo de sete segundos e consulte `./lab status`. Os dois nós restantes representam 20.000 centavos. Confira `phase` igual a “sem quórum”, `quorum` de 20.001, `vote_weight` de 20.000 e `missing` de 1. O campo `participating` soma os votos válidos de todos os candidatos. A altura fica parada. Retome com `./lab start n3`, confira o avanço e execute `./lab start n4`.
+3. Com os saldos iniciais, execute `./lab stop n3 n4`. Aguarde até dois turnos de 15 segundos após o aquecimento e consulte `./lab status`. Os dois nós restantes representam 20.000 centavos. Confira `phase` igual a “sem quórum”, `quorum` de 20.001, `vote_weight` de 20.000 e `missing` de 1. O campo `participating` soma os votos válidos de todos os candidatos. A altura fica parada. Retome com `./lab start n3`, confira o avanço e execute `./lab start n4`.
 4. Veja CPU, memória e tráfego acumulado com `./lab stats`. Encerre com `./lab down`. Ao executar `./lab up` novamente os dados serão reutilizados. Não remova volumes individuais.
 
 ## Troca com o banco desligado
 
-Em uma instalação nova, aguarde `height` chegar a 1. Execute `./lab stop n1` e espere 14 segundos sem contato. Nos demais nós, `./lab status` mostra um aviso em `alerts` para `@joao`. Esse teste mede a comunicação HTTP local. Um nó que responde pode estar sem votar.
+Em uma instalação nova, aguarde `height` chegar a 1. Execute `./lab stop n1` e espere 30 segundos sem contato. Nos demais nós, `./lab status` mostra um aviso em `alerts` para `@joao`. Esse teste mede a comunicação HTTP local. Um nó que responde pode estar sem votar.
 
-Execute `./lab trocar @joao n2`. A carteira agenda a troca duas alturas à frente. Aguarde a altura indicada e confira `representatives`, `balances` e `weights` com `./lab status`. João mantém 99 valins e n2 passa a representar 200, somando os 101 de Ana. Execute `./lab start n1`. O retorno de n1 não desfaz a escolha. Para restaurar a distribuição original, use `./lab trocar @joao n1` e aguarde a confirmação.
+Execute `./lab trocar @joao n2`. A carteira agenda a troca duas alturas após a ponta aberta. Aguarde a altura indicada e confira `representatives`, `balances` e `weights` com `./lab status`. João mantém 99 valins e n2 passa a representar 200, somando os 101 de Ana. Execute `./lab start n1`. O retorno de n1 não desfaz a escolha. Para restaurar a distribuição original, use `./lab trocar @joao n1` e aguarde a confirmação.
 
 A carteira de teste reúne as quatro chaves de titulares em um volume separado. Aceita um pedido pendente por vez e grava os pedidos assinados em um volume compartilhado para reprodução do histórico. Preserve esse volume ao reiniciar. Essa fila local pressupõe um ambiente confiável. A distribuição de pedidos entre servidores independentes ainda precisa ser implementada.
 
@@ -118,6 +118,8 @@ A carteira de teste reúne as quatro chaves de titulares em um volume separado. 
 
 O serviço de inicialização tem acesso aos quatro volumes durante a preparação. Cria chaves locais descartáveis e uma gênese comum, confere as identidades nas inicializações seguintes e sai. Cada nó em execução monta seu próprio volume e lê a gênese pública e os pedidos assinados em volumes somente para leitura. A chave privada local fica sem criptografia no volume. Os nós não publicam portas. O comando opcional `./lab web` publica apenas o painel em `127.0.0.1:8787`. O HTTP interno sem TLS só serve para esta experiência.
 
-Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@anap`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. O candidato é conhecido e reconstruído por todos. Não há seleção entre ramos, descoberta de pares nem sincronização pública. O laboratório persiste saldos, hashes, votos de quórum e diário do assinante. O histórico cresce enquanto estiver ligado.
+Cada conta inicial começa com 100 valins. A primeira transferência, de 1 valim de `@joao` para `@anap`, já vem assinada na gênese de teste. Na experiência padrão, os blocos seguintes ficam vazios até um pedido. O candidato é conhecido e reconstruído por todos. Não há seleção entre ramos, descoberta de pares nem sincronização pública. O laboratório persiste os pedidos, hashes, assinaturas e diário do assinante. Os saldos são reconstruídos na retomada. O histórico cresce enquanto estiver ligado.
 
-Cada altura tem seis ciclos de um segundo e um ciclo para coletar votos. O nó assina depois dos seis segundos e pode apurar após o sétimo. Para recuperar alturas já arquivadas pelos pares, verifica as assinaturas apresentadas sem repetir o prazo local. O laboratório confia na indicação de arquivamento do par e não comprova que recebeu a votação completa. A consulta HTTP periódica pode repetir dados.
+Cada bloco passa por quatro turnos de 15 segundos. O primeiro checkpoint leva cerca de um minuto. Depois, com quórum, a rede confirma um bloco a cada 15 segundos. Um pagamento agendado duas alturas após a ponta espera de 15 a 30 segundos para entrar em bloco, além dos 60 segundos de votação. O prazo pode aumentar sem limite quando falta quórum.
+
+A rota interna `/tip/N` serve as assinaturas da ponta N. Os nós retransmitem assinaturas verificadas e reconstroem o histórico local no reinício. O aviso de arquivamento de um par permite recuperar turnos antigos sem repetir a espera. A rede de laboratório é isolada e pressupõe operadores confiáveis para esse aviso. Não exponha a porta dos nós na internet.

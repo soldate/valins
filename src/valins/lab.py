@@ -13,6 +13,7 @@ from pathlib import Path
 from threading import Thread
 
 from . import wallet
+from .pipeline import Pipeline, INTERVAL, TURNS
 from .block import Window, LIMIT, state_hash
 from .consensus import Ballot, Round, Timing, Journal, OPINION, VOTE
 from .crypto import keygen, sign, verify
@@ -115,7 +116,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         status, live = self.server.snapshot
         data = status
-        if self.path != "/":
+        if self.path.startswith("/tip/") and "slot" in status:
+            slot = self.path[5:]
+            if not re.fullmatch("[0-9]{1,12}", slot):
+                return self.send_error(404)
+            slot = int(slot)
+            data = dict(archived=False, rows=live if slot == status["slot"] else {})
+            if slot < status["slot"]:
+                with closing(sqlite3.connect(self.server.store)) as db:
+                    row = db.execute(
+                        "SELECT proof FROM tips WHERE slot=?", (slot,)
+                    ).fetchone()
+                    if row:
+                        data = dict(archived=True, rows=json.loads(row[0]))
+        elif self.path != "/":
+            if "slot" in status:
+                return self.send_error(404)
             height = self.path.removeprefix("/").strip()
             if not height.isdigit() or len(height) > 12:
                 return self.send_error(404)
@@ -222,7 +238,7 @@ def schedule(root, handle, peer, status, value=None, opening_info=None, refresh=
         raise ValueError("Aguarde o primeiro bloco.")
     if handle not in status["nonces"]:
         raise ValueError("Conta de origem inativa.")
-    height = status["height"] + 2
+    height = status.get("slot", status["height"]) + 2
     nonce = status["nonces"][handle] + 1
     at = int(time.time() * 1000)
     if value is None:
@@ -292,7 +308,7 @@ def schedule(root, handle, peer, status, value=None, opening_info=None, refresh=
                 or current["balances"] != status["balances"]
             ):
                 raise ValueError("O estado mudou. Confira os saldos.")
-            height = current["height"] + 2
+            height = current.get("slot", current["height"]) + 2
             target = target.with_name(str(height))
         tmp = target.with_suffix(".tmp")
         tmp.write_text(json.dumps(fields))
@@ -326,12 +342,12 @@ def requested(w, folder):
     return candidate
 
 
-def activity(cp, registry, last_seen, now):
+def activity(cp, registry, last_seen, now, timeout=2 * CLOCK.tally_at / 1000):
     reps = {a.identity.name: registry[a.identity.node] for a in cp.accounts}
     alerts = {
         name: f"Sem contato com {peer}. Confira a conexão ou escolha outro representante."
         for name, peer in reps.items()
-        if now - last_seen[peer] >= 2 * CLOCK.tally_at / 1000
+        if now - last_seen[peer] >= timeout
     }
     return dict(
         representatives=reps,
@@ -448,6 +464,25 @@ def block_view(session, registry, elapsed):
     r = session.round
     window = session.w
     block = window.blocks[0]
+    operations = operations_for(window, block, registry)
+    return dict(
+        height=block.height,
+        digest=session.digest,
+        elapsed=elapsed,
+        maturity=r.timing.maturity,
+        tally=r.timing.tally_at,
+        leader=registry[r.leader],
+        operations=operations,
+        opinions=[registry[k] for k in r.weights if session.signed(OPINION, k)],
+        votes=[registry[k] for k in r.weights if session.signed(VOTE, k)],
+        weights={label: str(r.weights.get(key, 0)) for key, label in registry.items()},
+        support=str(r.weight(VOTE, session.digest)),
+        quorum=str(r.quorum),
+        supply=str(window.checkpoint.supply),
+    )
+
+
+def operations_for(window, block, registry):
     accounts = {a.instance: a.identity.name for a in window.checkpoint.accounts}
     operations = []
     for message in block.messages:
@@ -467,21 +502,112 @@ def block_view(session, registry, elapsed):
                     amount=str(op.amount),
                 )
             )
+    return operations
+
+
+def live_status(pipe, election, name, last_seen, elapsed, previous):
+    w = election.window
+    cp = w.checkpoint
+    labels = pipe.registry
+    weights = {v: election.weights[k] for k, v in labels.items()}
+    signers = list(pipe.proof(election))
+    support = election.support if election.final else 0
+    stalled = election.final and elapsed >= INTERVAL and support < election.quorum
+    opened = []
+    for index, block in enumerate(w.blocks):
+        turn = len(w.blocks) - index
+        final = turn == TURNS
+        prior = pipe.recent.get(election.slot - 1, []) if final else signers
+        opened.append(
+            dict(
+                height=block.height,
+                digest=block.digest(),
+                turn=turn,
+                elapsed=(turn - 1) * INTERVAL + elapsed,
+                maturity=(TURNS - 1) * INTERVAL,
+                tally=TURNS * INTERVAL,
+                operations=operations_for(w, block, labels),
+                opinions=prior,
+                votes=signers if final else [],
+                weights={k: str(v) for k, v in weights.items()},
+                support=str(support if final else 0),
+                provisional=str(election.support),
+                quorum=str(election.quorum),
+                supply=str(cp.supply),
+            )
+        )
     return dict(
-        height=block.height,
-        digest=session.digest,
-        elapsed=elapsed,
-        maturity=r.timing.maturity,
-        tally=r.timing.tally_at,
-        leader=registry[r.leader],
-        operations=operations,
-        opinions=[registry[k] for k in r.weights if session.signed(OPINION, k)],
-        votes=[registry[k] for k in r.weights if session.signed(VOTE, k)],
-        weights={label: str(r.weights.get(key, 0)) for key, label in registry.items()},
-        support=str(r.weight(VOTE, session.digest)),
-        quorum=str(r.quorum),
-        supply=str(window.checkpoint.supply),
+        **activity(cp, labels, last_seen, last_seen[name], 2 * INTERVAL / 1000),
+        node=name,
+        height=w.height,
+        hash=w.anchor,
+        ledger=state_hash(cp),
+        balances={a.identity.name: a.balance for a in cp.accounts},
+        weights=weights,
+        participating=support,
+        vote_weight=support,
+        quorum=election.quorum,
+        missing=max(0, election.quorum - support),
+        warning=(
+            "Confirmações suspensas neste nó. Aguarde mais votos." if stalled else None
+        ),
+        supply=cp.supply,
+        phase=(
+            "sem quórum" if stalled else "votação" if election.final else "em discussão"
+        ),
+        block=opened[0],
+        last_block=previous,
+        blocks=opened,
+        slot=election.slot,
     )
+
+
+def run_pipeline(name, initial, requests, journal, server, last_seen):
+    pipe = Pipeline(initial, requests, journal.db)
+    previous = None
+    start = time.monotonic()
+    while True:
+        election = pipe.open()
+        server.checkpoint = pipe.window.checkpoint
+        if server.pk in election.weights:
+            election.publish(journal, server.pk, server.sk)
+        while True:
+            archived = False
+            for peer in NAMES:
+                if peer == name:
+                    continue
+                try:
+                    packet = fetch(peer, f"/tip/{election.slot}")
+                    rows = packet["rows"]
+                    if not isinstance(rows, dict):
+                        continue
+                    pipe.receive(election, rows)
+                    last_seen[peer] = time.monotonic()
+                    # As in the legacy lab, peers are trusted for archived timing only.
+                    archived |= packet["archived"] is True
+                except (OSError, HTTPException, ValueError, TypeError, KeyError):
+                    continue
+            now = last_seen[name] = time.monotonic()
+            elapsed = int((now - start) * 1000)
+            status = live_status(pipe, election, name, last_seen, elapsed, previous)
+            server.snapshot = (status, pipe.proof(election))
+            if (elapsed >= INTERVAL or archived) and (
+                not election.final or election.support >= election.quorum
+            ):
+                pipe.close(election, max(elapsed, INTERVAL))
+                if election.final:
+                    previous = status["block"]
+                    print(
+                        f"{name} altura={pipe.window.height} hash={pipe.window.anchor}",
+                        flush=True,
+                    )
+                start = (
+                    start + INTERVAL / 1000
+                    if INTERVAL <= elapsed < INTERVAL + 1500
+                    else now
+                )
+                break
+            time.sleep(0.25)
 
 
 def serve(name, root):
@@ -494,12 +620,14 @@ def serve(name, root):
     requests = root / "requests"
     registry = {a.identity.node: a.instance for a in initial.checkpoint.accounts}
     last_seen = {peer: time.monotonic() for peer in NAMES}
-    w = restore(journal.db, initial, requests)
+    w = restore(journal.db, initial, requests) if initial.checkpoint.policy else initial
     server = ThreadingHTTPServer(("", 8080), Handler)
     server.checkpoint, server.pk, server.sk = w.checkpoint, pk, sk
     server.store = folder / "lab.sqlite"
     server.snapshot = ({"height": w.height}, [])
     Thread(target=server.serve_forever, daemon=True).start()
+    if not initial.checkpoint.policy:
+        return run_pipeline(name, initial, requests, journal, server, last_seen)
     last_block = None
     while True:
         session = Session(requested(w, requests))

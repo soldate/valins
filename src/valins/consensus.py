@@ -53,7 +53,7 @@ class Ballot:
 
     def payload(self):
         c = self.context
-        if self.kind not in (OPINION, VOTE) or any(
+        if self.kind not in (OPINION, VOTE, "TIP4") or any(
             not re.fullmatch("[0-9a-f]{96}", h) for h in (self.block, c.parent, c.state)
         ):
             raise ValueError("invalid ballot")
