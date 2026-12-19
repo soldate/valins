@@ -17,7 +17,7 @@ nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:26px 0}nav a:
 <p><strong id="clock">Última consulta em Brasília · <!--date--></strong></p>
 <section aria-label="Participação experimental" tabindex="0">
 <table>
-<thead><tr><th>Nó</th><th>Última consulta</th><th>Horas hoje</th><th>Dias de teste</th><th>Simulação<br>10 por dia</th><th>Simulação<br>100 por dia</th></tr></thead>
+<thead><tr><th>Nó</th><th>Última consulta</th><th>Horas hoje</th><th>Dias de teste</th><th>Valins simulados<br>24 por dia</th></tr></thead>
 <tbody><!--rows--></tbody>
 </table>
 </section>
@@ -25,7 +25,7 @@ nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:26px 0}nav a:
 <h2>Como ler o painel</h2>
 <p>A cada cinco minutos, um observador em valins.com.br consulta cada domínio por HTTPS. Ele confere o horário, a assinatura e a identidade cadastrada. Uma consulta sem confirmação também pode indicar falha do observador.</p>
 <p>Uma assinatura válida marca a hora em que foi emitida. Ao virar o dia em Brasília, entram na simulação os dias com sinais em pelo menos 20 horas distintas. Isso não mede disponibilidade contínua nem participação na votação.</p>
-<p>Os dois cenários mostram quantos valins corresponderiam aos dias de teste. A <a href="https://github.com/soldate/valins/blob/main/docs/FUNDACAO.md">regra da fundação</a> ainda está em discussão.</p>
+<p>Na <a href="https://github.com/soldate/valins/blob/main/docs/FUNDACAO.md">fundação</a>, 28 dias reconhecidos em fevereiro de 2027 corresponderiam a 672 valins por nó. Os critérios de comprovação ainda são provisórios.</p>
 </main>
 <script>
 function refreshClock(){

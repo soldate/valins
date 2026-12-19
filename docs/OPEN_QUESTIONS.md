@@ -1,6 +1,6 @@
 # Decisões em aberto
 
-- [Fundação](FUNDACAO.md) — escolher 10, 100 ou outro valor diário, calendário, provas de operação, condições de lançamento e processo de conferência da gênese.
+- [Fundação](FUNDACAO.md) — confirmar calendário, provas de operação, condições de lançamento e processo de conferência da gênese.
 - [Operação](OPERADOR.md) — definir assinatura de versões, atualização diária escalonada, alertas e recuperação sem reutilizar o diário de votos antigo.
 - [Emissão](EMISSAO.md) — substituir a regra de resíduos da v0.7 pela soma dos créditos truncados e retirar a conta privilegiada do estado.
 - Definir vínculo entre domínio e chave do node, recuperação após expiração de domínio, normalização de nomes e criação simultânea do mesmo nome.

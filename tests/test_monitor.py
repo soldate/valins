@@ -38,3 +38,7 @@ def test_hours():
     assert (
         m.observe(db, nodes, [sample, sample], tomorrow)[0][1] == "IPv4 compartilhado"
     )
+
+
+def test_founding_rate():
+    assert [m.simulated_valins(n) for n in (0, 1, 14, 28)] == [0, 24, 336, 672]

@@ -8,7 +8,7 @@ Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.m
 
 A proposta é contar **dias de operação comprovada antes do lançamento**. Cada nó elegível recebe na gênese o mesmo valor por dia reconhecido. Quem começa mais cedo pode acumular mais dias. A regra vale igualmente para o criador e para os demais participantes. A oferta inicial será a soma desses saldos.
 
-Por exemplo, um nó com 28 dias receberia 280 valins a 10 por dia ou 2.800 a 100 por dia. **Os dois valores estão em discussão.** A proposta é contar os dias de operação dos nós de **1º a 28 de fevereiro de 2027** e distribuir os primeiros valins em **1º de março de 2027**, no lançamento. Ainda não há inscrições ou contagem em curso. Os testes de hoje não dão direito a moedas.
+A regra é de **24 valins por dia reconhecido**, até **672 valins por nó** em 28 dias. A proposta é contar os dias de operação dos nós de **1º a 28 de fevereiro de 2027** e distribuir os primeiros valins em **1º de março de 2027**, no lançamento. Ainda não há inscrições ou contagem em curso. Os testes de hoje não dão direito a moedas.
 
 Cada nó fundador deverá ter domínio próprio, IPv4 público exclusivo entre os participantes e chave própria. Uma pessoa poderá operar vários nós. A contagem termina na gênese. Depois disso, abrir um banco não cria valins.
 

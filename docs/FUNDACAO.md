@@ -1,6 +1,6 @@
 # Fundação do Valins
 
-**Proposta em discussão. A contagem ainda não começou.** O [cadastro experimental](OPERADOR.md#cadastro-de-teste) está aberto. Ainda não há inscrições para a distribuição nem valor diário definido. Rodar o laboratório hoje não gera saldo, prioridade nem direito a participar. Não é preciso contratar hospedagem agora.
+**Proposta em discussão. A contagem ainda não começou.** O [cadastro experimental](OPERADOR.md#cadastro-de-teste) está aberto. Ainda não há inscrições para a distribuição oficial. Rodar o laboratório hoje não gera saldo, prioridade nem direito a participar. Não é preciso contratar hospedagem agora.
 
 ## Calendário proposto
 
@@ -14,26 +14,23 @@ A proposta é reconhecer o tempo em que cada nó ajudou a testar e manter a rede
 
 Na gênese, o primeiro registro de saldos da moeda, cada nó elegível recebe o valor correspondente aos seus dias reconhecidos. Até lá, o registro de dias serve para conferência. Não há moedas para vender, gastar ou transferir.
 
-- **Saldo inicial de um nó** = dias reconhecidos × valor diário comum.
-- **Oferta inicial** = soma dos dias reconhecidos de todos os nós elegíveis × valor diário comum.
+- **Saldo inicial de um nó** = dias reconhecidos × 24 valins.
+- **Oferta inicial** = soma dos dias reconhecidos de todos os nós elegíveis × 24 valins.
 - **Participação inicial** = dias do nó ÷ total de dias reconhecidos, antes de qualquer transferência.
 
 A rede precisa de dias válidos para começar. A oferta nasce desse cálculo. A proposta anterior de fixar 21 milhões de valins foi substituída.
 
-## Dez ou cem valins por dia?
+## 24 valins por dia reconhecido
 
-Suponha que dez nós participem por períodos diferentes. A tabela agrupa os nós por tempo de participação.
+Um nó com 7 dias reconhecidos recebe 168 valins. Com 14 dias, recebe 336. Com todos os 28 dias de fevereiro de 2027, recebe **672 valins**. A equivalência de 1 valim por hora serve para explicar o valor de um dia completo. A apuração é diária.
 
-| Nós | Dias por nó | Dias do grupo | Grupo a 10 por dia | Grupo a 100 por dia | Peso do grupo |
-|---:|---:|---:|---:|---:|---:|
-| 2 | 28 | 56 | 560 | 5.600 | 42,11% |
-| 3 | 14 | 42 | 420 | 4.200 | 31,58% |
-| 5 | 7 | 35 | 350 | 3.500 | 26,32% |
-| **10** | | **133** | **1.330** | **13.300** | **100%** |
+| Nós com 28 dias cada | Oferta inicial | Peso de cada nó |
+|---:|---:|---:|
+| 10 | 6.720 valins | 10% |
+| 100 | 67.200 valins | 1% |
+| 1.000 | 672.000 valins | 0,1% |
 
-Um nó com 28 dias recebe 280 ou 2.800 valins e começa com cerca de 21,05% nos dois casos. A escolha muda a escala dos saldos e a quantidade que o mercado precisaria absorver. Ela não aumenta a descentralização nem estabelece o valor em reais. Não se pode multiplicar esses saldos por R$ 1 e tratar o resultado como retorno da hospedagem.
-
-Antes de escolher o valor diário, queremos estimar quantos nós estarão ativos, por quantos dias e qual volume de pagamentos poderá existir no lançamento. O valor deve ser público antes do primeiro dia contabilizado.
+Um operador com vários nós soma os respectivos pesos. O valor diário define a quantidade de unidades. O preço de mercado, a aceitação no comércio e a possibilidade de recuperar os custos de hospedagem continuam incertos.
 
 ## Quem pode participar
 

@@ -109,4 +109,4 @@ Consulte as referências sobre [criação de dinheiro](https://www.bankofengland
 
 **Votação.** Blocos e emissões exigem apoio de mais da metade de todos os valins já consolidados. Saldos de representantes offline continuam no total. Sem quórum, as confirmações param. Votos duplos ainda podem causar decisões incompatíveis.
 
-**Primeiros valins.** Na fundação, cada nó elegível receberá o mesmo valor por dia comprovado de operação antes do lançamento. O calendário é provisório. O valor diário e os critérios de comprovação ainda estão em discussão. Os testes não dão direito a moedas.
+**Primeiros valins.** Na fundação, cada nó elegível receberá 24 valins por dia reconhecido, até 672 valins pelos 28 dias de fevereiro. O calendário e os critérios de comprovação ainda são provisórios. Os testes não dão direito a moedas.

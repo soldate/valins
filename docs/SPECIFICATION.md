@@ -14,7 +14,7 @@ O registro consolidado dos saldos é o **checkpoint**. O laboratório padrão ma
 
 | Decisão | Valor |
 |---|---|
-| Oferta inicial | Soma dos dias elegíveis × valor diário a definir na [fundação](FUNDACAO.md) |
+| Oferta inicial | Soma dos dias elegíveis × 24 valins na [fundação](FUNDACAO.md) |
 | Representação interna | Centavos inteiros de 64 bits com operações verificadas |
 | Maioria absoluta | `oferta_consolidada_em_centavos // 2 + 1` centavos |
 | Duração de um turno | 15 segundos. A cada turno abre uma altura, salvo suspensão por falta de quórum |

@@ -101,6 +101,10 @@ def observe(db, nodes, results, now):
     return rows
 
 
+def simulated_valins(days):
+    return days * 24
+
+
 def main():
     registry_path, state, template, output = map(Path, sys.argv[1:])
     nodes = registry(registry_path.read_text())
@@ -112,7 +116,7 @@ def main():
     db.close()
     table = "".join(
         f"<tr><th>{host}</th><td>{status}</td><td>{hours}/24</td><td>{days}</td>"
-        f"<td>{days * 10}</td><td>{days * 100}</td></tr>"
+        f"<td>{simulated_valins(days)}</td></tr>"
         for host, status, hours, days in rows
     )
     page = (
