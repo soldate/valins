@@ -40,7 +40,16 @@ footer{border-top:1px solid #b9cdc1}
 .goals strong{display:block;margin-bottom:4px}
 .example{background:#e7f9d7;padding:24px;border-radius:16px}
 .example b{display:block;font:clamp(32px,5vw,62px) Georgia,serif;margin:0}
+.foundation{display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:28px;margin:0 0 32px;padding:clamp(22px,3vw,38px);background:#ffb16b;color:#29200f;border-radius:16px}
+.foundation h2{font-size:clamp(36px,4vw,53px);margin:12px 0}
+.foundation small{font-size:13px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}
+.foundation p{margin:0;line-height:1.45}
+.foundation nav{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin:18px 0 10px;font-weight:650;font-size:16px}
+.foundation nav a:first-child{background:#123c33;color:white;padding:12px 18px;border-radius:30px;text-decoration:none}
+.foundation nav a:first-child:hover{background:#205b4c}
+.foundation .test{font-size:14px}
 @media(max-width:800px){
+.foundation{grid-template-columns:1fr;gap:16px}
 .goals{grid-template-columns:1fr;gap:14px}
 table,tbody,tr,th,td,section{display:block;width:auto}
 thead{position:absolute;clip-path:inset(100%);height:1px;overflow:hidden}
@@ -57,6 +66,18 @@ h1{margin-top:24px}
 <h1>Valins — Dinheiro honesto</h1>
 <p class="lead">A rapidez do Pix, a meta de preço de uma stablecoin e a verificação descentralizada do Bitcoin. Se a procura crescer, queremos que <strong>cresça o seu saldo</strong> e que o preço continue perto de R$ 1.<sup><a href="#observacoes" aria-label="Observações">*</a></sup></p>
 <div class="example pitch"><b>100 → 101 valins</b><span>Se você tem 100 valins e a rede aprova uma emissão de 1%, <strong>você recebe 1 valim.</strong></span></div>
+<div class="foundation" role="region" aria-labelledby="fundacao">
+<div>
+<small>Lançamento previsto · 1º de março de 2027</small>
+<h2 id="fundacao">Até 672 valins por nó fundador</h2>
+<p><strong>24 valins por dia reconhecido</strong>, de 1º a 28 de fevereiro de 2027. Comece no primeiro dia para aproveitar os 28 dias.</p>
+</div>
+<div>
+<p><strong>Prepare seu nó antes de fevereiro.</strong> Com domínio próprio e servidor com IPv4 exclusivo, siga o manual para instalar o nó e testar a conexão.</p>
+<nav aria-label="Participar da fundação"><a href="https://github.com/soldate/valins/blob/main/docs/OPERADOR.md">Preparar meu nó →</a><a href="https://github.com/soldate/valins/blob/main/docs/OPERADOR.md#cadastro-de-teste">Cadastro de teste</a><a href="/nos/">Ver painel</a></nav>
+<p class="test">A inscrição oficial ainda não abriu. Os testes não geram saldo. <a href="https://github.com/soldate/valins/blob/main/docs/FUNDACAO.md">Veja as regras propostas</a>.</p>
+</div>
+</div>
 <div class="goals">
 <p><strong>Pagar sem tarifa</strong>A meta é comprar um café de R$ 5 com 5 valins, em segundos.</p>
 <p><strong>Receber sua parte</strong>Acima de R$ 1, a rede pode aprovar um aumento de 1% nos saldos.</p>
@@ -77,9 +98,6 @@ h1{margin-top:24px}
 <article><h2>Por que Valins em vez de real via Pix?</h2><p>Quando um banco cria dinheiro ao conceder crédito, seu saldo não aumenta junto. No Valins, a proposta é distribuir as novas unidades entre quem já tem a moeda.</p></article>
 <article><h2>Por que Valins em vez de Bitcoin?</h2><p>No Bitcoin, as novas unidades vão para os mineradores e a taxa de transferência varia com a demanda. Queremos que você receba sua parte e possa gastá-la sem tarifa.</p></article>
 </section>
-<h2>Quer operar um nó?</h2>
-<p>A proposta é contar os dias de operação dos nós de 1º a 28 de fevereiro de 2027 e distribuir os primeiros valins em 1º de março de 2027, no lançamento. O cadastro de teste está aberto. A inscrição para a distribuição ainda não começou.</p>
-<p><a href="/nos/">Painel de nós</a> · <a href="https://github.com/soldate/valins/blob/main/docs/OPERADOR.md#cadastro-de-teste">Cadastro de teste</a> · <a href="https://github.com/soldate/valins/blob/main/docs/OPERADOR.md">Manual de instalação</a> · <a href="https://github.com/soldate/valins/blob/main/docs/FUNDACAO.md">Conheça a distribuição dos primeiros valins</a></p>
 <p><strong>Experimente com saldos fictícios.</strong> <a href="https://github.com/soldate/valins/blob/main/docs/LAB.md">Faça um pagamento no terminal →</a></p>
 <aside aria-labelledby="observacoes">
 <h2 id="observacoes">Observações</h2>
