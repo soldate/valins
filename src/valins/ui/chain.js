@@ -27,11 +27,11 @@
   function simBlock(height, frame) {
     const block = frame.blocks.find(b => b.height === height);
     if (!block) return {height, kind:'done', label:height ? 'Confirmado' : 'Gênese',
-      caption:'Checkpoint', detail:height ? 'Aprovado aos ' + ((height + 5) * 10) + ' s virtuais.' : 'Estado inicial da simulação.'};
+      caption:'Checkpoint', detail:height ? 'Aprovado aos ' + ((height + 5) * 15) + ' s virtuais.' : 'Estado inicial da simulação.'};
     const final = block.turn === 6;
     return {height, kind:final ? 'final' : 'active', label:'Turno ' + block.turn + '/6',
       caption:block.support + '% de apoio', detail: (final ? 'Voto definitivo. ' : 'Voto provisório. ') +
-        'Apoio de ' + block.support + '% ao ramo preferido. Apuração aos ' + ((height + 5) * 10) + ' s virtuais.'};
+        'Apoio de ' + block.support + '% ao ramo preferido. Apuração aos ' + ((height + 5) * 15) + ' s virtuais.'};
   }
   function inspect(block) {
     $('inspection').hidden = false;

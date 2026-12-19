@@ -12,23 +12,23 @@ def test_heaviest_parent_before_child():
 def test_six_turn_pipeline():
     result = run(Case("normal"), 42)
     assert result.first_support == (55, 100, 100, 100, 100, 100)
-    assert result.deadlines == ((60000, 5), (70000, 5), (80000, 5))
+    assert result.deadlines == ((90000, 5), (105000, 5), (120000, 5))
     assert result.first_majority
 
 
 def test_partition():
     split = run(Case("split", split_turns=8), 42)
-    assert split.deadlines == ((60000, 2),) and split.first_majority
+    assert split.deadlines == ((90000, 2),) and split.first_majority
     tied = run(Case("tie", weights=(25, 25, 20, 15, 15), split_turns=8), 42)
-    assert tied.deadlines == ((60000, 0),) and not tied.first_majority
-    assert run(Case("rejoin", split_turns=3), 42).deadlines[-1] == (80000, 5)
+    assert tied.deadlines == ((90000, 0),) and not tied.first_majority
+    assert run(Case("rejoin", split_turns=3), 42).deadlines[-1] == (120000, 5)
 
 
 def test_missing_definitive_votes_and_offline_weight():
     no_delivery = run(Case("loss", loss=100), 42)
-    assert no_delivery.first_majority and no_delivery.deadlines == ((60000, 0),)
+    assert no_delivery.first_majority and no_delivery.deadlines == ((90000, 0),)
     offline = run(Case("offline", weights=(70, 25, 20, 15, 10), offline=(0,)), 42)
-    assert not offline.first_majority and offline.deadlines == ((60000, 0),)
+    assert not offline.first_majority and offline.deadlines == ((90000, 0),)
 
 
 @pytest.mark.parametrize("turns", [3, 4, 6])
@@ -44,9 +44,9 @@ def test_reproducible_late_votes(turns):
 def test_minority_recovers_without_forcing_majority_to_wait(relay):
     case = Case("split", split_turns=6)
     result = run(case, 42, extra=4, relay=relay)
-    assert result.deadlines == ((60000, 2), (70000, 5), (80000, 5))
-    assert result.confirmed_at[:2] == ((60000, 70000, 80000),) * 2
-    assert result.confirmed_at[2:] == ((70000, 70000, 80000),) * 3
+    assert result.deadlines == ((90000, 2), (105000, 5), (120000, 5))
+    assert result.confirmed_at[:2] == ((90000, 105000, 120000),) * 2
+    assert result.confirmed_at[2:] == ((105000, 105000, 120000),) * 3
     assert result.repairs > 0
     assert result.completed(3) and not result.on_time(3)
 
@@ -105,7 +105,7 @@ def test_recovery_limits_and_deadlines():
         r = run(case, seed, relay=True, extra=4, delay=15000)
         for row in r.confirmed_at:
             assert list(row) == sorted(row)
-            assert all((6 + i) * 10000 <= t <= 120000 for i, t in enumerate(row))
+            assert all((6 + i) * 15000 <= t <= 180000 for i, t in enumerate(row))
 
 
 def test_final_relay_only_saves_traffic_during_warmup():

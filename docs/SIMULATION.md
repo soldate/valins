@@ -1,25 +1,27 @@
-# Eleições sobrepostas em seis turnos de dez segundos
+# Eleições sobrepostas em seis turnos de quinze segundos
 
-A primeira hipótese de teste é abrir uma altura a cada dez segundos. O representante anuncia uma ponta por turno. Essa escolha apoia todos os ancestrais do caminho. Para cada bloco, há cinco escolhas provisórias e uma definitiva. A carteira continua usando o [consenso anterior](CONSENSUS.md).
+O padrão do simulador é abrir uma altura a cada quinze segundos. O representante anuncia uma ponta por turno. Essa escolha apoia todos os ancestrais do caminho. Para cada bloco, há cinco escolhas provisórias e uma definitiva. A carteira continua usando o [consenso anterior](CONSENSUS.md).
 
 | Tempo virtual | Primeiro bloco | Segundo bloco | Terceiro bloco |
 |---|---|---|---|
 | 0 s | 1º turno | | |
-| 10 s | 2º turno | 1º turno | |
-| 20 s | 3º turno | 2º turno | 1º turno |
-| 30 s | 4º turno | 3º turno | 2º turno |
-| 40 s | 5º turno | 4º turno | 3º turno |
-| 50 s | Voto definitivo | 5º turno | 4º turno |
-| 60 s | Apuração | Voto definitivo | 5º turno |
-| 70 s | | Apuração | Voto definitivo |
-| 80 s | | | Apuração |
+| 15 s | 2º turno | 1º turno | |
+| 30 s | 3º turno | 2º turno | 1º turno |
+| 45 s | 4º turno | 3º turno | 2º turno |
+| 60 s | 5º turno | 4º turno | 3º turno |
+| 75 s | Voto definitivo | 5º turno | 4º turno |
+| 90 s | Apuração | Voto definitivo | 5º turno |
+| 105 s | | Apuração | Voto definitivo |
+| 120 s | | | Apuração |
 
 ## Reproduzir
+
+Para o padrão atual, execute `valins turnos --runs 1000 --seed 42`. Os comandos abaixo reproduzem os ensaios históricos.
 
 Com o projeto instalado em modo editável, execute os comandos abaixo. Use também `--max-delay-ms 12000` para o cenário de atrasos longos.
 
 ```sh
-valins turnos --runs 1000 --seed 42
+valins turnos --runs 1000 --seed 42 --interval-ms 10000
 valins turnos --runs 1000 --seed 42 --turns 4 --interval-ms 15000
 valins turnos --runs 1000 --seed 42 --turns 3 --interval-ms 20000
 ```
@@ -41,9 +43,9 @@ Em 6 × 10 s, com até 500 ms de atraso e perda de 20%, o primeiro bloco obteve 
 Os testes abaixo usam cinco representantes, seis turnos de dez segundos e a mesma maioria absoluta. Os nós fazem a primeira apuração aos 60 segundos virtuais e as duas seguintes aos 70 e 80 segundos. Com quatro turnos extras, o limite do ensaio é 120 segundos. A carteira local continua com o consenso anterior.
 
 ```sh
-valins turnos --runs 1000 --seed 42 --recovery-turns 4
-valins turnos --runs 1000 --seed 42 --recovery-turns 4 --relay
-valins turnos --runs 1000 --seed 42 --recovery-turns 4 --relay-final
+valins turnos --runs 1000 --seed 42 --interval-ms 10000 --recovery-turns 4
+valins turnos --runs 1000 --seed 42 --interval-ms 10000 --recovery-turns 4 --relay
+valins turnos --runs 1000 --seed 42 --interval-ms 10000 --recovery-turns 4 --relay-final
 ```
 
 Para testar atrasos longos, acrescente `--max-delay-ms 12000`. Sem `--recovery-turns`, o ensaio termina na primeira apuração em que algum nó ativo ficou para trás. Com um valor positivo, um nó atrasado pede votos aos pares assim que perde um prazo, inclusive antes do fim dos três blocos. Os turnos extras limitam a observação e não alteram a validade dos votos.

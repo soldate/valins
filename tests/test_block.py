@@ -125,13 +125,13 @@ def test_size_limit_for_local_and_received_blocks(monkeypatch):
 def test_oversized_batch_rejected_before_signature_checks():
     msg = pay()
     with pytest.raises(ValueError, match="block too large"):
-        root.append(*([msg] * 1300))
+        root.append(*([msg] * 650))
 
 
 def test_pack_priority_and_nonce_overflow(monkeypatch):
     from valins import block
 
-    assert block.MAX_BLOCK_BYTES == 4194304
+    assert block.MAX_BLOCK_BYTES == 2097152
     x, y, z = pay(1), pay(1, reverse=True, time=0), pay(1, nonce=2, time=6)
     start = Window(cp, 10, root.tip)
     size = start.append(x).blocks[0].checked_size()

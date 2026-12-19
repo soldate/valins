@@ -26,7 +26,7 @@ Cada hash é SHA-384 hexadecimal minúsculo sobre um array JSON compacto ASCII c
 - `GENESIS` recebe o hash do estado inicial. É a referência anterior ao bloco 1.
 - `BLOCK` recebe rede, altura decimal como string, hash anterior, lista de hashes de transferências e hash do estado projetado após o bloco. A ordem crescente usa horário e depois hash de transferência. As assinaturas são verificadas separadamente para que reassinar não altere a identidade do bloco.
 
-O limite lógico por bloco é **4 MiB (4.194.304 bytes)**. Contamos 4 bytes mais o tamanho do cabeçalho JSON compacto em ASCII `["VALINS","1","BLOCK",rede,altura_em_texto,anterior,resultado,emissao_booleana]`. Cada operação soma os bytes da mensagem canônica, da assinatura e do aceite, mais 4 bytes de comprimento por campo, mesmo vazio. Votos e sobrecarga do transporte ficam fora dessa conta.
+O limite lógico por bloco é **2 MiB (2.097.152 bytes)**. Contamos 4 bytes mais o tamanho do cabeçalho JSON compacto em ASCII `["VALINS","1","BLOCK",rede,altura_em_texto,anterior,resultado,emissao_booleana]`. Cada operação soma os bytes da mensagem canônica, da assinatura e do aceite, mais 4 bytes de comprimento por campo, mesmo vazio. Votos e sobrecarga do transporte ficam fora dessa conta.
 
 A janela valida cada altura sobre o estado projetado e também valida todas as reservas sobre o último checkpoint. Assim, uma entrada provisória não financia outra saída. Por simplicidade, uma conta removida na projeção não recebe novos créditos e um nome liberado aguarda consolidação para ser reutilizado. Um conflito de nonce ou ordem rejeita o lote inteiro.
 

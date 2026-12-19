@@ -8,7 +8,7 @@ import re
 from .ledger import Account, Checkpoint, Signed, View, number
 
 LIMIT = 6
-MAX_BLOCK_BYTES = 4 * 1024 * 1024
+MAX_BLOCK_BYTES = 2 * 1024 * 1024
 ISSUE_DELAY = 1440
 
 

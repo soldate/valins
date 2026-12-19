@@ -144,7 +144,7 @@ def run(
     case,
     seed,
     turns=6,
-    interval=10000,
+    interval=15000,
     delay=500,
     blocks=3,
     *,

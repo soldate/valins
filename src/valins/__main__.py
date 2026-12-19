@@ -20,7 +20,7 @@ def main():
     parser.add_argument("--max-delay-ms", type=int, default=500)
     parser.add_argument("--cycle-ms", type=int, default=60000)
     parser.add_argument("--turns", type=int, default=6)
-    parser.add_argument("--interval-ms", type=int, default=10000)
+    parser.add_argument("--interval-ms", type=int, default=15000)
     forwarding = parser.add_mutually_exclusive_group()
     forwarding.add_argument("--relay", action="store_true")
     forwarding.add_argument("--relay-final", action="store_true")

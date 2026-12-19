@@ -20,7 +20,7 @@ O registro consolidado dos saldos é o **checkpoint**. A janela contém até sei
 | Duração de um ciclo | 60 segundos. A rodada atual usa seis ciclos de discussão e um de coleta |
 | Preferência de opinião | O maior representante pode opinar imediatamente. Os demais aguardam de 6 a 15 segundos |
 | Maturação e limite | Seis ciclos completos e no máximo seis alturas provisórias |
-| [Tamanho lógico máximo do bloco](PROTOCOL.md) | 4 MiB, incluindo assinaturas das operações |
+| [Tamanho lógico máximo do bloco](PROTOCOL.md) | 2 MiB, incluindo assinaturas das operações |
 | Assinaturas | ML-DSA-65, referência FIPS 204 |
 | Hash | SHA-384 |
 | Transporte público | Domínio registrado, HTTPS com TLS 1.3 e WSS quando aplicável |
@@ -29,9 +29,9 @@ Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias,
 
 ### Estimativa para o experimento com turnos sobrepostos
 
-Em um teste local com 1.200 pagamentos assinados entre duas contas, 1.168 couberam em 4.192.253 bytes. A validação do bloco levou 1,14 s. Com um bloco cheio a cada 15 s, seriam 4.672 pagamentos semelhantes por minuto. O laboratório ainda não mede essa vazão em rede.
+Em um teste local com 600 pagamentos assinados entre duas contas, 584 couberam em 2.096.108 bytes. A validação do bloco levou 0,51 s. Com um bloco cheio a cada 15 s, seriam 2.336 pagamentos semelhantes por minuto. O laboratório ainda não mede essa vazão em rede.
 
-A 10 Mb/s úteis por conexão, transmitir 4 MiB leva 3,36 s. Somando 0,5 s de latência estimada e 1,14 s de validação por etapa, três enlaces consecutivos levam cerca de 15 s. A estimativa não inclui concorrência, retransmissões ou votos. Seis turnos de 15 s continuam experimentais e precisam ser testados com blocos cheios.
+A 10 Mb/s úteis por conexão, transmitir 2 MiB leva 1,68 s. Somando 0,5 s de latência estimada e 0,51 s de validação por etapa, três enlaces consecutivos levam cerca de 8,1 s. A estimativa não inclui concorrência, retransmissões ou votos. O simulador usa seis turnos de 15 s por padrão. A primeira apuração ocorre aos 90 s e as seguintes a cada 15 s se houver quórum. A rede ainda precisa ser testada com blocos cheios.
 
 ## Contas e pagamentos
 
