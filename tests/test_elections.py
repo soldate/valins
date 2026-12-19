@@ -116,3 +116,30 @@ def test_final_relay_only_saves_traffic_during_warmup():
     # With zero latency the same duplicate suppression occurs on every turn.
     assert 0 < finals.forwarded < all_votes.forwarded
     assert all_votes.forwarded * 30 == finals.forwarded * 35
+
+
+def test_fixed_wall_time_cut_and_deadline():
+    case = Case("split", weights=(25, 25, 20, 15, 15), split_ms=30000)
+    fast = run(
+        case, 42, turns=4, interval=10000, delay=0, blocks=4, relay=True, extra=6
+    )
+    # The fourth ballot is already final when the first cross-group send occurs.
+    assert not fast.first_majority and not fast.completed(1)
+    for turns, interval in [(4, 15000), (6, 10000)]:
+        result = run(
+            case, 42, turns, interval, 0, 4, relay=True, extra=60000 // interval
+        )
+        assert result.first_majority
+        assert result.deadlines[0] == (60000, 5)
+        assert result.deadlines[-1] == (60000 + 3 * interval, 5)
+        assert result.on_time(3) and result.on_time(4)
+        assert not result.on_time(5)
+
+
+def test_split_stops_between_turns():
+    from valins.elections import Network
+
+    for interval in (10000, 15000):
+        network = Network(Case("split", split_ms=20000), 42, interval, 0, True)
+        assert network.link(19999, 0, 2, 0) is None
+        assert network.link(20000, 0, 2, 0) == 20000

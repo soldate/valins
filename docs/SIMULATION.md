@@ -74,6 +74,49 @@ Em uma divisão 55/45 até a primeira apuração, com atraso de até 500 ms e se
 
 Em uma divisão 50/50 mantida até o voto definitivo, os dois lados assinaram caminhos diferentes. Mesmo após a reconexão, nenhum reuniu maioria em qualquer dos 1.000 ensaios. Reenviar uma assinatura não muda seu conteúdo. O simulador não autoriza votar de novo nem reduz o quórum.
 
+## Comparação com turnos fixos de 10 e 15 segundos
+
+O número de turnos é fixo. A eleição não ganha turnos provisórios adicionais em caso de impasse. A janela de recuperação apenas permite buscar votos e confirmar alturas atrasadas, sem reabrir a decisão de quem já votou.
+
+```sh
+valins comparar --runs 1000 --seed 42 --max-delay-ms 500
+valins comparar --runs 1000 --seed 42 --max-delay-ms 12000
+```
+
+Cada comando executa seis configurações com repasse em todos os turnos, perda independente de 20% por envio e cinco representantes. Há três cenários por configuração, com 1.000 ensaios cada. Sem corte, os pesos são 30, 25, 20, 15 e 10. Com corte, são 25, 25, 20, 15 e 15. Os dois primeiros ficam separados dos outros três desde o início por 20 ou 30 segundos virtuais. O corte bloqueia os envios entre os grupos até o instante da reconexão.
+
+### Pontualidade sem corte
+
+Ensaios em que todos os nós confirmaram cada bloco no prazo. Os três primeiros blocos e os quatro primeiros pertencem ao mesmo ensaio. O primeiro prazo é o número de turnos multiplicado pela duração. O quarto vence três intervalos depois do primeiro.
+
+| Turnos | Primeiro prazo | Quarto prazo | 3 blocos até 500 ms | 4 blocos até 500 ms | 3 blocos até 12 s | 4 blocos até 12 s |
+|---|---:|---:|---:|---:|---:|---:|
+| 3 × 10 s | 30 s | 60 s | 993 | 992 | 539 | 446 |
+| 3 × 15 s | 45 s | 90 s | 993 | 992 | 967 | 962 |
+| 4 × 10 s | 40 s | 70 s | 993 | 990 | 573 | 488 |
+| 4 × 15 s | 60 s | 105 s | 993 | 990 | 974 | 968 |
+| 6 × 10 s | 60 s | 90 s | 996 | 996 | 612 | 514 |
+| 6 × 15 s | 90 s | 135 s | 996 | 996 | 983 | 977 |
+
+Com até 12 segundos de atraso, as três configurações de 15 segundos e a de 6 × 10 s completaram os quatro blocos nos 1.000 ensaios quando admitimos até 60 segundos de recuperação após o quarto prazo. O ensaio verifica apenas quatro blocos. Em regime contínuo, passar de 10 para 15 segundos reduz de seis para quatro as alturas abertas por minuto.
+
+### Primeiro bloco sem maioria definitiva
+
+Número de ensaios em que nenhuma proposta obteve votos definitivos emitidos acima de 50% do total. Aqui, valores menores são melhores. Uma assinatura que ainda está em trânsito conta para esta métrica, mesmo que não tenha chegado a todos os nós.
+
+| Turnos | Corte 20 s, atraso até 500 ms | Corte 30 s, atraso até 500 ms | Corte 20 s, atraso até 12 s | Corte 30 s, atraso até 12 s |
+|---|---:|---:|---:|---:|
+| 3 × 10 s | 1.000 | 1.000 | 1.000 | 1.000 |
+| 3 × 15 s | 1.000 | 1.000 | 872 | 1.000 |
+| 4 × 10 s | 2 | 1.000 | 56 | 1.000 |
+| 4 × 15 s | 2 | 2 | 2 | 6 |
+| 6 × 10 s | 0 | 0 | 0 | 0 |
+| 6 × 15 s | 0 | 0 | 0 | 0 |
+
+O simulador escolhe o voto no começo de cada turno. Com 4 × 10 s, um corte de 30 segundos termina no instante do voto definitivo. O primeiro envio entre grupos ocorre tarde demais para mudar essa escolha. Em 4 × 15 s, há uma troca provisória aos 30 segundos antes da decisão aos 45. Em 6 × 10 s, há duas, aos 30 e aos 40.
+
+O efeito depende do instante do corte. Em 3 × 15 s com corte de 20 segundos, alguns repasses das mensagens emitidas aos 15 segundos só ocorrem após a reconexão quando o atraso é longo. Isso explica por que o atraso maior às vezes ajuda neste modelo. Não se deve interpretar as contagens como probabilidades de falha da rede pública.
+
 ## Limites do modelo
 
 O simulador usa pesos fixos de 30, 25, 20, 15 e 10. A cada altura, os dois primeiros preferem a mesma opção para o novo bloco, o terceiro e o quarto preferem outra e o quinto prefere uma terceira. Isso já dá 55% ao candidato inicial em condições normais. Não há uma janela exclusiva para o líder. As preferências iniciais são hipóteses, não medições.

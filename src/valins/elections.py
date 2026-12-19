@@ -13,6 +13,7 @@ class Case:
     loss: int = 0
     split_turns: int = 0
     offline: tuple = ()
+    split_ms: int | None = None
 
 
 @dataclass(frozen=True)
@@ -35,9 +36,9 @@ class Result:
 
     def on_time(self, blocks):
         return (
-            len(self.deadlines) == blocks
+            0 < blocks <= len(self.deadlines)
             and self.active > 0
-            and all(count == self.active for _, count in self.deadlines)
+            and all(count == self.active for _, count in self.deadlines[:blocks])
         )
 
 
@@ -59,7 +60,9 @@ class Network:
 
     def __init__(self, case, seed, interval, delay, relay, first_final=None):
         self.case = case
-        self.interval = interval
+        self.cut_until = (
+            case.split_turns * interval if case.split_ms is None else case.split_ms
+        )
         self.delay = delay
         self.relay = relay
         self.first_final = first_final
@@ -77,7 +80,7 @@ class Network:
         rng = self.streams[channel]
         latency = rng.randint(0, self.delay)
         lost = rng.randrange(100) < self.case.loss
-        cut = at < self.case.split_turns * self.interval and (sender < 2) != (dst < 2)
+        cut = at < self.cut_until and (sender < 2) != (dst < 2)
         return None if cut or lost else at + latency
 
     def publish(self, at, origin, tip):
@@ -306,3 +309,49 @@ def report(args):
             ),
             sep=" | ",
         )
+
+
+def compare(runs, seed, delay):
+    """Compare fixed ballots, keeping the cut and post-deadline budget in ms."""
+    print(
+        f"{runs} ensaios por linha | semente {seed} | atraso máximo {delay} ms | perda 20% | repasse"
+    )
+    print(
+        "Turnos | corte 50/50 | 1º sem maioria | 3 no prazo | 4 no prazo | 4 até 60 s após o prazo"
+    )
+    for turns in (3, 4, 6):
+        for seconds in (10, 15):
+            for cut in (0, 20, 30):
+                case = (
+                    Case("perda", loss=20)
+                    if not cut
+                    else Case(
+                        "divisão",
+                        weights=(25, 25, 20, 15, 15),
+                        loss=20,
+                        split_ms=cut * 1000,
+                    )
+                )
+                results = [
+                    run(
+                        case,
+                        seed + i,
+                        turns,
+                        seconds * 1000,
+                        delay,
+                        4,
+                        relay=True,
+                        extra=60 // seconds,
+                    )
+                    for i in range(runs)
+                ]
+                print(
+                    f"{turns} × {seconds} s",
+                    f"{cut} s" if cut else "sem corte",
+                    sum(not r.first_majority for r in results),
+                    sum(r.on_time(3) for r in results),
+                    sum(r.on_time(4) for r in results),
+                    sum(r.completed(4) for r in results),
+                    sep=" | ",
+                    flush=True,
+                )
