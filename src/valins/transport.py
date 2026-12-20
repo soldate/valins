@@ -7,20 +7,20 @@ from . import mesh
 
 BINARY = "application/octet-stream"
 MAX_BINARY = 2 * 1024 * 1024
-VERSION = 1
+VERSION = 2
 
 
 def _binary_fields(row):
     if not isinstance(row, list) or not row:
         raise ValueError("invalid record")
-    if row[0] == "TRANSFER" and len(row) == 7:
+    if row[0] == "TRANSFER" and len(row) == 8:
+        return (7,)
+    if row[0] == "CREATE" and len(row) == 11:
+        return (3, 4, 9, 10)
+    if row[0] == "REGISTER_NAME" and len(row) == 7:
         return (6,)
-    if row[0] == "CREATE" and len(row) == 10:
-        return (3, 4, 8, 9)
-    if row[0] == "REGISTER_NAME" and len(row) == 6:
-        return (5,)
-    if len(row) == 5:
-        return (1, 4)
+    if len(row) == 6:
+        return (1, 5)
     raise ValueError("invalid operation")
 
 
@@ -78,7 +78,7 @@ def read(response, path):
         if binary
         else (
             mesh.MAX_BATCH_BYTES + 4096
-            if path.startswith(("/ledger/", "/batch/"))
+            if path == "/" or path.startswith(("/ledger/", "/batch/"))
             else 1024 * 1024
         )
     )

@@ -48,7 +48,7 @@ def test_schedule():
 
 
 def test_after_transfers():
-    t = Transfer("test", "b", "a", 99, 1, 1)
+    t = Transfer("test", "b", "a", 99, 1, 1, 1441)
     end = transition(
         replace(cp, policy=Policy(dev, 1441)),
         (Signed(t, sign(secret, t.canonical())),),

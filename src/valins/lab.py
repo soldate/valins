@@ -34,7 +34,7 @@ from .ledger import (
 NAMES = ("n1", "n2", "n3", "n4")
 HANDLES = ("@joao", "@anap", "@bianca", "@leon")
 CLOCK = Timing(1000, 100, 150)
-PAY = Transfer("lab", "n1", "n2", 100, 1, 1)
+PAY = Transfer("lab", "n1", "n2", 100, 1, 1, 2)
 
 
 def initialize(root):
@@ -188,6 +188,9 @@ class Handler(BaseHTTPRequestHandler):
                 status = self.server.snapshot[0]
                 if not status.get("mesh") or not status["height"] or status["warning"]:
                     raise ValueError
+                op = mesh.decode_request(record).transfer
+                if op.source in status.get("in_flight", {}):
+                    raise ValueError("source in voting")
                 with closing(sqlite3.connect(self.server.store)) as db:
                     digest = mesh.admit(
                         db,
@@ -196,7 +199,11 @@ class Handler(BaseHTTPRequestHandler):
                         self.server.registry,
                         status["slot"] + 1,
                     )
-                result = json.dumps(dict(id=digest, height=status["slot"] + 1)).encode()
+                result = json.dumps(
+                    dict(
+                        id=digest, height=status["slot"] + 1, valid_until=op.valid_until
+                    )
+                ).encode()
             else:
                 result = accept_opening(
                     self.server.checkpoint, self.server.pk, self.server.sk, record
@@ -357,8 +364,11 @@ def schedule(
     if handle not in status["nonces"]:
         raise ValueError("Conta de origem inativa.")
     height = status.get("slot", status["height"]) + 2
+    until = height
     nonce = status["nonces"][handle] + 1
     at = int(time.time() * 1000)
+    if account.instance in status.get("in_flight", {}):
+        raise FileExistsError
     if status.get("mesh") and any(
         mesh.decode_request(row).transfer.source == account.instance
         for row in pending_requests(status["node"])
@@ -366,16 +376,18 @@ def schedule(
         raise FileExistsError
     consent = b""
     if authorization is not None:
-        at, signature = authorization
+        at, signature, until = authorization
+        if not height - 1 <= until <= height:
+            raise ValueError("Prazo encerrado. Confira a operação novamente.")
     if register:
         if value is not None:
             raise ValueError("Registro não é transferência.")
-        op = RegisterName(cp.network, account.instance, peer, nonce, at)
+        op = RegisterName(cp.network, account.instance, peer, nonce, at, until)
     elif value is None:
         if peer not in NAMES or status["representatives"][handle] == peer:
             raise ValueError("Escolha outro representante válido.")
         node = initial.accounts[NAMES.index(peer)].identity.node
-        op = ChangeRepresentative(cp.network, account.instance, node, nonce, at)
+        op = ChangeRepresentative(cp.network, account.instance, node, nonce, at, until)
     else:
         amount = cents(value)
         if amount > account.balance:
@@ -403,7 +415,9 @@ def schedule(
             destination = cp.resolve(peer).instance
         if destination == account.instance:
             raise ValueError("Escolha outra conta.")
-        op = Transfer(cp.network, account.instance, destination, amount, nonce, at)
+        op = Transfer(
+            cp.network, account.instance, destination, amount, nonce, at, until
+        )
     if authorization is None:
         if account.instance in NAMES:
             sk = (root / "wallet" / account.instance).read_bytes()
@@ -434,7 +448,7 @@ def schedule(
                     if response.status != 200:
                         raise ValueError("Pedido recusado ou fila cheia.")
                     receipt = json.loads(response.read(1024))
-                    if receipt["id"] != op.digest():
+                    if receipt["id"] != op.digest() or receipt["valid_until"] != until:
                         raise ValueError("Recibo inválido.")
                     return receipt if receipt_requested else receipt["height"]
             except (OSError, HTTPException):
@@ -715,8 +729,14 @@ def live_status(pipe, election, name, last_seen, elapsed, previous):
         mesh=True,
         candidates=len({w.tip for w in election.paths.values()}),
         conflicts=[labels[pk] for pk in election.evidence],
-        included={
-            msg.transfer.digest(): b.height for b in w.blocks for msg in b.messages
+        in_flight={
+            m.transfer.source: dict(
+                id=m.transfer.digest(),
+                height=b.height,
+                valid_until=m.transfer.valid_until,
+            )
+            for b in w.blocks
+            for m in b.messages
         },
     )
 
@@ -1009,7 +1029,7 @@ def run_wallet(root, command, args):
     elif command == "extrato":
         statement(root, args[0], latest_status())
     else:
-        height = schedule(
+        receipt = schedule(
             root,
             args[0],
             args[1],
@@ -1017,9 +1037,10 @@ def run_wallet(root, command, args):
             args[2] if command == "pagar" else None,
             command == "nome",
             latest_status,
+            receipt_requested=True,
         )
         print(
-            f"Pedido assinado. Primeira altura estimada: {height}. Ainda pendente. Confira ./lab status após a consolidação."
+            f"Pedido {receipt['id']} pendente. Última altura válida #{receipt['valid_until']}. Confira o extrato após esse checkpoint antes de repetir."
         )
 
 

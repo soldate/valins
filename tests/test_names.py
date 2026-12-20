@@ -26,7 +26,7 @@ def fixture():
 
 def test_name_competition_and_wire(fixture):
     cp, sa, sb, _ = fixture
-    x = l.RegisterName("lab", "a", "@teste", 1, 50)
+    x = l.RegisterName("lab", "a", "@teste", 1, 50, 20)
     first = signed(x, sa)
     rival = signed(replace(x, source="b"), sb)
     for bad in [
@@ -44,7 +44,7 @@ def test_name_competition_and_wire(fixture):
     view = cp.propose(first)
     assert view.available("a") == 0 and cp.supply == 300
     with pytest.raises(ValueError):
-        cp.propose(first, signed(l.Transfer("lab", "a", "b", 1, 2, 51), sa))
+        cp.propose(first, signed(l.Transfer("lab", "a", "b", 1, 2, 51, 2), sa))
     end = view.consolidate(20)
     assert end.supply == 200 and end.resolve("@teste").balance == 0
     assert end.resolve(cp.accounts[0].identity.address).instance == "a"
@@ -54,7 +54,12 @@ def test_name_competition_and_wire(fixture):
     assert end.resolve("@teste").expires == 20 + 365 * l.DAY
     expired = l.expire(end, 20 + 365 * l.DAY)
     assert (
-        expired.propose(rival).consolidate(21 + 365 * l.DAY).resolve("@teste").instance
+        expired.propose(
+            signed(replace(rival.transfer, valid_until=21 + 365 * l.DAY), sb)
+        )
+        .consolidate(21 + 365 * l.DAY)
+        .resolve("@teste")
+        .instance
         == "b"
     )
 
@@ -62,24 +67,24 @@ def test_name_competition_and_wire(fixture):
 def test_expiration_and_revival(fixture):
     cp, sa, sb, _ = fixture
     assert l.DAY * INTERVAL == 86400000
-    msg = signed(l.Transfer("lab", "a", "b", 100, 1, 1), sa)
+    msg = signed(l.Transfer("lab", "a", "b", 100, 1, 1, 6), sa)
     empty = cp.propose(msg).consolidate(5)
     assert empty.accounts[0].expires == 5 + l.DAY
     assert state_hash(empty) != state_hash(cp.propose(msg).consolidate(6))
     assert l.expire(empty, 4 + l.DAY) == empty
-    topup = signed(l.Transfer("lab", "b", "a", 1, 1, 2), sb)
+    topup = signed(l.Transfer("lab", "b", "a", 1, 1, 2, 5 + l.DAY), sb)
     assert empty.propose(topup).consolidate(5 + l.DAY).accounts[0].expires is None
     with pytest.raises(ValueError):
         l.expire(empty, 5 + l.DAY).propose(topup)
     with pytest.raises(ValueError):
-        empty.propose(signed(l.RegisterName("lab", "a", "@abcd", 2, 2), sa))
+        empty.propose(signed(l.RegisterName("lab", "a", "@abcd", 2, 2, 2), sa))
 
 
 def test_receiver_consent(fixture):
     cp, sa, _, bank = fixture
     pk, sk = crypto.keygen()
     dest = l.Identity("", pk, cp.accounts[0].identity.node)
-    op = l.Transfer("lab", "a", dest, 1, 1, 1)
+    op = l.Transfer("lab", "a", dest, 1, 1, 1, 2)
     node_sig = crypto.sign(bank, op.acceptance())
     for proof in [
         b"",

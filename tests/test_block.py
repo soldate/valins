@@ -17,9 +17,9 @@ cp = Checkpoint(
 root = Window(cp)
 
 
-def pay(amount=20, nonce=1, reverse=False, time=5):
+def pay(amount=20, nonce=1, reverse=False, time=5, until=2):
     source, dest, key = ("b", "a", sb) if reverse else ("a", "b", sa)
-    t = Transfer("local", source, dest, amount, nonce, time)
+    t = Transfer("local", source, dest, amount, nonce, time, until)
     return Signed(t, sign(key, t.canonical()))
 
 
@@ -93,7 +93,7 @@ def test_slide():
     assert nxt.tip == w.tip and nxt.height == 1 and nxt.anchor == first
     assert nxt.checkpoint.supply == 110
     assert nxt.view.available("a") == 70 and nxt.view.incoming("b") == 10
-    assert nxt.append(pay(30, reverse=True)).view.available("b") == 0
+    assert nxt.append(pay(30, reverse=True, until=7)).view.available("b") == 0
     assert nxt.append().blocks[-1].height == 7
 
 
@@ -132,17 +132,21 @@ def test_pack_priority_and_nonce_overflow(monkeypatch):
     from valins import block
 
     assert block.MAX_BLOCK_BYTES == 2097152
-    x, y, z = pay(1), pay(1, reverse=True, time=0), pay(1, nonce=2, time=6)
+    x, y, z = (
+        pay(1, until=12),
+        pay(1, reverse=True, time=0, until=12),
+        pay(1, nonce=2, time=6, until=12),
+    )
     start = Window(cp, 10, root.tip)
     size = start.append(x).blocks[0].checked_size()
     monkeypatch.setattr(block, "MAX_BLOCK_BYTES", size)
     first, rest = start.pack([z, y, x])
     assert first.blocks[0].messages == (x,)
     assert rest == (y, z)
-    assert first.projected.resolve("@aaaa").last_activity == 11
-    assert first.projected.resolve("@bbbb").last_activity == 0
+    assert first.projected.resolve("@aaaa").priority(11) == 0
+    assert first.projected.resolve("@bbbb").priority(11) == 110
     assert first.branch(0).projected == cp
-    # A has 99 x 1, B has 11 x 12 after waiting.
+    # A has 99 x 1, B has 110 + 11 after waiting.
     second, rest = first.pack([z, y])
     assert second.blocks[-1].messages == (y,)
     assert rest == (z,)

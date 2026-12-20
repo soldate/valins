@@ -59,7 +59,7 @@ O depósito abre a conta sem nome. O registro opcional queima 1 valim e deixa 9 
 
 ## Teste um pagamento no terminal
 
-A versão 0.14.0 roda quatro nós locais com Docker Compose. Os nós [se conectam diretamente por WSS](docs/PEERS.md), trocam avisos e baixam lotes binários por HTTPS. Cada nó verifica as assinaturas dos demais. Use apenas os saldos fictícios do laboratório.
+A versão 0.15.0 roda quatro nós locais com Docker Compose. Os nós [se conectam diretamente por WSS](docs/PEERS.md), trocam avisos e baixam lotes binários por HTTPS. Cada nó verifica as assinaturas dos demais. Use apenas os saldos fictícios do laboratório.
 
 ```sh
 ./lab up
@@ -70,7 +70,7 @@ A versão 0.14.0 roda quatro nós locais com Docker Compose. Os nós [se conecta
 ./lab status
 ```
 
-O envio assina o pedido. Aguarde a confirmação antes de enviar outro pela mesma conta. A altura indicada é uma estimativa. Os saldos aparecem em centavos. Ao zerar, a conta permanece por cerca de um dia sem nome ou um ano com nome. Para trocar de representante use `./lab trocar @joao n2`. Encerre com `./lab down` para preservar o histórico.
+O envio assina o pedido. Aguarde a confirmação antes de enviar outro pela mesma conta. Cada pedido vale para as próximas duas alturas, cerca de 30 segundos em condições normais. Se não entrar, aguarde o [checkpoint da última altura válida](docs/LAB.md#quando-posso-repetir-uma-operação) e confira o extrato antes de repetir. Os saldos aparecem em centavos. Ao zerar, a conta permanece por cerca de um dia sem nome ou um ano com nome. Para trocar de representante use `./lab trocar @joao n2`. Encerre com `./lab down` para preservar o histórico.
 
 Veja o [manual do laboratório](docs/LAB.md), a [proposta completa](README-SISTEMA.md), a [especificação](docs/SPECIFICATION.md) e o [guia do operador](docs/OPERADOR.md).
 

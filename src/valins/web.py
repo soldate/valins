@@ -98,8 +98,12 @@ def snapshot(root, status):
                 cp.propose(msg)
             except ValueError:
                 continue
-            height = status["included"].get(msg.transfer.digest(), status["slot"] + 1)
-            queued.append(event_view(height, cp, msg.transfer))
+            if msg.transfer.source not in status["in_flight"]:
+                event = event_view(status["slot"] + 1, cp, msg.transfer)
+                event.update(valid_until=msg.transfer.valid_until, included=False)
+                queued.append(event)
+        for source, entry in status["in_flight"].items():
+            queued.append(dict(source=source, included=True, **entry))
         queued.sort(key=lambda e: e["height"])
         pending = sorted({e["height"] for e in queued})
     else:
@@ -119,6 +123,7 @@ def snapshot(root, status):
         block=status.get("block"),
         last_block=status.get("last_block"),
         accounts=accounts,
+        slot=status.get("slot", status["height"]),
         nodes={
             a.instance: a.identity.node.hex()
             for a in lab.genesis(root).checkpoint.accounts
@@ -159,7 +164,7 @@ def submit(root, data, *, terminal=False):
     }
     signed = "signature" in data
     if signed:
-        required.update(("at", "signature"))
+        required.update(("at", "signature", "until"))
     if set(data) != required or not all(type(x) == str for x in data.values()):
         raise ValueError("Pedido inválido.")
     if not status["ledger"] or data["ledger"] != status["ledger"]:
@@ -178,7 +183,14 @@ def submit(root, data, *, terminal=False):
         description = f"Mudar representante para {target}"
         amount = 0
     elif register:
-        RegisterName(cp.network, payer.instance, target, payer.nonce + 1, 0).canonical()
+        RegisterName(
+            cp.network,
+            payer.instance,
+            target,
+            payer.nonce + 1,
+            0,
+            status.get("slot", status["height"]) + 2,
+        ).canonical()
         if payer.identity.name or any(a.identity.name == target for a in cp.accounts):
             raise ValueError("Nome em uso ou conta já nomeada.")
         amount = RegisterName.amount
@@ -212,7 +224,9 @@ def submit(root, data, *, terminal=False):
         data.get("value"),
         register=register,
         authorization=(
-            (int(data["at"]), bytes.fromhex(data["signature"])) if signed else None
+            (int(data["at"]), bytes.fromhex(data["signature"]), int(data["until"]))
+            if signed
+            else None
         ),
         refresh=lab.latest_status,
         receipt_requested=True,

@@ -2,7 +2,7 @@
 
 Queremos preservar a experiência de pagar com dinheiro estatal pelo Pix e mudar duas coisas na moeda que usamos para pagar. A primeira é **quem se beneficia da criação de dinheiro novo**. A segunda é quanto poder se concentra nas mãos de quem opera o sistema.
 
-Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.14 e os testes da primeira entrega. O [laboratório local](docs/LAB.md) permite criar carteiras e abrir contas pelo terminal, consultar o extrato e preparar pagamentos pelo navegador. O nó público é uma etapa futura.
+Este documento apresenta a proposta. O [documento técnico](docs/SPECIFICATION.md) descreve a especificação experimental v0.15 e os testes da primeira entrega. O [laboratório local](docs/LAB.md) permite criar carteiras e abrir contas pelo terminal, consultar o extrato e preparar pagamentos pelo navegador. O nó público é uma etapa futura.
 
 ## Como nascem os primeiros valins?
 

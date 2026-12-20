@@ -4,7 +4,14 @@ import json
 from hashlib import sha384
 import re
 
-from .ledger import ChangeRepresentative, Identity, RegisterName, Signed, Transfer
+from .ledger import (
+    ChangeRepresentative,
+    Identity,
+    RegisterName,
+    Signed,
+    Transfer,
+    check_window,
+)
 
 MAX_PENDING = 1024
 PAGE_SIZE = 32
@@ -13,11 +20,11 @@ MAX_RECORD = 30000
 
 
 def opening(record):
-    tag, source, name, owner, node, amount, nonce, at, sig = record
+    tag, source, name, owner, node, amount, nonce, at, until, sig = record
     if tag != "CREATE":
         raise ValueError("Pedido inválido.")
     dest = Identity(name, bytes.fromhex(owner), bytes.fromhex(node))
-    return Transfer("lab", source, dest, amount, nonce, at), bytes.fromhex(sig)
+    return Transfer("lab", source, dest, amount, nonce, at, until), bytes.fromhex(sig)
 
 
 def encode_request(msg):
@@ -29,6 +36,7 @@ def encode_request(msg):
             op.name,
             op.nonce,
             op.timestamp_ms,
+            op.valid_until,
             msg.signature.hex(),
         ]
     if isinstance(op, ChangeRepresentative):
@@ -37,10 +45,11 @@ def encode_request(msg):
             op.node.hex(),
             op.nonce,
             op.timestamp_ms,
+            op.valid_until,
             msg.signature.hex(),
         ]
     d = op.destination
-    tail = [op.amount, op.nonce, op.timestamp_ms, msg.signature.hex()]
+    tail = [op.amount, op.nonce, op.timestamp_ms, op.valid_until, msg.signature.hex()]
     if isinstance(d, Identity):
         return [
             "CREATE",
@@ -65,14 +74,14 @@ def decode_request(record):
         op, sig = opening(record[:-1])
         return Signed(op, sig, bytes.fromhex(record[-1]))
     if record[0] == "REGISTER_NAME":
-        _, source, name, nonce, at, sig = record
-        op = RegisterName("lab", source, name, nonce, at)
+        _, source, name, nonce, at, until, sig = record
+        op = RegisterName("lab", source, name, nonce, at, until)
     elif record[0] == "TRANSFER":
-        _, source, destination, amount, nonce, at, sig = record
-        op = Transfer("lab", source, destination, amount, nonce, at)
+        _, source, destination, amount, nonce, at, until, sig = record
+        op = Transfer("lab", source, destination, amount, nonce, at, until)
     else:
-        source, node, nonce, at, sig = record
-        op = ChangeRepresentative("lab", source, bytes.fromhex(node), nonce, at)
+        source, node, nonce, at, until, sig = record
+        op = ChangeRepresentative("lab", source, bytes.fromhex(node), nonce, at, until)
     return Signed(op, bytes.fromhex(sig))
 
 
@@ -127,12 +136,13 @@ def inventory(db):
 
 
 def rank(account, height, key):
-    return (-account.balance * (height - account.last_activity), key)
+    return (-account.priority(height), key)
 
 
-def admit(db, cp, record, registry, height=1):
+def admit(db, cp, record, registry, height):
     msg = decode_request(record)
     op = msg.transfer
+    check_window(op, height)
     key = op.digest()
     raw = json.dumps(record)
     if db.execute("SELECT 1 FROM pool WHERE id=? AND raw=?", (key, raw)).fetchone():
@@ -180,9 +190,12 @@ def admit(db, cp, record, registry, height=1):
     return key
 
 
-def prune(db, cp):
+def prune(db, cp, next_height):
     for key, raw in db.execute("SELECT id,raw FROM pool").fetchall():
         try:
-            cp.propose(decode_request(json.loads(raw)))
+            msg = decode_request(json.loads(raw))
+            if msg.transfer.valid_until < next_height:
+                raise ValueError("expired")
+            cp.propose(msg)
         except ValueError:
             db.execute("DELETE FROM pool WHERE id=?", (key,))

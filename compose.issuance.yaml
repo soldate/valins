@@ -1,4 +1,4 @@
-name: valins-emissao-v4
+name: valins-emissao-v5
 x-price: &price
   VALINS_MONETARY: "1"
   VALINS_QUOTE_URL: ${VALINS_QUOTE_URL:-https://valins.com.br/cotacao}

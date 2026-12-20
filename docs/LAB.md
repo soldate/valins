@@ -1,6 +1,6 @@
-# Laboratório local v0.14.0
+# Laboratório local v0.15.0
 
-**Compatibilidade.** A v0.14.0 usa novos volumes v7. As regras antigas de abertura e remoção são incompatíveis com a nova rede. Os volumes v6 ficam preservados, sem migração automática. Se a porta 8787 estiver ocupada pela v6, pare o painel anterior com `docker compose -p valins-lab-v6 -f compose.lab.yaml --profile web stop`. Na primeira inicialização, o serviço de preparação gera os certificados TLS locais. Preserve os volumes de cada nó e da gênese. O experimento de emissão continua separado no projeto v4.
+**Compatibilidade.** A v0.15.0 usa novos volumes v8. O prazo assinado e a nova prioridade mudam o protocolo. Os volumes v7 ficam preservados, sem migração automática. Se a porta 8787 estiver ocupada pela v7, pare o painel anterior com `docker compose -p valins-lab-v7 -f compose.lab.yaml --profile web stop`. Na primeira inicialização, o serviço de preparação gera os certificados TLS locais. Preserve os volumes de cada nó e da gênese. O experimento de emissão continua separado no projeto v5.
 
 Na raiz do projeto, com Docker e Compose instalados, execute os comandos abaixo. O primeiro constrói a imagem, cria os volumes e aguarda a resposta HTTP dos quatro processos.
 
@@ -38,6 +38,18 @@ Execute `./lab web` na raiz do projeto. O comando inicia os quatro nós e a inte
 5. Aguarde o bloco e confira a entrada no extrato. Contas diferentes podem ter pagamentos pendentes ao mesmo tempo. A carteira acompanha cada pedido pelo identificador da operação assinada. Se a rede ficar sem quórum, a tela informa quanto apoio falta e bloqueia novos pagamentos. Se perder a conexão, confira o extrato antes de repetir o pedido.
 
 Use `./lab down` para parar a interface e os nós. As carteiras individuais, os saldos e o histórico ficam nos volumes locais. O navegador usa o arquivo baixado, sem guardar a chave privada nos volumes do servidor.
+
+### Quando posso repetir uma operação?
+
+Pagamentos, troca de representante e registro de nome compartilham uma vaga por conta por bloco e uma pendência por conta na fila local. A carteira informa o prazo de inclusão. Se a altura aberta for 40, os únicos blocos elegíveis são 41 e 42. Com a cadência normal, o segundo abre em até 30 segundos.
+
+- **Aguardando inclusão** significa que o pedido ainda pode entrar em um bloco.
+- **Em votação** indica que o candidato observado inclui o pedido. A inclusão ainda pode mudar.
+- **Aguardando o checkpoint** aparece quando as oportunidades passaram e ainda falta a decisão final.
+- **Confirmada** indica que a operação entrou no histórico consolidado.
+- **Expirada** indica que o checkpoint chegou à última altura elegível sem a operação. Confira o extrato antes de repetir.
+
+O navegador guarda o recibo por conta quando o armazenamento local está disponível. O terminal mostra a última altura válida. A troca de navegador ou de nó pode perder a visão da fila. Uma rede parada não avança o prazo. Os 30 segundos estimam o tempo de inclusão e não garantem a confirmação.
 
 ### Caminho dos blocos
 

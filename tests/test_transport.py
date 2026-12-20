@@ -11,9 +11,9 @@ def test_binary_round_trip():
     sig = "ab" * 3309
     key = "12" * 1952
     rows = [
-        ["TRANSFER", "n1", "n2", 1, 1, 100, sig],
-        ["CREATE", "n2", "@test", key, key, 2, 1, 101, sig, sig],
-        ["n4", key, 1, 102, sig],
+        ["TRANSFER", "n1", "n2", 1, 1, 100, 2, sig],
+        ["CREATE", "n2", "@test", key, key, 2, 1, 101, 2, sig, sig],
+        ["n4", key, 1, 102, 2, sig],
     ]
     old = mesh.batch_raw(rows)
     mime, raw = transport.response("/batch/key", rows)
@@ -39,8 +39,8 @@ def test_binary_round_trip():
     [
         b"",
         b"\xc1",
-        msgpack.packb([2, []]),
-        msgpack.packb([1, [["bad"]]]),
+        msgpack.packb([1, []]),
+        msgpack.packb([2, [["bad"]]]),
         b"0" * (transport.MAX_BINARY + 1),
     ],
 )

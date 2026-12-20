@@ -11,7 +11,7 @@ b, other = keygen()
 ana = Identity("@anap", owner, node)
 bruno = Identity("@bruno", b, node)
 cp = Checkpoint("local", (Account("a", ana, 100), Account("b", bruno, 10)))
-t = Transfer("local", "a", "b", 20, 1, 100)
+t = Transfer("local", "a", "b", 20, 1, 100, 2)
 
 
 def signed(tx=t, key=secret):
@@ -19,10 +19,12 @@ def signed(tx=t, key=secret):
 
 
 def test_vector():
-    expected = b'["VALINS","1","TRANSFER","local","a",["CREDIT","b"],"20","1","100"]'
-    digest = "291e5a41128eabdec554fe30cfa408d1775250b118e48730d66304939e4f90b440c30445907d054b10725db6d3985152"
+    expected = (
+        b'["VALINS","1","TRANSFER","local","a",["CREDIT","b"],"20","1","100","2"]'
+    )
+    digest = "cbfe6f0ffbd99c91897c3039a61607dd5b99c1a9732530a4862a0089cd881cfdfd37812abb35e2c993b6e35ce5fb81bf"
     assert t.canonical() == expected and t.digest() == digest
-    code = "from valins.ledger import Transfer;t=Transfer('local','a','b',20,1,100);print(t.canonical().decode(),t.digest())"
+    code = "from valins.ledger import Transfer;t=Transfer('local','a','b',20,1,100,2);print(t.canonical().decode(),t.digest())"
     assert (
         subprocess.check_output([sys.executable, "-c", code]).strip()
         == expected + b" " + digest.encode()
@@ -75,7 +77,7 @@ def test_reservations():
     for msg in [
         first,
         signed(replace(t, nonce=2, amount=81)),
-        signed(Transfer("local", "b", "a", 11, 1, 101), other),
+        signed(Transfer("local", "b", "a", 11, 1, 101, 2), other),
     ]:
         with pytest.raises(ValueError):
             cp.propose(first, msg)
@@ -91,12 +93,12 @@ def test_reservations():
 def test_reuse():
     stale = signed()
     drained = cp.propose(
-        signed(Transfer("local", "b", "a", 10, 1, 101), other)
+        signed(Transfer("local", "b", "a", 10, 1, 101, 2), other)
     ).consolidate()
     from valins.ledger import DAY, expire
 
-    assert drained.resolve("@bruno").expires == DAY * 365
-    drained = expire(drained, DAY * 365)
+    assert drained.resolve("@bruno").expires == 1 + DAY * 365
+    drained = expire(drained, 1 + DAY * 365)
     assert len(drained.accounts) == 1
     create = replace(t, destination=bruno)
     with pytest.raises(ValueError):
@@ -118,7 +120,7 @@ def test_reuse():
     with pytest.raises(ValueError):
         new.propose(stale)
     with pytest.raises(ValueError):
-        new.propose(signed(Transfer("local", "b", "a", 1, 1, 102), other))
+        new.propose(signed(Transfer("local", "b", "a", 1, 1, 102, 2), other))
 
 
 def test_overflow():

@@ -73,7 +73,8 @@ function authorize(data,account,amount,state) {
       const dest = destination(data.target,state);
       return ['TRANSFER',account.instance,dest.create || ['CREDIT',dest.instance],amount];
     })();
-  const payload = canonical([...op,String(BigInt(account.nonce)+1n),at]);
-  return {...data,at,signature:hex(dsa.sign(payload,keys.secretKey))};
+  const until=String(state.slot+2);
+  const payload = canonical([...op,String(BigInt(account.nonce)+1n),at,until]);
+  return {...data,at,until,signature:hex(dsa.sign(payload,keys.secretKey))};
 }
 window.personal = {open,lock,receive,destination,authorize,owns};

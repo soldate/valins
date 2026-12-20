@@ -76,7 +76,7 @@ def main():
         ),
     )
     print("Demonstração local descartável | Ana 100,00 | Bruno 50,00")
-    t = Transfer("demo", "a", "b", 2000, 1, 1700000000000)
+    t = Transfer("demo", "a", "b", 2000, 1, 1700000000000, 2)
     window = Window(cp).append(Signed(t, sign(secret, t.canonical())))
     view = window.view
     print(

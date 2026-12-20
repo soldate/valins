@@ -28,7 +28,7 @@ def test_full_signed_block_and_overflow():
             pipe.close(pipe.open(), INTERVAL)
         for i, a in enumerate(accounts[1:], 1):
             op = lab.Transfer(
-                "lab", a.instance, accounts[0].instance, 1, 1, 1800000000000 + i
+                "lab", a.instance, accounts[0].instance, 1, 1, 1800000000000 + i, 3
             )
             signed = lab.Signed(op, lab.sign(keys[i][1], op.canonical()))
             mesh.admit(local.db, cp, mesh.encode_request(signed), local.registry, 2)

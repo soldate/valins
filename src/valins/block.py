@@ -26,7 +26,7 @@ def state_hash(cp: Checkpoint):
             a.identity.node.hex(),
             str(a.balance),
             str(a.nonce),
-            str(a.last_activity),
+            str(a.weighted_height),
             *([str(a.zero_since)] if a.zero_since is not None else []),
         ]
         for a in sorted(cp.accounts, key=lambda a: a.instance)
@@ -77,13 +77,22 @@ def transition(cp, messages, height, issue):
             residual = 0
         accounts.append(
             replace(
-                a, balance=a.balance + bonus, zero_since=None if bonus else a.zero_since
+                a,
+                balance=a.balance + bonus,
+                weighted_height=(
+                    (a.balance + bonus) * height - a.priority(height)
+                    if bonus
+                    else a.weighted_height
+                ),
+                zero_since=None if bonus else a.zero_since,
             )
         )
     if residual:
         instance = _hash("RESIDUE", state_hash(result), str(height))
         accounts.append(
-            Account(instance, policy.developer, residual, last_activity=height)
+            Account(
+                instance, policy.developer, residual, weighted_height=height * residual
+            )
         )
     return replace(
         result,
@@ -200,9 +209,7 @@ class Window:
             account = accounts[op.source]
             offset = op.nonce - account.nonce - 1
             # Only the first operation can spend accumulated priority.
-            score = (
-                account.balance * (height - account.last_activity) if offset == 0 else 0
-            )
+            score = account.priority(height) if offset == 0 else 0
             return -score, offset, op.digest()
 
         selected, deferred = [], []
@@ -214,6 +221,7 @@ class Window:
                 blocked.add(source)
                 deferred.append(msg)
             else:
+                blocked.add(source)
                 selected.append(msg)
                 space -= size
         return self.append(*selected, issue=issue), tuple(deferred)

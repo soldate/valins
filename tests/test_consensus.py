@@ -10,7 +10,7 @@ a, sa = keygen()
 b, sb = keygen()
 owner, secret = keygen()
 second_owner, third = keygen()[0], keygen()[0]
-t = Transfer("test", "x", "y", 1, 1, 0)
+t = Transfer("test", "x", "y", 1, 1, 0, 2)
 payment = Signed(t, sign(secret, t.canonical()))
 
 
@@ -197,7 +197,7 @@ def test_double_signer_can_still_create_two_majorities(j):
         ),
     )
     w = Window(cp).append()
-    t2 = Transfer("test", "a", "b", 1, 1, 1)
+    t2 = Transfer("test", "a", "b", 1, 1, 1, 2)
     alt = Window(cp).append(Signed(t2, sign(secret, t2.canonical())))
     left, right = Round(w), Round(alt)
     left.register(alt.blocks[0])

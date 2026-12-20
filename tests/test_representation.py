@@ -20,7 +20,7 @@ new, new_secret = keygen()
 joao = Account("id", Identity("@joao", owner, old), 500)
 ana = Account("other", Identity("@anap", keygen()[0], new), 200)
 cp = Checkpoint("test", (joao, ana))
-change = ChangeRepresentative("test", "id", new, 1, 100)
+change = ChangeRepresentative("test", "id", new, 1, 100, 2)
 
 
 def signed(op, key=secret):
@@ -92,22 +92,19 @@ def test_change_and_payment():
         pending = pending.append()
     end = pending.advance_local(pending.blocks[0].digest())
     assert end.checkpoint.resolve("@joao") == replace(
-        joao, identity=replace(joao.identity, node=new), nonce=1, last_activity=1
+        joao, identity=replace(joao.identity, node=new), nonce=1, weighted_height=500
     )
     assert Round(end).weights == {new: 700}
     with pytest.raises(ValueError):
         end.append(msg)
-    pay = Transfer("test", "id", "other", 100, 2, 101)
+    pay = Transfer("test", "id", "other", 100, 2, 101, 7)
     with pytest.raises(ValueError):
         end.append(signed(pay, new_secret))
     assert end.append(signed(pay)).projected.resolve("@joao").balance == 400
-    together = Window(cp).append(signed(pay), msg).projected
+    with pytest.raises(ValueError, match="one outgoing"):
+        Window(cp).append(signed(replace(pay, valid_until=2)), msg)
     later = end.append(signed(pay)).projected
-    assert later.resolve("@joao").last_activity == 7
-    assert together.resolve("@joao").last_activity == 1
-    assert together.accounts == tuple(
-        replace(a, last_activity=1) if a.instance == "id" else a for a in later.accounts
-    )
+    assert later.resolve("@joao").priority(7) == 0
     with pytest.raises(ValueError):
         cp.propose(msg, signed(replace(pay, nonce=1)))
 

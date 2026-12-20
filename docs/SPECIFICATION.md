@@ -1,4 +1,4 @@
-# Valins v0.14 — especificação experimental
+# Valins v0.15 — especificação experimental
 
 O registro consolidado dos saldos é o **checkpoint**. O laboratório padrão mantém até quatro blocos provisórios. Os parâmetros abaixo descrevem a proposta para a rede. O [laboratório](LAB.md) usa saldos fictícios e intervalos reduzidos.
 
@@ -6,7 +6,7 @@ O registro consolidado dos saldos é o **checkpoint**. O laboratório padrão ma
 
 - A mesma entrada canônica produz os mesmos bytes e hash em processos distintos. Verifique o resultado com vetores de teste fixos. Assinaturas válidas podem variar entre execuções.
 - Rejeitar adulteração de destinatário, valor, rede ou nonce, chave errada, repetição, valor zero ou negativo, excesso de precisão, estouro e saldo insuficiente. Falhas preservam o estado anterior.
-- Conservar a oferta total em cada transição. Uma saída reservada não pode ser gasta novamente. Uma entrada provisória não aumenta o saldo disponível.
+- Conservar a oferta total salvo queimas e emissões válidas. Uma saída reservada não pode ser gasta novamente. Uma entrada provisória não aumenta o saldo disponível.
 - Cobrir criação por transferência, consolidação, limpeza de conta vazia, reutilização de nome e rejeição de mensagens destinadas à instância antiga.
 - Reverter uma proposta descartada e recalcular reservas sem duplicar débitos. A chave do node, sozinha, jamais autoriza gastos do cliente.
 
@@ -21,15 +21,18 @@ O registro consolidado dos saldos é o **checkpoint**. O laboratório padrão ma
 | Proposta no laboratório | Cada nó propõe uma ponta com sua fila local e verifica os caminhos recebidos |
 | Maturação e limite | Quatro turnos e até quatro alturas provisórias |
 | [Tamanho lógico máximo do bloco](PROTOCOL.md) | 2 MiB, incluindo assinaturas das operações |
+| Operações de saída | Uma por conta por bloco, uma pendente na fila de cada nó |
+| Inclusão | Duas alturas consecutivas, com limite assinado |
+| Prioridade | Saldo × idade média ponderada, até 30 dias |
 | Assinaturas | ML-DSA-65, referência FIPS 204 |
 | Hash | SHA-384 |
 | Transporte público | Domínio registrado, HTTPS com TLS 1.3 e WSS quando aplicável |
 
-Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias, recompensas, travas financeiras, queima, penalidades, emissão automática ou árbitro. Nenhum domínio tem poder especial. O [modo monetário opcional](EMISSAO.md) ainda testa a regra anterior de resíduos. A proposta prevê até 1% sem criar as frações descartadas.
+Os tempos são hipóteses para medir. Não há mineração, taxas obrigatórias, recompensas, travas financeiras, penalidades, emissão automática ou árbitro. Nenhum domínio tem poder especial. O [modo monetário opcional](EMISSAO.md) ainda testa a regra anterior de resíduos. A proposta prevê até 1% sem criar as frações descartadas.
 
 ### Estimativa para o experimento com turnos sobrepostos
 
-No [teste local de capacidade](../tests/test_capacity.py), 600 contas com saldos diferentes assinaram um pagamento cada, usando a mesma chave de teste. Os 584 pedidos com maior prioridade ocuparam 2.093.880 bytes lógicos. Os 16 seguintes entraram no próximo bloco. O lote de 584 pagamentos ocupou 4.000.401 bytes em JSON e 2.060.941 bytes no transporte binário, uma redução de 48,5%. Cada nó baixa apenas lotes ausentes.
+No [teste local de capacidade](../tests/test_capacity.py), 600 contas com saldos diferentes assinaram um pagamento cada, usando chaves distintas. Os 584 pedidos com maior prioridade ocuparam 2.096.216 bytes lógicos. Os 16 seguintes entraram no próximo bloco. O lote de 584 pagamentos ocupou 4.001.569 bytes em JSON e 2.061.525 bytes no transporte binário, uma redução de 48,5%. Cada nó baixa apenas lotes ausentes.
 
 A 10 Mb/s úteis por conexão, enviar o corpo binário desse lote levaria cerca de 1,65 segundo por enlace. O JSON levaria 3,20 segundos. São estimativas de transmissão. A latência, a validação, o repasse, a concorrência e os cabeçalhos aumentam o tempo total. Quatro lotes semelhantes por minuto corresponderiam a 2.336 pagamentos. A vazão sustentada em rede ainda precisa ser medida.
 

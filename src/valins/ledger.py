@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from .crypto import algorithm, check_public, verify
 
 DAY = 5760
+MAX_AGE = 30 * DAY
 NAME_PRICE = 100
 
 MAX = 2**63 - 1
@@ -71,7 +72,7 @@ class Account:
     identity: Identity
     balance: int
     nonce: int = 0
-    last_activity: int = 0
+    weighted_height: int = 0
     zero_since: int | None = None
 
     def __post_init__(self):
@@ -82,7 +83,17 @@ class Account:
         elif self.zero_since is not None:
             raise ValueError("funded account cannot expire")
         number(self.nonce)
-        number(self.last_activity)
+        if (
+            type(self.weighted_height) is not int
+            or not 0 <= self.weighted_height <= MAX * self.balance
+        ):
+            raise ValueError("invalid weighted height")
+
+    def priority(self, height):
+        # Sum of centavo-heights, without rounding the mean after each deposit.
+        return min(
+            self.balance * MAX_AGE, max(0, self.balance * height - self.weighted_height)
+        )
 
     @property
     def expires(self):
@@ -98,6 +109,7 @@ class Transfer:
     amount: int
     nonce: int
     timestamp_ms: int
+    valid_until: int
 
     def canonical(self) -> bytes:
         d = self.destination
@@ -116,6 +128,7 @@ class Transfer:
             str(number(self.amount, 1)),
             str(number(self.nonce, 1)),
             str(number(self.timestamp_ms)),
+            str(number(self.valid_until, 2)),
         ]
         return json.dumps(values, separators=(",", ":")).encode("ascii")
 
@@ -133,6 +146,7 @@ class ChangeRepresentative:
     node: bytes
     nonce: int
     timestamp_ms: int
+    valid_until: int
 
     def canonical(self):
         check_public(self.node)
@@ -146,6 +160,7 @@ class ChangeRepresentative:
                 self.node.hex(),
                 str(number(self.nonce, 1)),
                 str(number(self.timestamp_ms)),
+                str(number(self.valid_until, 2)),
             ],
             separators=(",", ":"),
         ).encode("ascii")
@@ -161,6 +176,7 @@ class RegisterName:
     name: str
     nonce: int
     timestamp_ms: int
+    valid_until: int
     amount = NAME_PRICE
 
     def canonical(self):
@@ -181,6 +197,7 @@ class RegisterName:
                 str(NAME_PRICE),
                 str(number(self.nonce, 1)),
                 str(number(self.timestamp_ms)),
+                str(number(self.valid_until, 2)),
             ],
             separators=(",", ":"),
         ).encode("ascii")
@@ -268,10 +285,20 @@ class View:
             and destination_id(m.transfer) == instance
         )
 
-    def consolidate(self, height=None):
+    def consolidate(self, height=1):
+        number(height, 1)
+        if len({m.transfer.source for m in self.messages}) != len(self.messages):
+            raise ValueError("one outgoing operation per account per block")
+        for msg in self.messages:
+            check_window(msg.transfer, height)
         # Never trust an externally constructed view.
         checked = validate(self.checkpoint, self.messages)
         return _apply(checked, height)
+
+
+def check_window(op, height):
+    if not height <= number(op.valid_until, 2) <= height + 1:
+        raise ValueError("Operação fora das duas alturas permitidas.")
 
 
 def destination_id(t: Transfer):
@@ -333,14 +360,14 @@ def validate(cp: Checkpoint, messages: tuple[Signed, ...]) -> View:
             verify(d.node, t.acceptance(), m.acceptance[n:])
             owners.add(d.owner)
             created.add(t.digest())
-        elif d not in original or m.acceptance != b"":
+        elif d == t.source or d not in original or m.acceptance != b"":
             raise ValueError("invalid credit")
     return View(cp, tuple(messages))
 
 
 def _apply(view: View, height):
     cp = view.checkpoint
-    activity = {a.instance: a.last_activity for a in cp.accounts}
+    scores = {a.instance: a.priority(height) for a in cp.accounts}
     identities = {a.instance: a.identity for a in cp.accounts}
     nonces = {a.instance: a.nonce for a in cp.accounts}
     balances = {a.instance: a.balance for a in cp.accounts}
@@ -349,8 +376,7 @@ def _apply(view: View, height):
     for m in view.messages:
         t = m.transfer
         nonces[t.source] = t.nonce
-        if height is not None:
-            activity[t.source] = height
+        scores[t.source] = 0
         if isinstance(t, ChangeRepresentative):
             identities[t.source] = replace(identities[t.source], node=t.node)
             continue
@@ -364,8 +390,14 @@ def _apply(view: View, height):
             identities[dest] = t.destination
             nonces[dest] = 0
             balances[dest] = 0
-            activity[dest] = height or 0
+            scores[dest] = 0
         balances[dest] = number(balances[dest] + t.amount)
+    # Preserve the stored origin on unchanged balances, including empty blocks.
+    unchanged = {
+        a.instance: a.weighted_height
+        for a in cp.accounts
+        if a.balance == balances[a.instance] and a.nonce == nonces[a.instance]
+    }
     result = Checkpoint(
         cp.network,
         tuple(
@@ -374,12 +406,8 @@ def _apply(view: View, height):
                 identities[i],
                 balances[i],
                 nonces[i],
-                activity[i],
-                (
-                    None
-                    if balances[i]
-                    else (zero[i] if zero[i] is not None else height or 0)
-                ),
+                unchanged.get(i, balances[i] * height - scores[i]),
+                (None if balances[i] else (zero[i] if zero[i] is not None else height)),
             )
             for i in sorted(balances)
         ),
@@ -387,7 +415,7 @@ def _apply(view: View, height):
     )
     if result.supply + burned != cp.supply:
         raise ValueError("supply mismatch")
-    return expire(result, height) if height is not None else result
+    return expire(result, height)
 
 
 def expire(cp, height):

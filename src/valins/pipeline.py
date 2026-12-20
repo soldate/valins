@@ -176,6 +176,8 @@ class Pipeline:
             eligible = []
             for msg in map(decode_request, pending(self.db)):
                 op = msg.transfer
+                if not slot <= op.valid_until <= slot + 1:
+                    continue
                 account = accounts.get(op.source)
                 if not account or op.nonce != account.nonce + 1:
                     continue
@@ -328,7 +330,7 @@ class Pipeline:
                             "INSERT INTO confirmed VALUES (?,?)",
                             (updated.height, json.dumps(record)),
                         )
-                    prune(self.db, updated.checkpoint)
+                prune(self.db, updated.checkpoint, election.slot + 1)
         self.window = updated
         self.recent = {
             block.digest(): [self.registry[k] for k in election.supporters(i)]

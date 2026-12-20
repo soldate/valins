@@ -76,7 +76,7 @@ def test_payment_enters_only_at_fourth_turn(network, tmp_path):
             assert lab.schedule(tmp_path, "@joao", "@anap", status, "2") == 7
         if slot == 6:
             record = mesh.encode_request(lab.decode(tmp_path / "requests" / "7"))
-            mesh.admit(pipe.db, pipe.window.checkpoint, record, pipe.registry)
+            mesh.admit(pipe.db, pipe.window.checkpoint, record, pipe.registry, 7)
         if slot >= 7:
             assert status["balances"]["@joao"] == 9900
             assert (
@@ -91,8 +91,8 @@ def test_payment_enters_only_at_fourth_turn(network, tmp_path):
     assert lab.ledger_at(tmp_path, 7) == pipe.window.checkpoint
 
 
-def payment(root, source, destination, amount, nonce):
-    op = lab.Transfer("lab", source, destination, amount, nonce, 123)
+def payment(root, source, destination, amount, nonce, until=3):
+    op = lab.Transfer("lab", source, destination, amount, nonce, 123, until)
     signature = lab.sign((root / "wallet" / source).read_bytes(), op.canonical())
     return mesh.encode_request(lab.Signed(op, signature))
 
@@ -101,8 +101,8 @@ def test_independent_queues_converge_and_recover(tmp_path):
     for folder in (*lab.NAMES, "genesis"):
         (tmp_path / folder).mkdir()
     lab.initialize(tmp_path)
-    first = payment(tmp_path, "n1", "n3", 200, 2)
-    second = payment(tmp_path, "n2", "n4", 150, 1)
+    first = payment(tmp_path, "n1", "n3", 200, 2, 6)
+    second = payment(tmp_path, "n2", "n4", 150, 1, 6)
     initial = lab.genesis(tmp_path)
     journals = [Journal(tmp_path / n / "test.sqlite") for n in lab.NAMES]
     pipes = [Pipeline(initial, j.db) for j in journals]
@@ -110,7 +110,7 @@ def test_independent_queues_converge_and_recover(tmp_path):
         for slot in range(1, 11):
             if slot == 5:
                 for p, request in zip(pipes, [first, second]):
-                    mesh.admit(p.db, p.window.checkpoint, request, p.registry)
+                    mesh.admit(p.db, p.window.checkpoint, request, p.registry, 5)
                 assert not mesh.pending(pipes[2].db)
             elections = [p.open() for p in pipes]
             for n, p, e, j in zip(lab.NAMES, pipes, elections, journals):
@@ -147,7 +147,9 @@ def test_invalid_requests_and_substituted_proposals(network, tmp_path):
     vote(election, "n1")
     record = payment(tmp_path, "n3", "n2", 10, 1)
     with pytest.raises(ValueError):
-        mesh.admit(pipe.db, pipe.window.checkpoint, record[:-1] + ["00"], pipe.registry)
+        mesh.admit(
+            pipe.db, pipe.window.checkpoint, record[:-1] + ["00"], pipe.registry, 2
+        )
     assert not mesh.pending(pipe.db)
     forged = pipe.proof(election)
     forged["n1"][1][-1] = record
@@ -195,14 +197,14 @@ def test_spam_and_queue_replacement(network, tmp_path, monkeypatch):
     def admit(record):
         return mesh.admit(pipe.db, cp, record, pipe.registry, 5)
 
-    x = payment(tmp_path, "n1", "n2", 1, 2)
-    y = payment(tmp_path, "n3", "n1", 1, 1)
-    z = payment(tmp_path, "n2", "n4", 1, 1)
+    x = payment(tmp_path, "n1", "n2", 1, 2, 6)
+    y = payment(tmp_path, "n3", "n1", 1, 1, 6)
+    z = payment(tmp_path, "n2", "n4", 1, 1, 6)
     for _ in range(100):
         admit(x)
     for amount in range(2, 10):
         with pytest.raises(ValueError, match="source already"):
-            admit(payment(tmp_path, "n1", "n3", amount, 2))
+            admit(payment(tmp_path, "n1", "n3", amount, 2, 6))
     assert mesh.pending(pipe.db) == [x]
     admit(y)
     admit(z)
@@ -243,7 +245,7 @@ def test_competing_openings_and_batch_download(network, tmp_path):
     owner, secret = lab.keygen()
     for source in ("n3", "n4"):
         dest = lab.Identity("", owner, pipe.keys["n1"])
-        op = lab.Transfer("lab", source, dest, 10, 1, 101)
+        op = lab.Transfer("lab", source, dest, 10, 1, 101, 3)
         msg = lab.Signed(
             op,
             lab.sign((tmp_path / "wallet" / source).read_bytes(), op.canonical()),
@@ -276,4 +278,51 @@ def test_competing_openings_and_batch_download(network, tmp_path):
         peer.receive(rival, manifest, download=lambda k: mesh.load_batch(pipe.db, k))
         assert rival.window.tip == election.window.tip
         assert peer.manifest(rival) == manifest
-        assert len(mesh.pending(peer.db)) == 3
+        assert len(mesh.pending(peer.db)) == 2  # The initial payment ended at height 2.
+
+
+def test_expiry_does_not_cancel_last_slot_or_replay(network, tmp_path):
+    pipe, restore, vote = network
+    first = pipe.open()
+    vote(first, "n1")
+    pipe.close(first, INTERVAL)
+    record = payment(tmp_path, "n3", "n2", 1, 1, 2)
+    mesh.admit(pipe.db, pipe.window.checkpoint, record, pipe.registry, 2)
+    for slot in range(2, 6):
+        election = pipe.open()
+        for name in lab.NAMES:
+            vote(election, name)
+        status = lab.live_status(
+            pipe, election, "n1", dict.fromkeys(lab.NAMES, 0), 0, None
+        )
+        assert status["in_flight"]["n3"]["height"] == 2
+        pipe.close(election, INTERVAL)
+        assert not mesh.pending(pipe.db)
+        with pytest.raises(ValueError, match="alturas"):
+            mesh.admit(pipe.db, pipe.window.checkpoint, record, pipe.registry, slot + 1)
+    assert pipe.window.checkpoint.resolve("@bianca").balance == 9999
+    assert restore().window == pipe.window
+
+
+def test_expired_queue_entry_without_inclusion(network, tmp_path, monkeypatch):
+    from valins import block
+
+    pipe, _, vote = network
+    e = pipe.open()
+    vote(e, "n1")
+    pipe.close(e, INTERVAL)
+    row = payment(tmp_path, "n3", "n2", 1, 1, 3)
+    mesh.admit(pipe.db, pipe.window.checkpoint, row, pipe.registry, 2)
+    # Simulate two consecutive proposals with no space left.
+    for slot in [2, 3]:
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                block.Window, "pack", lambda w, messages: (w.append(), tuple(messages))
+            )
+            e = pipe.open()
+        vote(e, "n1")
+        pipe.close(e, INTERVAL)
+        assert bool(mesh.pending(pipe.db)) == (slot == 2)
+    assert pipe.window.projected.resolve("@bianca").nonce == 0
+    fresh = payment(tmp_path, "n3", "n2", 1, 1, 5)
+    mesh.admit(pipe.db, pipe.window.checkpoint, fresh, pipe.registry, 4)

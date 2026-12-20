@@ -97,7 +97,7 @@ def test_individual_account(tmp_path, blob, monkeypatch, capsys):
         cp.resolve("@maria")
     submit("@joao", code, "1")
     assert cp.resolve(address).instance != old.instance
-    op = Transfer("lab", old.instance, "n2", 1, 1, 1000)
+    op = Transfer("lab", old.instance, "n2", 1, 1, 1000, 2)
     with pytest.raises(ValueError):
         cp.propose(Signed(op, sign(wallet.unlock(blob, PASSWORD), op.canonical())))
 

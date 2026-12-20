@@ -8,7 +8,24 @@ const message = (id, text) => {
   $(id).textContent = text || '';
   $(id).hidden = !text;
 };
-let state, online = false, review, sending = false, submitted, current;
+let state, online = false, review, sending = false, current;
+const receipts = new Map();
+function remember(address,receipt) {
+  receipts.set(address,receipt);
+  try {
+    if(receipt) localStorage.setItem('valins:pending:'+address,JSON.stringify(receipt));
+    else localStorage.removeItem('valins:pending:'+address);
+  } catch { /* In-memory protection remains active if storage is unavailable. */ }
+}
+function lastRequest(account) {
+  const address=account.address;
+  try {
+    const stored=localStorage.getItem('valins:pending:'+address);
+    if(stored) receipts.set(address,JSON.parse(stored));
+  } catch { /* Storage may be unavailable. */ }
+  const request=receipts.get(address);
+  return request?.from===account.instance ? request : null;
+}
 const account = () => state?.accounts[$('account').value];
 
 function history() {
@@ -52,29 +69,29 @@ function render() {
     (state.peers.map(name => name.toUpperCase()).join(', ') || 'aguardando vizinhos') : '';
   const stalled = state.warning ? state.warning + ' Faltam ' + fmt(state.missing) + ' valins de apoio.' : '';
   message('warning', online ? [stalled,a.alert].filter(Boolean).join(' ') : 'Sem conexão com os nós. Os dados exibidos podem estar desatualizados.');
-  $('pay').disabled = $('confirm').disabled = !online || sending || !!state.warning || state.queued.some(e => e.source === a.instance) || !state.height;
+  const submitted=lastRequest(a);
+  const found=submitted && state.events.find(e => e.id===submitted.id && e.source===a.instance);
+  const waiting=state.queued.find(e=>e.source===a.instance);
+  const pending=submitted && !found && state.height<submitted.until;
+  const blocked=!online || sending || !!state.warning || !!waiting || !!pending || !state.height;
+  $('pay').disabled = blocked || a.balance==='0';
+  $('confirm').disabled = blocked;
   $('receive').disabled = !online;
   $('register').hidden = current.startsWith('@');
   $('changeBank').hidden = !personal.owns(a);
-  $('changeBank').disabled = $('pay').disabled;
-  $('register').disabled = $('pay').disabled || BigInt(a.balance)<100n;
-  message('expiry',a.expires ? 'Saldo zero. Receba antes do bloco ' + a.expires + ' para manter a conta.' : '');
-  if (a.balance==='0') $('pay').disabled=true;
-  const found = submitted && state.events.find(e => e.id === submitted.id);
-  const waiting = state.queued.find(e => e.source === a.instance);
-  if(submitted && submitted.from===a.instance && !found && !waiting && submitted.height && state.height>=submitted.height){
-    submitted=null;
-    message('notice','Operação ausente do bloco previsto. Confira o extrato antes de tentar novamente.');
-  } else if (found && found.source === a.instance && !waiting) {
-    message('notice', 'Operação confirmada no bloco ' + found.height + '.');
-  } else if (waiting) {
-    message('notice', 'Operação pendente. Bloco previsto #' + waiting.height + '. A altura pode mudar.');
-  } else if (submitted?.from === a.instance) {
-    message('notice', 'Pedido enviado. Aguarde a propagação e confira o extrato antes de repetir.');
-    $('pay').disabled = true;
-  } else {
-    message('notice', '');
-  }
+  $('changeBank').disabled = blocked;
+  $('register').disabled = blocked || BigInt(a.balance)<100n;
+  message('expiry',a.expires ? 'Saldo zero. Receba até o bloco ' + a.expires + ' para manter a conta.' : '');
+  let notice='';
+  if(waiting?.included) notice='Em votação no bloco #'+waiting.height+'. Aguarde a confirmação.';
+  else if(waiting && state.slot < (waiting.valid_until || waiting.height)) {
+    notice='Aguardando inclusão até o bloco #'+(waiting.valid_until || waiting.height)+'.';
+  } else if(waiting || pending) {
+    notice=state.slot < submitted?.until ? 'Aguardando inclusão até o bloco #'+submitted.until+'.' :
+      'Aguardando o checkpoint #'+(submitted?.until || waiting.valid_until)+'. Não repita a operação.';
+  } else if(found) notice='Operação confirmada no bloco #'+found.height+'.';
+  else if(submitted) notice=submitted.id ? 'Operação expirada. Confira o extrato antes de tentar novamente.' : 'Resposta indisponível. Confira o extrato antes de repetir.';
+  message('notice',notice);
   history();
   window.dispatchEvent(new Event("chainupdate"));
 }
@@ -114,7 +131,7 @@ function panel(id, title) {
   message('error','');
   if (!$('dialog').open) $('dialog').showModal();
 }
-$('account').onchange = () => { $('filter').value = 'all'; submitted = null; render(); };
+$('account').onchange = () => { $('filter').value = 'all'; render(); };
 $('filter').onchange = history;
 $('close').onclick = () => $('dialog').close();
 $('pay').onclick = () => {
@@ -152,7 +169,7 @@ $('form').onsubmit = e => {
 $('confirm').onclick = async () => {
   if (sending) return;
   if (review.ledger !== state.ledger) return message('error','Os saldos ou as contas mudaram. Revise novamente.');
-  const from = account().instance;
+  const from = account().instance, address=account().address, until=state.slot+2;
   const [whole, fraction=''] = (review.value || "1").split(/[,.]/);
   const amount = String(BigInt(whole)*100n + BigInt(fraction.padEnd(2,'0')));
   const request = personal.owns(account()) ? personal.authorize(review,account(),amount,state) : review;
@@ -168,11 +185,12 @@ $('confirm').onclick = async () => {
     } else {
       try { if (contact && review.target.startsWith('@')) localStorage.setItem('valins:contact:'+review.target,contact.address); }
       catch { /* A storage error cannot undo submission. */ }
-      submitted = {id:result.id,height:result.height,from};
+      remember(address,{id:result.id,until:result.valid_until || result.height,from});
       state.pending = [result.height];
       $('dialog').close();
     }
   } catch {
+    remember(address,{from,until});
     message('error','Resposta indisponível. Confira o extrato antes de repetir.');
   } finally {
     sending = false;

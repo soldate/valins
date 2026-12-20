@@ -108,6 +108,19 @@ def check(root):
         pay("@joao", "1,25")
         page.wait_for_selector('#balance:text-is("7,75")')
         assert status()["supply"] == 39900
+        # A lost queue entry is not evidence of expiration before the checkpoint.
+        page.evaluate("""() => {
+            const a=account();
+            remember(a.address,{from:a.instance,id:'unconfirmed',until:state.height+2});
+            state.slot=state.height+2;
+            render();
+            if (!$('pay').disabled || !$('changeBank').disabled ||
+                !$('notice').textContent.includes('checkpoint')) throw Error('early retry');
+            state.height+=2;
+            render();
+            if ($('pay').disabled || !$('notice').textContent.includes('expirada'))
+                throw Error('missing expiration');
+        }""")
         assert not errors, errors
         browser.close()
         server.shutdown()

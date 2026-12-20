@@ -47,7 +47,7 @@ class Fixture:
             for i, ((key, _), weight) in enumerate(zip(self.keys, weights))
         )
         self.root = Window(Checkpoint("sim", accounts))
-        t = Transfer("sim", "0", "1", 1, 1, 0)
+        t = Transfer("sim", "0", "1", 1, 1, 0, 2)
         paid = self.root.append(Signed(t, sign(secret, t.canonical())))
         self.paths = {}
         for w in (paid, self.root.append()):
